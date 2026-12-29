@@ -210,7 +210,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ls "$ANDROID_HOME/platforms" | grep -qx android-36 || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-3[4-9][^ ]*x86_64' | sort -u
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-3[6-9][^ ]*;(google_apis|default)[^ ]*;x86_64' | sort -u
       - uses: gradle/actions/setup-gradle@v4
         if: steps.which.outputs.run == 'yes'
         with: { gradle-version: "8.11.1", cache-read-only: false }

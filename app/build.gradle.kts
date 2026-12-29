@@ -99,7 +99,7 @@ android {
     }
 
     // the archives of core's tests, for the tests on a real Android (see DeviceTest)
-    sourceSets["androidTest"].assets.srcDir(rootProject.file("core/src/test/data"))
+    sourceSets["androidTest"].assets.srcDir(layout.buildDirectory.dir("testArchives"))
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -181,3 +181,7 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkC
 // with a thin layer over it and calls nothing of Android's. It stays, because it brings libarchive's newest fixes, and Woodpile stays on
 // Android 16. The check can't leave out a single library; lint's NewApi still stops the build at any call that is too new.
 tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach { enabled = false }
+
+/** Without the .gz files: Android's build tools would unpack them on the way. */
+val testArchives by tasks.registering(Sync::class) { from(rootProject.file("core/src/test/data")) { exclude("*.gz", "in/**") }; into(layout.buildDirectory.dir("testArchives")) }
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" || it.name == "generateDebugAndroidTestLintModel" || it.name == "lintAnalyzeDebugAndroidTest" }.configureEach { dependsOn(testArchives) }
