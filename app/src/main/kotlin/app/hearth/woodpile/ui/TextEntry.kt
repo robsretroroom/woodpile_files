@@ -112,7 +112,7 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
         query = q; stop.stop(); val st = Stopper(); stop = st; job?.cancel()
         if (q.isBlank()) { hits = emptyList(); busy = false; settle(); return }
         busy = true; val roots = if (everywhere || dir == null) app.volumes.map { it.root } else listOf(dir); val hidden = app.s.hidden
-        job = app.later(if (app.animate) 250 else 0) { app.work({ runCatching { Finder.find(roots, q, hidden, st) }.getOrNull() }) { l -> if (st === stop && l != null) { hits = fireSearchOrder(l, q) { it.name }.map { Entry(it, it.name, it.isDirectory, if (it.isDirectory) 0 else it.length(), it.lastModified()) }; busy = false; settle() } } }
+        job = app.later(if (app.animate) 250 else 0) { app.work({ runCatching { Finder.find(roots, q, hidden, st) }.getOrNull() }) { l -> if (st === stop && l != null) { hits = fireSearchOrder(l.sortedBy { it.path }, q) { it.name }.map { Entry(it, it.name, it.isDirectory, if (it.isDirectory) 0 else it.length(), it.lastModified()) }; busy = false; settle() } } }
     }
     override fun press(id: String) { val i = rows.index(id); when {
         i != null -> { val e = hits[i]; app.close(this); if (e.folder) app.showFolder(e.file) else { app.showFolder(e.file.parentFile!!, e.file); if (e.kind != Kind.ARCHIVE) openFile(app, e.file, listOf(e.file)) else openFile(app, e.file, emptyList()) } }
