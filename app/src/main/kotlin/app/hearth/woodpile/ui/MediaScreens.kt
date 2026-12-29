@@ -36,14 +36,15 @@ import java.io.File
 private val App.overPal get() = if (pal.isDark) pal else firePal(FireMode.Dark, Accents.colors[accent])
 private val topShade = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)); private val lowShade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))
 
-/** A line with a round handle that shows and sets a position. */
+/** A line with a round knob that shows and sets a position. With the focus ([lit]) the knob itself gets larger and cream, with the accent's edge and the glow: no frame round the line. */
 @Composable
 fun Position(app: App, pal: FirePal, share: Float, m: Modifier, lit: Boolean = false, seek: (Float) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     BoxWithConstraints(m.height(28.dp).pointerInput(Unit) { detectTapGestures { app.touch { seek((it.x / size.width).coerceIn(0f, 1f)) } } }
         .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { drag?.let(seek); drag = null }, onDragCancel = { drag = null }) { c, _ -> drag = (c.position.x / size.width).coerceIn(0f, 1f) } }, contentAlignment = Alignment.CenterStart) {
         val x = (drag ?: share).coerceIn(0f, 1f); FireBarTrack(x, pal, pal.text.copy(alpha = 0.28f), height = 5.dp)
-        Box(Modifier.offset(x = (maxWidth - 18.dp) * x).size(18.dp).background(if (lit) pal.focusFill else pal.text, CircleShape).border(2.dp, pal.accent, CircleShape))
+        val knob = if (lit) 26.dp else 18.dp // it grows round its middle
+        Box(Modifier.offset(x = (maxWidth - 18.dp) * x + 9.dp - knob / 2).size(knob).fireFocus(lit, FireFocusKind.Grow, knob / 2, pal, false).background(if (lit) pal.focusFill else pal.text, CircleShape).border(2.dp, pal.accent, CircleShape))
     }
 }
 
@@ -100,7 +101,7 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
     override val bare get() = !bars && engine.trouble == null
     override fun exists(id: String) = if (engine.trouble != null) id == "other" || id == "close" else id == "play" || id == "at" || id == "speed" || id == "text" || id == "sound" && engine.sounds.size > 1 || id == "back" && app.narrow
     override fun home() = if (engine.trouble != null) "close" else "play"
-    override val hints get() = if (engine.trouble != null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else listOf(Hint(Btn.A, if (focus.at == "play" || focus.at == "at") (if (engine.playing) "Pause" else "Play") else "Select"), Hint(Btn.L1, "10 seconds", Btn.R1), Hint(Btn.L2, "Wind", Btn.R2), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
+    override val hints get() = if (engine.trouble != null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else listOf(Hint(Btn.A, if (focus.at == "play" || focus.at == "at") (if (engine.playing) "Pause" else "Play") else "Select"), Hint(Btn.L1, "10 seconds", Btn.R1), Hint(Btn.L2, "1 minute", Btn.R2), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
     private fun wake(): Boolean { used++; val was = bars; bars = true; return was }
     override fun press(id: String) { if (!wake()) { if (focus.at == "play" || focus.at == "at") engine.toggle(); return }; when (id) {
         "play", "at" -> engine.toggle(); "back", "close" -> { app.sounds.back(); back() }; "other" -> { val f = file; app.close(this); leave(); if (!app.device.openWith(f)) app.say("No other app plays this", null) }
@@ -109,7 +110,9 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
         "text" -> if (engine.texts.isEmpty()) app.say("This video has no subtitles", null) else app.show(Choose(app, "Subtitles", listOf("Off") + engine.texts, engine.text + 1) { engine.pickText(it - 1) }) } }
     private fun times(x: Float) = (if (x == x.toInt().toFloat()) x.toInt().toString() else x.toString()) + "×"
     private fun jump(ms: Long) { wake(); engine.seek(engine.at + ms) }
-    override fun move(dir: Btn): Boolean { settle(); if (engine.trouble == null) { if (!bars) { if (dir == Btn.LEFT || dir == Btn.RIGHT) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true }; wake(); return true }; wake(); if (focus.at == "at" && (dir == Btn.LEFT || dir == Btn.RIGHT)) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true } }; return super.move(dir) }
+    override fun move(dir: Btn): Boolean { settle(); if (engine.trouble == null) { if (!bars) { if (dir == Btn.LEFT || dir == Btn.RIGHT) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true }; wake(); return true }; wake(); if (focus.at == "at" && (dir == Btn.LEFT || dir == Btn.RIGHT)) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true }
+            // on the line left and right wind, so down leads back to the button; from the first word above, left does
+            if (focus.at == "at" && dir == Btn.DOWN || focus.at == "text" && dir == Btn.LEFT) { focus.at = "play"; return true } }; return super.move(dir) }
     override fun button(b: Btn): Boolean { if (engine.trouble != null) return false; when (b) { Btn.L1 -> jump(-10_000); Btn.R1 -> jump(10_000); Btn.L2 -> jump(-60_000); Btn.R2 -> jump(60_000); Btn.Y -> { used++; bars = !bars }; Btn.START -> engine.toggle(); else -> return false }; return true }
     /** Where it was stopped is kept, unless it was nearly over. */
     fun keepPlace() { val l = engine.length; val a = engine.at; if (l <= 0) return; app.change { s -> val m = LinkedHashMap(s.places); m.remove(file.path); if (l > 60_000 && a > 15_000 && a < l - maxOf(30_000, l / 40)) m[file.path] = a; while (m.size > 200) m.remove(m.keys.first()); s.copy(places = m) } }
@@ -126,12 +129,12 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
                     FireHeader(side = app.side, right = { val c = LocalClock.current; if (c != null) FireStatus(c.first, c.second, pal) }) { FireScreenTitle(file.name, pal, Modifier.weight(1f, false), sub = if (from > 0) "Goes on where you stopped" else null, onBack = { app.touch { app.sounds.back(); back() } }, animate = app.animate) }
                     Spacer(Modifier.weight(1f)); val words = listOfNotNull("text" to if (engine.text < 0) "Subtitles off" else "Subtitles: ${engine.texts.getOrNull(engine.text)}", if (engine.sounds.size > 1) "sound" to "Sound: ${engine.sounds.getOrNull(engine.sound) ?: "off"}" else null, "speed" to "Speed ${times(engine.speed)}")
                     val pills: @Composable (Modifier) -> Unit = { m -> Row(m, Arrangement.spacedBy(10.dp, Alignment.End)) { words.forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.weight(1f, false).item(this@VideoScreen, id, w), animate = app.animate) } } }
-                    if (app.narrow) pills(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = app.side), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { PlayKey(app, pal, engine.playing, lit("play"), 58.dp, Modifier.item(this@VideoScreen, "play", if (engine.playing) "Pause" else "Play")); if (app.narrow) Seek(pal, Modifier.weight(1f)) else pills(Modifier.weight(1f)) }
-                    if (!app.narrow) Seek(pal, Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(top = 6.dp)); if (app.showsHints) FireBottomBar(pal, hintsOf(this@VideoScreen), side = app.side, band = false) else Spacer(Modifier.height(20.dp))
+                    pills(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 10.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { PlayKey(app, pal, engine.playing, lit("play"), 46.dp, Modifier.item(this@VideoScreen, "play", if (engine.playing) "Pause" else "Play")); Seek(pal, Modifier.weight(1f)) }
+                    if (app.showsHints) FireBottomBar(pal, hintsOf(this@VideoScreen), side = app.side, band = false) else Spacer(Modifier.height(20.dp))
                 } }
         } }
-    @Composable private fun Seek(pal: FirePal, m: Modifier) = Row(m, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(Words.long(engine.at), FireType.SMALL, pal.text); Position(app, pal, if (engine.length > 0) engine.at.toFloat() / engine.length else 0f, Modifier.weight(1f).item(this@VideoScreen, "at", "Position").then(if (lit("at")) Modifier.border(1.5.dp, pal.ring, RoundedCornerShape(50)) else Modifier), lit("at")) { engine.seek((it * engine.length).toLong()); used++ }; Txt(Words.long(engine.length), FireType.SMALL, pal.text) }
+    @Composable private fun Seek(pal: FirePal, m: Modifier) = Row(m, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Txt(Words.long(engine.at), FireType.SMALL, pal.text); Position(app, pal, if (engine.length > 0) engine.at.toFloat() / engine.length else 0f, Modifier.weight(1f).item(this@VideoScreen, "at", "Position"), lit("at")) { engine.seek((it * engine.length).toLong()); used++ }; Txt(Words.long(engine.length), FireType.SMALL, pal.text) }
 }
 @Composable
 fun PlayKey(app: App, pal: FirePal, playing: Boolean, lit: Boolean, size: androidx.compose.ui.unit.Dp, m: Modifier) = Box(m.fireFocus(lit, FireFocusKind.Grow, size / 2, pal, app.animate).size(size).clip(CircleShape).fireFocusFill(lit, pal, CircleShape, app.animate, Modifier.background(pal.accent, CircleShape)), contentAlignment = Alignment.Center) { FireIcon(if (playing) FireIcons.pause else FireIcons.play, fireInk(lit, pal.onFocus, pal.onAccent, app.animate), size = size * 0.42f, stroke = 2.4f) }

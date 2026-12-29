@@ -11,10 +11,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -22,7 +20,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.toSize
 import app.hearth.woodpile.Words
 import app.hearth.woodpile.firelight.*
 
@@ -58,7 +55,7 @@ fun Strip() { val app = LocalApp.current; if (app.upright) { val c = LocalClock.
 /** The bar with the hints of [layer]. Where each hint stands is kept for the tour and the Start menu. */
 @Composable
 fun HintBar(layer: Layer, hints: List<FireHint>, left: (@Composable RowScope.() -> Unit)? = null) { val app = layer.app
-    FireBottomBar(app.pal, hints, side = app.side, item = { h -> val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name; FireHintItem(h, app.pal, if (b == null) Modifier else Modifier.onGloballyPositioned { app.hintPlaces[b] = Rect(it.positionInRoot(), it.size.toSize()) }) }, left = { left?.invoke(this) }) }
+    FireBottomBar(app.pal, hints, side = app.side, item = { h -> val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name; FireHintItem(h, app.pal, if (b == null) Modifier else Modifier.onGloballyPositioned { val r = placeOf(it); if (app.hintPlaces.put(b, r) != r) app.hintStamp++ }) }, left = { left?.invoke(this) }) }
 
 @Composable
 private fun now(): Pair<String, Int?> {

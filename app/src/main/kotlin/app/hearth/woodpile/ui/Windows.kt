@@ -10,7 +10,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.BuildConfig
@@ -132,6 +136,23 @@ class Choose(app: App, private val title: String, private val words: List<String
 }
 fun SortMenu(app: App, l: Listing) = Choose(app, "Order of ${app.nameOf(l.dir)}", Sort.entries.map { it.words }, l.sort.ordinal) { i -> app.change { it.copy(sorts = it.sorts + (l.dir.path to Sort.entries[i])) }; l.resort() }
 
+/**
+ * The entries of a menu, each [high] with [gap] between them. When only a little room is missing, the gaps go and the entries get as low
+ * as [low], so that all of them fit. Else the list scrolls, and only when the entry with the focus isn't fully there, clear of the fade.
+ */
+@Composable
+private fun ColumnScope.Entries(app: App, n: Int, at: Int, high: Dp, low: Dp, gap: Dp, row: @Composable (Int, Dp) -> Unit) = BoxWithConstraints(Modifier.weight(1f, false)) {
+    val fits = high * n + gap * (n - 1) <= maxHeight; val tight = !fits && low * n <= maxHeight
+    val h = if (tight) minOf(high, maxHeight / n) else high; val g = if (tight) (maxHeight - h * n).coerceAtLeast(0.dp) / maxOf(1, n - 1) else gap
+    val sc = rememberScrollState(); val d = LocalDensity.current
+    LaunchedEffect(at, sc.maxValue, h) { with(d) {
+        if (sc.maxValue == 0) return@LaunchedEffect
+        val to = if (at == 0) 0 else if (at == n - 1) sc.maxValue else sc.value + Math.round(fireAirScroll(((h + g) * at).toPx() - sc.value, h.toPx(), sc.viewportSize.toFloat(), FireSpec.LIST_AIR.toPx()))
+        if (to != sc.value) { if (app.animate) sc.animateScrollTo(to) else sc.scrollTo(to) }
+    } }
+    Column(Modifier.fireListFade(sc).verticalScroll(sc).semantics { testTag = "entries" }, Arrangement.spacedBy(g)) { repeat(n) { row(it, h) } }
+}
+
 /** What can be done with a file, a folder, or everything that is marked. */
 class OptionsMenu(app: App, private val what: List<File>, private val from: FolderScreen?) : Window(app, "o:0") {
     override val light = true
@@ -155,16 +176,15 @@ class OptionsMenu(app: App, private val what: List<File>, private val from: Fold
     override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
     @Composable override fun Draw() {
-        val pal = app.pal; val sc = rememberScrollState(); val i = focus.at.drop(2).toIntOrNull() ?: 0
-        LaunchedEffect(i, sc.maxValue) { if (sc.maxValue > 0) sc.scrollTo(sc.maxValue * i / opts.lastIndex.coerceAtLeast(1)) }
+        val pal = app.pal
         run {
             Box(Modifier.fillMaxSize().padding(horizontal = app.side, vertical = 8.dp), contentAlignment = Alignment.BottomEnd) {
                 FirePopupMenu(pal) {
                     val name = one?.let { app.nameOf(it) } ?: if (what.isEmpty()) from?.dir?.let(app::nameOf).orEmpty() else "${what.size} marked"
                     Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { Title(name, 20.sp); if (one != null) Txt((if (dir) "Folder" else Words.size(one.length())) + ", in " + app.nameOf(one.parentFile!!), FireType.SMALL, pal.sub) }
-                    Column(Modifier.weight(1f, false).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(0.dp)) { opts.forEachIndexed { k, o -> val lit = lit("o:$k")
-                        Row(Modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, 14.dp, pal, app.animate).height(41.dp).fireFocusFill(lit, pal, RoundedCornerShape(14.dp), app.animate).item(this@OptionsMenu, "o:$k", o.word).padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                            FireIcon(o.icon, fireInk(lit, pal.onFocusAccent, pal.text, app.animate), size = 19.dp); Txt(o.word, FireType.ROW, fireInk(lit, pal.onFocus, pal.text, app.animate)) } } }
+                    Entries(app, opts.size, focus.at.drop(2).toIntOrNull() ?: 0, 41.dp, 35.dp, 0.dp) { k, h -> val o = opts[k]; val lit = lit("o:$k")
+                        Row(Modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, 14.dp, pal, app.animate).height(h).fireFocusFill(lit, pal, RoundedCornerShape(14.dp), app.animate).item(this@OptionsMenu, "o:$k", o.word).padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                            FireIcon(o.icon, fireInk(lit, pal.onFocusAccent, pal.text, app.animate), size = 19.dp); Txt(o.word, FireType.ROW, fireInk(lit, pal.onFocus, pal.text, app.animate)) } }
                 }
             }
         }
@@ -197,10 +217,8 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override fun button(b: Btn) = if (b == Btn.START) { app.sounds.back(); app.close(this); true } else false
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "m:$i"; return true }
     @Composable override fun Draw() {
-        val sc = rememberScrollState(); val i = focus.at.drop(2).toIntOrNull() ?: 0
-        LaunchedEffect(i, sc.maxValue) { if (sc.maxValue > 0) sc.scrollTo(sc.maxValue * i / opts.lastIndex.coerceAtLeast(1)) }
         run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.BottomEnd) {
-            FireMenuPanel("Menu", app.pal) { Column(Modifier.weight(1f, false).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) { opts.forEachIndexed { k, o -> MenuRow(this@StartMenu, "m:$k", o.word, o.icon, trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit("m:$k")) app.pal.onFocusSub else app.pal.sub) } }) } } }
+            FireMenuPanel("Menu", app.pal) { Entries(app, opts.size, focus.at.drop(2).toIntOrNull() ?: 0, 48.dp, 48.dp, 2.dp) { k, _ -> val o = opts[k]; MenuRow(this@StartMenu, "m:$k", o.word, o.icon, trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit("m:$k")) app.pal.onFocusSub else app.pal.sub) } }) } }
         } }
     }
 }

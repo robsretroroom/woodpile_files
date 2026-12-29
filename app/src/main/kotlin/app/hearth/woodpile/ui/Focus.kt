@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,14 +20,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import app.hearth.woodpile.firelight.FireSpec
 import app.hearth.woodpile.firelight.fireAirScroll
 import app.hearth.woodpile.firelight.fireEdgeFade
@@ -45,6 +43,8 @@ class Focus(first: String) {
     var at by mutableStateOf(first)
     /** Where the items are drawn. Only what is on screen is in here. */
     internal val places = LinkedHashMap<String, Rect>()
+    /** Goes up whenever one of [places] changes. Only the tour looks at it: its frames follow. */
+    var stamp by mutableIntStateOf(0); internal set
 
     /** The nearest item in that direction, among those [ok]. */
     fun near(dir: Btn, from: Rect? = places[at], ok: (String) -> Boolean): String? {
@@ -145,12 +145,18 @@ abstract class Layer(val app: App, first: String = "") {
     @Composable abstract fun Draw()
 }
 
+/**
+ * Where something stands, without the enlargement of the focus: that grows it round its middle, so the middle and the real size say it
+ * all. (The place of a corner alone moves while it grows, and the size doesn't.)
+ */
+internal fun placeOf(c: androidx.compose.ui.layout.LayoutCoordinates): Rect { val w = c.size.width.toFloat(); val h = c.size.height.toFloat(); val m = c.localToRoot(Offset(w / 2, h / 2)); return Rect(m.x - w / 2, m.y - h / 2, m.x + w / 2, m.y + h / 2) }
+
 /** Makes something an item of [layer]: it can have the focus, be tapped and held. Drawing the focus is the caller's. */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier = composed {
     DisposableEffect(layer, id) { onDispose { layer.focus.places.remove(id) } }
     Modifier
-        .onGloballyPositioned { layer.focus.places[id] = Rect(it.positionInRoot(), it.size.toSize()) }
+        .onGloballyPositioned { val r = placeOf(it); if (layer.focus.places.put(id, r) != r) layer.focus.stamp++ }
         .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
         // the controller's focus is Woodpile's own: Android's must not wander about beside it
         .focusProperties { canFocus = false }

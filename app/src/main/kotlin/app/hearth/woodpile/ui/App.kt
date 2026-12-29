@@ -68,8 +68,9 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     var grants by mutableStateOf(Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall())); private set
     /** Where the hints of the bar stand, by their button: the tour and the Start menu point at them. */
     val hintPlaces = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    var hintStamp by mutableIntStateOf(0)
     /** Woodpile is on screen again: something may have changed while it was away. */
-    fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); if (s.setupDone) daily(); top?.settle() }
+    fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); if (s.setupDone) { if (!had) tourWhenNew(); daily() }; top?.settle() }
     var narrow by mutableStateOf(false); var upright by mutableStateOf(false)
     /** The last thing used was a finger. */
     var touched by mutableStateOf(false)
@@ -222,7 +223,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun start() {
         if (stack.isEmpty()) { stack += HomeScreen(this); if (!s.setupDone) open(SetupScreen(this)) else firstPins() }
         work({ journal.recover() }) { l -> if (l.isNotEmpty()) say(if (l.size == 1) when (l[0]) { "copy" -> "The last copy was not finished. Nothing was lost"; "move" -> "The last move was not finished. Nothing was lost"; "unpack" -> "Unpacking was not finished"; "pack" -> "Packing was not finished"; else -> "The last job was not finished. Nothing was lost" } else "Some jobs were not finished. Nothing was lost", null, true); changes++ }
-        if (s.setupDone) daily()
+        if (s.setupDone) { tourWhenNew(); daily() }
     }
     /** Once a day: what is 30 days old leaves the trash, a backup when one is due, a look for updates. */
     fun daily() {
