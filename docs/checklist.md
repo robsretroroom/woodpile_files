@@ -1,0 +1,27 @@
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc1
+
+Kit 35 (`9111f6b`), guide `2cf3e2d`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+
+1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
+2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
+3. **Pages.** Files, Player, Hearth | Look and sound, Controls, System (`settingsPages`, `ui/SettingsScreens.kt`). The first three wait for Paul's yes.
+4. **Hints** show from 640 wide on, or with a controller (`showsHints`, `ui/App.kt`).
+5. **Controller.** The kit's `FireController`; also a moved stick counts (`MainActivity.kt`). It is gone when Android says so.
+6. **Touch.** Every hint and L1/R1 can be tapped (`hintsOf`, `ui/Common.kt`). On a phone: three dots on each row, buttons in the lower bar, a long tap marks.
+7. **L1 and R1 in Settings:** `Tab`, the next page round and round, focus on its first row; the kit's highlight slides (`SettingsPage.turn`).
+8. **Sounds.** A `Select`, B `Back`, moving `Move`, the end `Edge` (once while held), a message `Notify`, pages `Tab`, keys the key sounds (`Sounds`, `ui/App.kt`).
+9. **One sound for one press:** yes, the one that says most (`Sounds.once`); test `oneSoundForOnePress`.
+10. **With animations off** only what follows a finger moves. Videos, songs and moving pictures (GIF) play on: they are content.
+11. **Focus.** After a dialog: where it was. After a page change: the first row. Back from a folder: on that folder; from a picture: on the picture shown last; after deleting: on the next file (`Layer.settle`, `Layer.rescue`, `ui/Focus.kt`; `WalkTest`).
+12. **Locked rows** say "Set in Hearth", with the kit's lock: Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
+13. **Match Hearth** takes over theme, accent and sound volume. The buttons are a switch of their own.
+14. **Themes.** Dark, Light, AMOLED and Flare from the kit's palette, no colour of Woodpile's own. Over pictures and videos the look is always Dark.
+15. **Empty, error, download.** The logo without its flame, a title and a sentence (`Nothing`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; `FireDownloading` for copies and the update.
+16. **Setup.** Welcome (Hearth's two switches when Hearth is there, then the confirm button), Files, Extras, Look (not with Match Hearth), Done. Without file access the last step says "Almost there" and where to allow it (`ui/SetupScreen.kt`).
+17. **Artwork words:** not in Woodpile.
+
+## The three passages of 29 December
+
+- **"About this setting" always fits:** `AboutTest` measures every text, with and without Hearth and with the longest update title, on the smallest screen that shows the panel. Woodpile's panel has no buttons.
+- **After a restored backup in the setup** the next step opens and the focus stands on what comes next: `WalkTest.afterARestoredBackupTheSetupGoesOn`.
+- **What was set by hand stays,** and learning the button keeps "Use Hearth's button layout" off: `SetupScreen.keep`, `LogicTest.whatWasSetByHandInTheSetupStays`.
