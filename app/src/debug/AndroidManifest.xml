@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in the debug build: a second process that the tests on a real Android can kill in the middle of its work -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service android:name=".KillMe" android:process=":work" android:exported="false" />
+    </application>
+</manifest>

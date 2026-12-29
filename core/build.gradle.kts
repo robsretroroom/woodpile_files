@@ -43,3 +43,18 @@ tasks.test {
     maxHeapSize = "1g"
     testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
+
+/** Stops the build at any call that Android 12 doesn't have: lint looks only at the app, and `core` is plain Kotlin. */
+val androidHas by tasks.registering(Exec::class) {
+    val classes = sourceSets.main.get().output.classesDirs
+    inputs.files(classes); dependsOn(tasks.named("classes"))
+    val sdk = providers.environmentVariable("ANDROID_HOME").orElse(providers.environmentVariable("ANDROID_SDK_ROOT")).orElse(provider {
+        rootProject.file("local.properties").takeIf { it.exists() }?.readLines()?.firstOrNull { it.startsWith("sdk.dir=") }?.substringAfter('=') ?: throw GradleException("Where is the Android SDK? Set ANDROID_HOME")
+    })
+    workingDir = rootDir
+    val min = 31 // the app's minSdk
+    doFirst { commandLine(listOf("python3", "tools/too-new.py", sdk.get() + "/platforms/android-36/data/api-versions.xml", "$min") + classes.files.filter { it.exists() }.map { it.path }) }
+    commandLine("python3", "--version")
+}
+tasks.named("jar") { dependsOn(androidHas) }
+tasks.named("test") { dependsOn(androidHas) }

@@ -1,7 +1,7 @@
 name: Build
 
-# The full check of Woodpile: three jobs side by side, about five minutes. A push to a branch called release-… publishes that version
-# as a pre-release, and only when all three passed. No other branch ever releases anything.
+# The full check of Woodpile: four jobs side by side. A push to a branch called release-… publishes that version
+# as a pre-release, and only when all of them passed. No other branch ever releases anything.
 # A commit message with "[only SomeTest]" runs just that test class, without comparing pictures, for quick rounds in between.
 
 on:
@@ -179,9 +179,68 @@ jobs:
         if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
         run: python3 tools/tests-ran.py core/src/test/kotlin core/build/test-results/test
 
+  # The same work on a real Android, in its real shared storage and on an SD card: the oldest Woodpile runs on, and the newest there is
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 36]
+    name: device (Android API ${{ matrix.api }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the Firelight kit
+        run: git submodule update --init firelight_kit
+      - name: Which tests
+        id: which
+        env: { MESSAGE: "${{ github.event.head_commit.message }}" }
+        run: |
+          only=$(printf '%s' "$MESSAGE" | grep -oP '\[only \K\w+(?=\])' | head -1 || true)
+          if [ -z "$only" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"
+          elif [ -f "app/src/androidTest/kotlin/app/hearth/woodpile/$only.kt" ]; then { echo "args=-Pandroid.testInstrumentationRunnerArguments.class=app.hearth.woodpile.$only"; echo "run=yes"; echo "only=yes"; } >> "$GITHUB_OUTPUT"
+          else { echo "run=no"; echo "only=yes"; } >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v5
+        if: steps.which.outputs.run == 'yes'
+        with: { distribution: temurin, java-version: "17" }
+      - name: Get Android 16's SDK, and let the emulator use the processor directly
+        if: steps.which.outputs.run == 'yes'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ls "$ANDROID_HOME/platforms" | grep -qx android-36 || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-3[4-9][^ ]*x86_64' | sort -u
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.which.outputs.run == 'yes'
+        with: { gradle-version: "8.11.1", cache-read-only: false }
+      - name: Build the app and its tests
+        if: steps.which.outputs.run == 'yes'
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Test on Android
+        if: steps.which.outputs.run == 'yes'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 3072M
+          disk-size: 6G
+          sdcard-path-or-size: 1024M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          script: gradle :app:connectedDebugAndroidTest ${{ steps.which.outputs.args }} || { adb logcat -d -t 3000 | grep -E "AndroidRuntime|TestRunner|woodpile|FATAL" | tail -150; exit 1; }
+      - name: Every test class has run
+        if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
+        run: python3 tools/tests-ran.py app/src/androidTest/kotlin app/build/outputs/androidTest-results/connected
+      - name: What went wrong
+        if: failure()
+        run: grep -rhA14 "<failure" app/build/outputs/androidTest-results/connected | cut -c1-600 | head -120 || true
+
   # As in Wildfire: a pre-release with the APK and its checksum, for every new version with "rc". One that exists is never touched.
   release:
-    needs: [app, pictures, files]
+    needs: [app, pictures, files, device]
     if: github.event_name == 'push' && startsWith(github.ref_name, 'release-') && !contains(github.event.head_commit.message, '[only ')
     runs-on: ubuntu-latest
     timeout-minutes: 10

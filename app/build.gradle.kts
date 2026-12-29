@@ -59,6 +59,7 @@ android {
         buildConfigField("String", "HEARTH_PACKAGE", "\"app.hearth.home\"")
         manifestPlaceholders["hearth"] = "app.hearth.home"
         ndk { abiFilters += "arm64-v8a" }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Woodpile runs on Android 12 and newer: a call to anything newer stops the build instead of crashing on a device.
@@ -87,6 +88,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // the emulator the tests run on; the release stays arm64 only
+            ndk { abiFilters += "x86_64" }
         }
     }
 
@@ -94,6 +97,9 @@ android {
         resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1,DEPENDENCIES,LICENSE*,NOTICE*}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         if (!ffmpeg) jniLibs.excludes += setOf("**/libavcodec.so", "**/libavformat.so", "**/libavutil.so", "**/libswresample.so", "**/libswscale.so", "**/libass.so", "**/libmedia3ext.so")
     }
+
+    // the archives of core's tests, for the tests on a real Android (see DeviceTest)
+    sourceSets["androidTest"].assets.srcDir(rootProject.file("core/src/test/data"))
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -151,6 +157,11 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.11.0")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+
+    // on a real Android: DeviceTest and DeviceAppTest
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
 
 /** Compose stays exactly Hearth's version. If a library brings a newer one along, the build stops here. */

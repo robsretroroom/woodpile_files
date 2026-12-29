@@ -12,8 +12,8 @@ import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 import java.util.concurrent.Executors
+import java.util.zip.Adler32
 import java.util.zip.CRC32
-import java.util.zip.CRC32C
 
 /**
  * Copies, moves, deletes and restores. No file is ever lost, whatever goes wrong in between:
@@ -211,7 +211,9 @@ class Mover(
             return w.resolve((++count).toString())
         }
 
-        private fun sameStorage(p: Path) = runCatching { Files.getFileStore(p) == Files.getFileStore(to) }.getOrDefault(false) && volumeOf(p.toFile()) == volumeOf(to.toFile())
+        /** By Woodpile's own storages, the ones Android names. Should a name not simply change between two places all the same, [quick] copies. */
+        private val toVolume = volumeOf(to.toFile())
+        private fun sameStorage(p: Path) = volumeOf(p.toFile()) == toVolume
 
         private fun tell(name: String = current, force: Boolean = false) {
             current = name
@@ -410,7 +412,8 @@ class Mover(
 
 /** Two different checksums side by side: 64 bits, and as fast as the disk. */
 class Sum {
-    private val a = CRC32C(); private val b = CRC32()
+    // both have been in Android from its first version on; CRC32C only came with Android 14
+    private val a = CRC32(); private val b = Adler32()
     fun add(x: ByteBuffer) { a.update(x.duplicate()); b.update(x.duplicate()) }
     val value: Long get() = (a.value shl 32) or b.value
 }

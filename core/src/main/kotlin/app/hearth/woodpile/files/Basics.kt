@@ -74,7 +74,8 @@ data class Outcome(val done: Int, val skipped: Int, val failures: List<Failure>,
 /** The few things the engine asks the disk for. Tests put a disk in here that is full or vanishes. */
 open class Disk {
     open fun wrote(path: Path, bytes: Long) {}
-    open fun free(dir: Path): Long = Files.getFileStore(dir).usableSpace
+    /** Not through Files.getFileStore: on Android that always throws a SecurityException. */
+    open fun free(dir: Path): Long = dir.toFile().usableSpace
     /** Whether the storage [path] is on is there. */
     open fun there(path: Path): Boolean = true
     open fun rename(from: Path, to: Path) { Files.move(from, to, java.nio.file.StandardCopyOption.ATOMIC_MOVE) }

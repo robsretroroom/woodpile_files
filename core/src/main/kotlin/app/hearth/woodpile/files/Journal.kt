@@ -46,12 +46,12 @@ class Journal(private val dir: File, private val disk: Disk = Disk()) {
         dir.listFiles { f -> f.name.startsWith("job-") && f.name.endsWith(".json") }.orEmpty().sorted().forEach { f ->
             val n = runCatching { json.decodeFromString(Note.serializer(), f.readText()) }.getOrNull()
             if (n == null) { f.delete(); return@forEach }
-            val paths = n.temps.map { Path.of(it) }
-            if ((paths + n.asides.map { Path.of(it.back) }).any { !disk.there(it) }) return@forEach
+            val paths = n.temps.map { File(it).toPath() }
+            if ((paths + n.asides.map { File(it.back).toPath() }).any { !disk.there(it) }) return@forEach
             paths.filter { isTemp(it.fileName.toString()) && it.isThere() }.forEach { p -> runCatching { deleteTree(p) } }
             // the old file goes back when its replacement never came
             n.asides.forEach { a -> runCatching {
-                val from = Path.of(a.trashed); val to = Path.of(a.back)
+                val from = File(a.trashed).toPath(); val to = File(a.back).toPath()
                 if (from.isThere() && !to.isThere()) disk.rename(from, to)
             } }
             out += n.what; f.delete()
