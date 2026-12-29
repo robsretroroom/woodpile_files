@@ -51,7 +51,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     private fun at(id: String): File? = when { id == "last" -> last?.dir; id.startsWith("vol:") -> app.volumes.getOrNull(id.drop(4).toInt())?.root; id.startsWith("pin:") -> pins.getOrNull(id.drop(4).toInt())?.dir; else -> null }
     override fun press(id: String) { if (!closed) at(id)?.let { app.showFolder(it); return }; when (id) {
         "allow" -> app.device.askFiles(); "set" -> app.open(SettingsHome(app))
-        "search" -> app.open(SearchScreen(app, null)); "space" -> app.open(SpaceScreen(app, app.volumes.first())); "trash" -> app.open(TrashScreen(app)); "settings" -> app.open(SettingsHome(app)); "job" -> app.running?.let { app.show(JobWindow(app, it)) }
+        "search" -> app.open(SearchScreen(app, null)); "space" -> app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) }; "trash" -> app.open(TrashScreen(app)); "settings" -> app.open(SettingsHome(app)); "job" -> app.running?.let { app.show(JobWindow(app, it)) }
         "song.play" -> app.player.toggle(); "song.prev" -> app.player.previous(); "song.next" -> app.player.next()
         "addpin" -> app.open(TwoSides(app, emptyList(), false, "Pin a folder", "Pin") { app.pin(it, true) }) } }
     override fun button(b: Btn): Boolean { if (closed) return false; when (b) { Btn.X -> at(focus.at)?.let { d -> val v = app.volumes.firstOrNull { it.root == d }; val p = d.path in (app.s.pins ?: emptyList())
