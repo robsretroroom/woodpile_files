@@ -155,7 +155,7 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
     ) {
         if (picked != null || playing) Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { FireEmberDot(picked ?: true, pal) } else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
         Column(Modifier.weight(1f)) {
-            val ink = if (picked == false) fgSub else fg; val serif = lit && !tall
+            val ink = if (picked == false) fireInk(lit, pal.onFocus, pal.sub, a) else fg; val serif = lit && !tall
             // with the focus the whole name scrolls by; standing still it is cut in the middle
             if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(18.sp, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             else FileName(name, if (serif) fireTitle(18.sp, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
