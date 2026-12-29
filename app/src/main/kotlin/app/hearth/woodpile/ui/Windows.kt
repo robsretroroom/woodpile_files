@@ -150,8 +150,10 @@ fun SortMenu(app: App, l: Listing) = Choose(app, "Order of ${app.nameOf(l.dir)}"
 @Composable
 private fun ColumnScope.Entries(app: App, n: Int, at: Int, high: Dp, low: Dp, gap: Dp, row: @Composable (Int, Dp) -> Unit) = BoxWithConstraints(Modifier.weight(1f, false)) {
     val fits = high * n + gap * (n - 1) <= maxHeight; val tight = !fits && low * n <= maxHeight
-    val h = if (tight) minOf(high, maxHeight / n) else high; val g = if (tight) (maxHeight - h * n).coerceAtLeast(0.dp) / maxOf(1, n - 1) else gap
-    val sc = rememberScrollState(); val d = LocalDensity.current
+    val d = LocalDensity.current
+    // in whole pixels, or the rounded entries together would be one pixel too high
+    val h = if (tight) minOf(high, with(d) { kotlin.math.floor((maxHeight / n).toPx()).toDp() }) else high; val g = if (tight) (maxHeight - h * n).coerceAtLeast(0.dp) / maxOf(1, n - 1) else gap
+    val sc = rememberScrollState()
     LaunchedEffect(at, sc.maxValue, h) { with(d) {
         if (sc.maxValue == 0) return@LaunchedEffect
         val to = if (at == 0) 0 else if (at == n - 1) sc.maxValue else sc.value + Math.round(fireAirScroll(((h.roundToPx() + g.roundToPx()) * at).toFloat() - sc.value, h.toPx(), sc.viewportSize.toFloat(), FireSpec.LIST_AIR.toPx()))
