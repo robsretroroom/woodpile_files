@@ -40,7 +40,7 @@ class ShotsWorkTest : Shots() {
     @Test fun copyPlaces() { folder(); on { it.open(TwoSides(it, listOf(song), false)) }; shot("copy_places") }
     @Test fun moveInto() { folder(); on { it.open(TwoSides(it, listOf(song, shotFile), true)) }; press(Btn.A, Btn.DOWN); shot("move_into") }
     @Test @Config(qualifiers = PHONE) fun movePhone() { open(s = { it.copy(controller = 0) }); on { it.showFolder(downloads); it.open(TwoSides(it, listOf(song), true)) }; press(Btn.A); shot("move_phone") }
-    private fun rubbish() { on { a -> a.trashNow(listOf(song, File(downloads, "Wallpapers"))); }; pile.file(File(pile.inner.root, "Movies/Holiday.mkv"), 1, 1.0); on { a -> a.trashNow(listOf(File(pile.inner.root, "Movies/Holiday.mkv"))) } }
+    private fun rubbish() { on { a -> a.trashNow(listOf(song)) }; pile.clock += 1000; on { a -> a.trashNow(listOf(File(downloads, "Wallpapers"))) }; pile.clock += 1000; pile.file(File(pile.inner.root, "Movies/Holiday.mkv"), 1, 1.0); on { a -> a.trashNow(listOf(File(pile.inner.root, "Movies/Holiday.mkv"))) } }
     @Test fun trash() { open(); rubbish(); on { it.open(TrashScreen(it)) }; settle(3500); shot("trash") }
     @Test @Config(qualifiers = PHONE) fun trashPhone() { open(s = { it.copy(controller = 0) }); rubbish(); on { it.open(TrashScreen(it)) }; settle(3500); shot("trash_phone") }
     @Test fun trashEmpty() { open(); on { it.open(TrashScreen(it)) }; shot("trash_empty") }

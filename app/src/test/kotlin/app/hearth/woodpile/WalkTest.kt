@@ -2,11 +2,10 @@ package app.hearth.woodpile
 
 import app.hearth.woodpile.files.Clash
 import app.hearth.woodpile.ui.*
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
@@ -69,10 +68,10 @@ class WalkTest : Shots() {
     @Test fun theStartStandsOnTheFolderOpenedLast() { open(); assertEquals("last", at); press(Btn.A); assertEquals(downloads, (app.screen as FolderScreen).dir) }
     @Test fun oneSoundForOnePress() { open(); val q = app.sounds as Quiet; for (b in listOf(Btn.A, Btn.DOWN, Btn.X, Btn.B, Btn.Y, Btn.B, Btn.START, Btn.B, Btn.R1, Btn.B)) { q.played.clear(); press(b); assertTrue("${b.name}: ${q.played}", q.played.size <= 1) }; q.played.clear(); press(*Array(9) { Btn.UP }); assertEquals("Edge", q.played.last()) }
 
-    @Test fun theStartMenuIsCalledMenu() { for (folder in listOf(false, true)) { if (!folder) open() else { press(Btn.B); on { it.showFolder(downloads) } }; press(Btn.START); assertTrue(app.top is StartMenu); rule.onNodeWithText("Menu", useUnmergedTree = true, substring = false).assertExists() } }
+    @Test fun theStartMenuIsCalledMenu() { for (folder in listOf(false, true)) { if (!folder) open() else { press(Btn.B); on { it.showFolder(downloads) } }; press(Btn.START); assertTrue(app.top is StartMenu); assertTrue("the title, above the bar with its hint", rule.onAllNodesWithText("Menu", useUnmergedTree = true).fetchSemanticsNodes().any { it.boundsInRoot.bottom < 600f }) } }
     /** Between the colour and the thin edge the circle with the focus shows the cream of the focus, all around; the others don't. */
     @Test fun theColourWithTheFocusHasACreamRing() { open(); on { it.open(SettingsPage(it, 3)) }; press(Btn.DOWN, Btn.RIGHT); assertEquals("acc:1", at)
-        val b = rule.onRoot().captureToImage().asAndroidBitmap(); val cream = app.pal.focusFill.toArgb()
+        val b = File("build/tmp/ring.png").let { f -> rule.onRoot().captureRoboImage(f.path); android.graphics.BitmapFactory.decodeFile(f.path) }; val cream = app.pal.focusFill.toArgb()
         fun ring(i: Int): List<Int> { val r = app.top!!.focus.places["acc:$i"]!!; val far = r.width / 2 * (19f + 3.5f) / 26f; return (0 until 8).map { k -> val w = Math.PI * k / 4; b.getPixel((r.center.x + far * kotlin.math.cos(w)).toInt(), (r.center.y + far * kotlin.math.sin(w)).toInt()) } }
         assertEquals(List(8) { cream }, ring(1)); assertTrue(ring(3).none { it == cream }); assertEquals("the colour itself stays", Accents.colors[1].toArgb(), app.top!!.focus.places["acc:1"]!!.center.let { b.getPixel(it.x.toInt(), it.y.toInt()) }) }
 
