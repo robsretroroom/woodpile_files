@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) { snapshotFlow { if (!app.following && app.s.theme == "Follow system") null else app.pal.mode }.collectLatest { m -> runCatching { splashScreen.setSplashScreenTheme(when (m) { null -> R.style.Theme_Woodpile_StartFollow; FireMode.Light -> R.style.Theme_Woodpile_StartLight; FireMode.Amoled -> R.style.Theme_Woodpile_StartAmoled; else -> R.style.Theme_Woodpile }) } } }
         }
     }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); received(i) }
+    public override fun onNewIntent(i: Intent) { super.onNewIntent(i); received(i) }
     private fun received(i: Intent?) { if (i?.action != Intent.ACTION_VIEW) return; val u: Uri = i.data ?: return; val t = i.type
         app.work({ device.received(u, t) }) { f -> if (f == null) app.say("The file can’t be read", false) else openFile(app, f, if (Kind.of(f.name) == Kind.PICTURE) f.parentFile?.listFiles()?.filter { it.isFile && Kind.of(it.name) == Kind.PICTURE }?.sortedBy { it.name.lowercase() }.orEmpty() else listOf(f)) } }
 
