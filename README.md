@@ -34,7 +34,6 @@ With Match Hearth on, Woodpile takes its theme, accent colour and sound volume f
 
 ## Known limits
 
-- In 0.3.0-rc1 Android refuses every copy. That is fixed for rc2.
 - Solid RAR archives of the old format (RAR 4) can't be unpacked, and very old locked ones can't be opened.
 - With a wrong password some 7z archives look damaged.
 
