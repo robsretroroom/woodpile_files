@@ -91,7 +91,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     @Composable private fun Tile(id: String, name: String, m: Modifier, content: @Composable ColumnScope.(Boolean) -> Unit) {
         val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.TILE_RADIUS); val into = remember { BringIntoViewRequester() }
         if (lit) LaunchedEffect(Unit) { into.bringIntoView() }
-        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = if (id.startsWith("pin:")) 14.dp else 18.dp, vertical = 14.dp)) { content(lit) }
+        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = if (id.startsWith("pin:")) 13.dp else 18.dp, vertical = 14.dp)) { content(lit) }
     }
     @Composable private fun Last(m: Modifier) { val l = last; val pal = app.pal; val v = l?.dir?.let { app.volumeOf(it) }
         Tile("last", l?.dir?.let { "Last opened, " + app.nameOf(it) } ?: "", m) { lit -> if (l == null) return@Tile
@@ -109,5 +109,5 @@ class HomeScreen(app: App) : Layer(app, "last") {
             FireBarTrack(if (total > 0) 1f - free.toFloat() / total else 0f, if (lit) pal.copy(accent = pal.onFocusAccent) else pal, (if (lit) pal.onFocus else pal.text).copy(alpha = 0.16f)) } }
     /** "41 GB free of 128", with the size the storage was sold with. */
     private fun free(f: Long, t: Long): String { val g = t / 1e9; val sold = listOf(16, 32, 64, 128, 256, 512, 1024, 2048).firstOrNull { it >= g * 0.98 && it <= g * 1.25 }; return "${Words.size(f)} free of ${sold ?: Math.round(g)}" + if (f < 1_000_000_000) " GB" else "" }
-    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, 18.sp, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
+    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, 17.sp, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
 }

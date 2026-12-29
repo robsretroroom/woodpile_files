@@ -62,7 +62,7 @@ class WalkTest : Shots() {
     @Test fun backFromAFolderStandsOnThatFolder() { open(); on { it.showFolder(downloads) }; assertEquals("f:0", at); press(Btn.A); assertEquals("Wallpapers", (app.screen as FolderScreen).dir.name); press(Btn.DOWN, Btn.B); assertEquals("Download", (app.screen as FolderScreen).dir.name); assertEquals("f:0", at) }
     @Test fun aCardThatIsPulledOutLeavesTheFocusOnSomething() { open(); on { it.showFolder(downloads) }; press(Btn.DOWN); pile.out = true; on { it.refresh() }; sound("the card is out"); press(Btn.B); sound("home without the card") }
     @Test fun theStartStandsOnTheFolderOpenedLast() { open(); assertEquals("last", at); press(Btn.A); assertEquals(downloads, (app.screen as FolderScreen).dir) }
-    @Test fun oneSoundForOnePress() { open(); val q = app.sounds as Quiet; for (b in listOf(Btn.A, Btn.DOWN, Btn.X, Btn.B, Btn.Y, Btn.B, Btn.START, Btn.B, Btn.R1, Btn.B)) { q.played.clear(); press(b); assertTrue("${b.name}: ${q.played}", q.played.size <= 1) }; q.played.clear(); press(Btn.UP, Btn.UP, Btn.UP); assertEquals("Edge", q.played.last()) }
+    @Test fun oneSoundForOnePress() { open(); val q = app.sounds as Quiet; for (b in listOf(Btn.A, Btn.DOWN, Btn.X, Btn.B, Btn.Y, Btn.B, Btn.START, Btn.B, Btn.R1, Btn.B)) { q.played.clear(); press(b); assertTrue("${b.name}: ${q.played}", q.played.size <= 1) }; q.played.clear(); press(*Array(9) { Btn.UP }); assertEquals("Edge", q.played.last()) }
 
     // ---- the setup ----
     @Test fun afterARestoredBackupTheSetupGoesOn() {
