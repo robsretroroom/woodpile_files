@@ -41,8 +41,20 @@ class Mover(
         if (f.name == name) return f
         if (!from.isThere()) throw FileTrouble(if (disk.there(from)) Why.MISSING else Why.GONE, f.path)
         if (to.isThere() && !(f.name.equals(name, true) && runCatching { Files.isSameFile(from, to) }.getOrDefault(false))) throw FileTrouble(Why.SAME_PLACE, to.toString())
-        try { disk.rename(from, to) } catch (e: Exception) { throw FileTrouble(whyOf(e, disk, from), f.path, e) }
+        try { if (to.isThere()) capitals(from, to) else disk.rename(from, to) } catch (e: Exception) { throw FileTrouble(whyOf(e, disk, from), f.path, e) }
         return to.toFile()
+    }
+
+    /**
+     * Only capitals change: to Android's storages both names are the same, and a plain rename does nothing at all. So it takes a step
+     * in between, under a name people can see, and the journal gives the old name back when the app is killed right then.
+     */
+    private fun capitals(from: Path, to: Path) {
+        val dir = from.parent; val between = dir.resolve(Names.free(dir, from.fileName.toString() + " (renaming)", true))
+        val note = journal.begin("rename"); val a = Journal.Aside(between.toString(), from.toString()); note.aside(a)
+        disk.rename(from, between)
+        try { disk.rename(between, to) } catch (e: Exception) { runCatching { disk.rename(between, from) }.onSuccess { note.done() }; throw e }
+        note.done(); flushFolder(dir)
     }
 
     fun newFolder(dir: File, name: String): File {

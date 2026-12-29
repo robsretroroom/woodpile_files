@@ -40,6 +40,11 @@ class CopyMoveTest {
         assertFalse(f.exists()); assertEquals(key, Files.getAttribute(File(d, "huge.iso").toPath(), "unix:ino"))
     }
 
+    @Test fun `killed between the two steps of changing capitals, the old name comes back`() = Bench().use { b ->
+        val f = b.file(b.inside, "readme.txt"); val was = sha(f); val between = File(b.inside.root, "readme.txt (renaming)"); f.renameTo(between)
+        b.journal.begin("rename").aside(Journal.Aside(between.path, f.path)); assertEquals(listOf("rename"), b.journal.recover()); assertEquals(was, sha(f)); assertFalse(between.exists()); assertEquals(0, b.notes.list()!!.size)
+    }
+
     @Test fun `copies a file over 4 GB`() = Bench().use { b ->
         val size = (4L shl 30) + 12_345; val f = b.big(b.inside, "Speedrun.mkv", size); val d = b.dir(b.inside, "Copy")
         val o = b.mover.copy(listOf(f), d); assertTrue(o.failures.toString(), o.ok)
