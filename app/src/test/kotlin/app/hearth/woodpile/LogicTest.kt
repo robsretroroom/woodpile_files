@@ -79,4 +79,9 @@ class LogicTest {
     // ---- Hearth and the setup ----
     @Test fun matchHearthTakesTheLookAndTheButtons() = pile { p -> val a = p.app(); a.withHearth("light", "Mint", "right", "A"); assertFalse(a.following); a.change { it.copy(matchHearth = true, hearthButtons = true) }
         assertTrue(a.following); assertFalse(a.pal.isDark); assertEquals(1, a.accent); assertTrue(a.letters.confirmIsB); assertEquals("A", a.letter(Btn.A)); assertEquals("B", a.letter(Btn.B)); assertEquals("X", a.letter(Btn.X)); assertEquals(40, a.link.volume) }
+    @Test fun longNamesAreCutInTheMiddle() { fun at(n: Int, s: String) = Words.short(s) { it.length <= n }
+        assertEquals("Screenshot_…-112403.png", at(23, "Screenshot_20261229-112403.png")); assertEquals("Notes.txt", at(9, "Notes.txt"))
+        val l = "A picture from the last evening of the summer holidays (2).tar.gz"; for (n in 14..40) { val c = at(n, l); assertTrue(c, c.length in n - 1..n && c.endsWith(".tar.gz") && c.startsWith("A") && '…' in c) }
+        val e = "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥👩‍👩‍👧‍👦👩‍👩‍👧‍👦.png"; for (n in 6..e.length) { val c = at(n, e).split("…"); assertTrue(e.startsWith(c[0])); assertTrue(e.endsWith(c.last())); c.forEach { p -> assertFalse(p.isNotEmpty() && (p.first().isLowSurrogate() || p.last().isHighSurrogate())) } }
+        at(1, "abcdef.png"); at(0, "a"); at(0, "ab"); at(1, "abc") }
 }

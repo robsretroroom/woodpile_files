@@ -30,7 +30,8 @@ class DeviceAppTest {
             until("the window") { DeviceTest.shell("dumpsys window").let { w -> Regex("mCurrentFocus=.*MainActivity").containsMatchIn(w) } }
             until("the folder") { (app.screen as? FolderScreen)?.list?.entries?.size == 2 }
             // down to the file, X, "Copy" is the third after "Open with": the menu, then the two sides
-            until("the first entry") { app.top!!.focus.at == "f:0" }; key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("Notes.txt", main { (app.screen as FolderScreen).entry()?.name }); key(KeyEvent.KEYCODE_BUTTON_X); until("the menu") { app.top is OptionsMenu }; key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); until("the two sides") { app.top is TwoSides }
+            // after a touch Android keeps the first press of the arrows for itself, to leave its touch mode
+            ins.setInTouchMode(false); until("the first entry") { app.top!!.focus.at == "f:0" }; key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("Notes.txt", main { (app.screen as FolderScreen).entry()?.name }); key(KeyEvent.KEYCODE_BUTTON_X); until("the menu") { app.top is OptionsMenu }; key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); until("the two sides") { app.top is TwoSides }
             main { app.close(app.top!!); app.copyOrMove(listOf(f), to, false) }; until("the copy") { app.running == null && app.overlays.isEmpty() && File(to, "Notes.txt").exists() }
             assertEquals("ä 🔥", File(to, "Notes.txt").readText()); assertEquals("Copied Notes.txt to To", main { app.note?.text })
             // a long one gets its notification and goes on while Woodpile is away

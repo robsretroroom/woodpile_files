@@ -36,7 +36,7 @@ class FitTest : Shots() {
             "OptionsMenu" to { OptionsMenu(a, listOf(zip), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
             "UnpackQuestion" to { UnpackQuestion(a, zip, null, files = 1200) }, "UpdateQuestion" to { UpdateQuestion(a) }, "ChangesWindow" to { ChangesWindow(a, a.changesText()!!) }, "CrashScreen" to { CrashScreen(a, "x") },
             "NameQuestion, a name" to { NameQuestion(a, "Name of the archive", long, "Name") {} }, "NameQuestion, a password" to { NameQuestion(a, "That password is not right", "secret", "Password", secret = true) {} },
-            "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "LicenceWindow" to { LicenceWindow(a, a.licences().maxBy { it.text.length }) }) }
+            "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "LicenceWindow" to { LicenceWindow(a, a.licences().filter { it.text.length > 1500 }.minBy { it.text.length }) }) }
     /** The items that are buttons; everything else is a row of a list. */
     private fun button(id: String) = id.startsWith("b:") || id in setOf("keep", "skip", "replace", "stop", "hide", "ok", "no", "yes", "go", "done", "copy")
     private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()

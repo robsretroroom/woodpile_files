@@ -7,6 +7,7 @@
 - Moving on the same storage only renames, so it is done at once.
 - A name that only changes its capitals is really changed.
 - After opening a folder the focus stands on the first file, not on Back.
+- Marked files have a lit ember in front of them, and long names are cut in the middle, so their type stays visible.
 - The video player has its button, the time and the bar in one line.
 - The tour starts by itself after the setup, and its frames fit.
 - In the setup, Back and Next stand in the line of the hints, and nothing of the focus is cut off.

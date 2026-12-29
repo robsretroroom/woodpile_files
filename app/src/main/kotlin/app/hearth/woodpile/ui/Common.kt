@@ -8,16 +8,29 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.Words
@@ -116,27 +129,36 @@ fun Round(layer: Layer, id: String, icon: List<String>, label: String, modifier:
 
 fun Modifier.card(app: App, radius: Dp = FireSpec.TILE_RADIUS) = this.fireGlass(app.pal, RoundedCornerShape(radius))
 
-/** The mark of something that is picked. */
+/**
+ * The name of a file on one line. When it is too long it is cut in the middle, so its end and its type stay visible. The text underneath
+ * is always the whole name.
+ */
 @Composable
-fun Tick(on: Boolean, focused: Boolean = false, size: Dp = 24.dp) {
-    val pal = LocalApp.current.pal
-    if (on) Box(Modifier.size(size).background(pal.accent, CircleShape), contentAlignment = Alignment.Center) { FireIcon(FireIcons.check, pal.onAccent, size = size * 0.62f, stroke = 2.6f) }
-    else Box(Modifier.size(size).border(2.dp, if (focused) pal.onFocusSub else pal.coal, CircleShape))
+fun FileName(name: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer(12); val kept = remember(name, style) { arrayOfNulls<TextLayoutResult>(1) }
+    fun line(t: String, wide: Int = Constraints.Infinity) = measurer.measure(t, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = wide))
+    Spacer(modifier.semantics { text = AnnotatedString(name) }.layout { m, c ->
+        val r = kept[0]?.takeIf { it.layoutInput.constraints.maxWidth == c.maxWidth } ?: line(Words.short(name) { line(it).size.width <= c.maxWidth }, c.maxWidth); kept[0] = r
+        val w = c.constrainWidth(r.size.width); val h = c.constrainHeight(r.size.height); val p = m.measure(Constraints.fixed(w, h)); layout(w, h) { p.place(0, 0) }
+    }.drawBehind { kept[0]?.let { drawText(it, color) } })
 }
 
-/** One file or folder in a list. The one with the focus stands in the serif. */
+/** One file or folder in a list. The one with the focus stands in the serif. [picked]: while something can be marked, an ember stands in place of the icon, lit when this is marked; the names of the others step back. */
 @Composable
 fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier: Modifier = Modifier, sub: String? = null, middle: String? = null, right: String? = null, picked: Boolean? = null, tall: Boolean = layer.app.narrow, playing: Boolean = false, lit: Boolean = layer.lit(id), trailing: (@Composable () -> Unit)? = null) {
     val app = layer.app; val pal = app.pal; val shape = RoundedCornerShape(FireSpec.ROW_RADIUS); val a = app.animate
     val fg = fireInk(lit, pal.onFocus, pal.text, a); val fgSub = fireInk(lit, pal.onFocusSub, pal.sub, a)
     Row(
         modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, a).height(if (tall) 60.dp else 44.dp).clip(shape)
-            .fireFocusFill(lit, pal, shape, a, if (picked == true) Modifier.background(pal.accent.copy(alpha = 0.16f), shape) else Modifier).padding(start = 16.dp, end = if (trailing != null) 6.dp else 16.dp),
+            .fireFocusFill(lit, pal, shape, a).padding(start = 16.dp, end = if (trailing != null) 6.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (picked != null) Tick(picked, lit) else if (playing) Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { FireEmberDot(true, pal) } else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
+        if (picked != null || playing) Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { FireEmberDot(picked ?: true, pal) } else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
         Column(Modifier.weight(1f)) {
-            BasicText(name, Modifier.fireLongName(lit, a), style = if (lit && !tall) fireTitle(18.sp, fg) else fireText(FireType.ROW, fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val ink = if (picked == false) fgSub else fg; val serif = lit && !tall
+            // with the focus the whole name scrolls by; standing still it is cut in the middle
+            if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(18.sp, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else FileName(name, if (serif) fireTitle(18.sp, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
             if (tall && sub != null) Txt(sub, FireType.SMALL, fgSub)
         }
         if (!tall && middle != null) Txt(middle, FireType.SMALL, fgSub)

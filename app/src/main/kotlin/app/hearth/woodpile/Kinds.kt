@@ -37,6 +37,16 @@ enum class Kind(val icon: List<String>, val word: String) {
 
 /** Sizes and times in words. */
 object Words {
+    /** A name that is too long, cut in the middle: "Screenshot_…-112403.png". Its ending always stays, and no sign is cut in two. [fits] says whether there is room for it. */
+    fun short(name: String, fits: (String) -> Boolean): String {
+        if (fits(name)) return name
+        val end = app.hearth.woodpile.files.Names.ending(name).length; val signs = java.text.BreakIterator.getCharacterInstance().apply { setText(name) }
+        fun cut(k: Int): String { val tail = maxOf((k + 1) / 2, minOf(end + 3, k - 1)); var h = k - tail; var t = name.length - tail; if (!signs.isBoundary(h)) h = signs.preceding(h); if (!signs.isBoundary(t)) t = signs.following(t); return name.substring(0, h) + "…" + name.substring(t) }
+        var low = 2; var high = name.length - 1
+        if (high <= low) return name
+        while (low < high) { val k = (low + high + 1) / 2; if (fits(cut(k))) low = k else high = k - 1 }
+        return cut(low)
+    }
     /** "3.1 MB", counted in thousands as Android does. */
     fun size(b: Long): String {
         if (b < 1000) return "$b B"

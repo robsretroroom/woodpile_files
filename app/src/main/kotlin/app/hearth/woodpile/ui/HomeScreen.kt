@@ -101,7 +101,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
             Txt((if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else if (l.ready) "Empty" else "") + if (new > 0) " · $new new today" else "", FireType.SMALL, sub)
             if (!app.narrow) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(10.dp))
             l.entries.filter { !it.folder }.take(3).forEach { e -> Box(Modifier.fillMaxWidth().height(1.dp).background(if (lit) pal.onFocusSub.copy(alpha = 0.3f) else pal.line))
-                Row(Modifier.fillMaxWidth().height(if (app.narrow) 38.dp else 34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(true, if (lit) pal.copy(ember = pal.onFocusAccent, emberGlow = androidx.compose.ui.graphics.Color.Transparent) else pal); Txt(e.name, FireType.BODY, fg, Modifier.weight(1f)); Txt(Words.size(e.size), FireType.SMALL, sub) } }
+                Row(Modifier.fillMaxWidth().height(if (app.narrow) 38.dp else 34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(true, if (lit) pal.copy(ember = pal.onFocusAccent, emberGlow = androidx.compose.ui.graphics.Color.Transparent) else pal); Box(Modifier.weight(1f)) { FileName(e.name, fireText(FireType.BODY, androidx.compose.ui.graphics.Color.Unspecified), fg) }; Txt(Words.size(e.size), FireType.SMALL, sub) } }
         } }
     @Composable private fun Vol(i: Int, v: Volume, m: Modifier) { val pal = app.pal; val total = app.device.total(v); val free = app.device.free(v)
         Tile("vol:$i", v.name, m.fillMaxWidth()) { lit -> val sub = fireInk(lit, pal.onFocusSub, pal.sub, app.animate)

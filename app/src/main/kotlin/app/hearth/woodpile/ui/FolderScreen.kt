@@ -218,7 +218,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         LazyColumn(m.fillMaxWidth().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(start = app.side, end = app.side, top = 4.dp, bottom = FireSpec.EDGE)) {
             groups.forEach { g ->
                 item(key = "h" + g.title) { Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp, bottom = 8.dp)) { Caps(g.title, pal.text, Modifier.weight(1f)); val c = current; val here = c != null && rows.index(focus.at)?.let { i -> g.lines.any { i in it } } == true
-                    Txt(if (here) "${c!!.name}, ${if (c.folder) "folder" else Words.size(c.size)}" else g.note, FireType.SMALL, pal.sub) } }
+                    FileName(if (here) "${c!!.name}, ${if (c.folder) "folder" else Words.size(c.size)}" else g.note, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), pal.sub) } }
                 items(g.lines.size, key = { l.entries.getOrNull(g.lines[it].first)?.file?.path ?: "x$it" }) { n -> val r = g.lines[n]
                     Row(Modifier.fillMaxWidth().padding(bottom = gap), Arrangement.spacedBy(gap)) {
                         for (i in r) { val e = l.entries.getOrNull(i) ?: continue; val id = rows.id(i)
@@ -247,7 +247,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     @Composable
     private fun Fact(k: String, v: String, m: Modifier) = Column(m) { Txt(k, FireType.SMALL, app.pal.sub); Txt(v, FireType.BODY) }
     @Composable
-    private fun MarkedPanel() = Column(Modifier.fillMaxWidth().card(app).padding(20.dp), Arrangement.spacedBy(6.dp)) { Title("${marks.size} marked", 22.sp); Txt(Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }), FireType.BODY, app.pal.sub); marks.takeLast(6).forEach { Txt(it.name, FireType.SMALL, app.pal.sub) } }
+    private fun MarkedPanel() = Column(Modifier.fillMaxWidth().card(app).padding(20.dp), Arrangement.spacedBy(6.dp)) { Title("${marks.size} marked", 22.sp); Txt(Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }), FireType.BODY, app.pal.sub); marks.takeLast(6).forEach { FileName(it.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), app.pal.sub) } }
 
     @Composable
     private fun Phone() {
@@ -285,7 +285,7 @@ fun Thumb(e: Entry, px: Int = 320) {
         if (e.kind == Kind.PICTURE || e.kind == Kind.VIDEO) {
             FireIcon(e.kind.icon, pal.sub, size = 26.dp)
             AsyncImage(ImageRequest.Builder(LocalContext.current).data(e.file).memoryCacheKey(e.file.path + e.time).size(px).build(), e.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { FireIcon(e.kind.icon, pal.text, size = 26.dp); Txt(e.name, FireType.SMALL, pal.sub, Modifier.padding(horizontal = 8.dp)) }
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { FireIcon(e.kind.icon, pal.text, size = 26.dp); FileName(e.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), pal.sub, Modifier.padding(horizontal = 8.dp)) }
     }
 }
 

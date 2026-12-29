@@ -39,6 +39,9 @@ class ShotsWorkTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun renamePhoneKeys() { open(); on { rename(it, shotFile) }; shot("rename_phone_keys") }
     @Test fun copyPlaces() { folder(); on { it.open(TwoSides(it, listOf(song), false)) }; shot("copy_places") }
     @Test fun moveInto() { folder(); on { it.open(TwoSides(it, listOf(song, shotFile), true)) }; press(Btn.A, Btn.DOWN); shot("move_into") }
+    /** As in Paul's sketch: only some of many files with long names go along, and the focus is on their side. */
+    @Test fun copySome() { val d = File(pile.inner.root, "Pictures/Screenshots"); val l = listOf("112403" to 135L, "112351" to 219L, "112207" to 173L, "112034" to 1200L, "111956" to 240L, "111812" to 215L, "111730" to 180L).mapIndexed { i, (n, s) -> pile.file(File(d, "Screenshot_20261229-$n.png"), s * 1000, 1.0 + i) }
+        open(); on { it.showFolder(d); it.open(TwoSides(it, listOf(l[0], l[2], l[3]), false)) }; on { it.top!!.focus.at = "x:3" }; shot("copy_some") }
     @Test @Config(qualifiers = PHONE) fun movePhone() { open(s = { it.copy(controller = 0) }); on { it.showFolder(downloads); it.open(TwoSides(it, listOf(song), true)) }; press(Btn.A); shot("move_phone") }
     private fun rubbish() { on { a -> a.trashNow(listOf(song)) }; pile.clock += 1000; on { a -> a.trashNow(listOf(File(downloads, "Wallpapers"))) }; pile.clock += 1000; pile.file(File(pile.inner.root, "Movies/Holiday.mkv"), 1, 1.0); on { a -> a.trashNow(listOf(File(pile.inner.root, "Movies/Holiday.mkv"))) } }
     @Test fun trash() { open(); rubbish(); on { it.open(TrashScreen(it)) }; settle(3500); shot("trash") }

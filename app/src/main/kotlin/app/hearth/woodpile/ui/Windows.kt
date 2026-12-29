@@ -119,7 +119,7 @@ class Troubles(app: App, private val o: Outcome) : Window(app, "ok") {
     @Composable override fun Draw() {
         val l = o.failures; val same = l.map { it.why }.toSet().singleOrNull()
         Card(if (o.done > 0) "Not everything worked" else "That didn’t work", (if (o.done > 0) "${if (o.done == 1) "1 is" else "${o.done} are"} done. " else "") + (if (same != null) why(same) + "." else ""), content = if (l.all { it.path.isEmpty() }) null else ({
-            l.take(4).forEach { f -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(false, app.pal); Column { Txt(File(f.path).name.ifEmpty { f.path }); if (same == null) Txt(why(f.why), FireType.SMALL, app.pal.sub, lines = 2) } } }
+            l.take(4).forEach { f -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(false, app.pal); Column { FileName(File(f.path).name.ifEmpty { f.path }, fireText(FireType.BODY, androidx.compose.ui.graphics.Color.Unspecified), app.pal.text); if (same == null) Txt(why(f.why), FireType.SMALL, app.pal.sub, lines = 2) } } }
             if (l.size > 4) Txt("and ${l.size - 4} more", FireType.SMALL, app.pal.sub)
         })) { Pill(this@Troubles, "ok", "OK") }
     }
