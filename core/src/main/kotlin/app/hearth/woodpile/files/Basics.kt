@@ -25,6 +25,7 @@ enum class Why {
     /** An archive is damaged or cut off. */ DAMAGED,
     /** An archive needs a password, or the one given is wrong. */ PASSWORD,
     /** An archive of a kind that can't be opened with its password. */ LOCKED_KIND,
+    /** An archive of a kind, or packed in a way, that libarchive doesn't know. */ KIND,
     /** An archive wants to write outside the folder it is unpacked into. */ OUTSIDE,
     /** A part of an archive in several parts is missing. */ PART,
     OTHER,
