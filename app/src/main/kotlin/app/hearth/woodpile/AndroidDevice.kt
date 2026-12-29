@@ -42,7 +42,8 @@ class AndroidDevice(private val ctx: Context) : Device {
 
     private fun go(i: Intent): Boolean = runCatching { val w = window; if (w != null) w.startActivity(i) else ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
     private val own get() = Uri.parse("package:${ctx.packageName}")
-    override fun hasFiles() = Environment.isExternalStorageManager()
+    /** Android throws here while no storage is ready yet, right after the device was switched on. */
+    override fun hasFiles() = runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
     override fun askFiles() { if (!go(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, own))) go(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
     override fun hasNotifications() = ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
     override fun askNotifications() {
