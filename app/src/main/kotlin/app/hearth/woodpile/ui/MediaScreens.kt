@@ -54,6 +54,7 @@ class ViewerScreen(app: App, start: List<File>, first: File) : Layer(app, "pic")
     private var list by mutableStateOf(start); var i by mutableIntStateOf(start.indexOf(first).coerceAtLeast(0)); private set
     private val now get() = list.getOrNull(i)
     var bars by mutableStateOf(true); private set; private var zoom by mutableFloatStateOf(1f); private var pan by mutableStateOf(Offset.Zero); private var box = androidx.compose.ui.unit.IntSize.Zero
+    override val bare = true
     override fun exists(id: String) = id == "pic" || id == "back"; override fun home() = "pic"
     override val hints get() = listOf(Hint(Btn.L1, "Previous, next", Btn.R1), Hint(Btn.L2, "Zoom", Btn.R2), Hint(Btn.X, "Options"), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
     override fun press(id: String) { if (id == "back") { app.sounds.back(); back() } else if (!bars) bars = true else if (zoom > 1f) reset() else to(2.5f) }
@@ -96,6 +97,7 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
     var bars by mutableStateOf(true); private set; private var used by mutableIntStateOf(0); private val from = if (app.s.resume) app.s.places[file.path] ?: 0L else 0L
     private val music = app.player.playing.also { if (it) app.player.toggle() }
     init { engine.open(file, from) }
+    override val bare get() = !bars && engine.trouble == null
     override fun exists(id: String) = if (engine.trouble != null) id == "other" || id == "close" else id == "play" || id == "at" || id == "speed" || id == "text" || id == "sound" && engine.sounds.size > 1 || id == "back" && app.narrow
     override fun home() = if (engine.trouble != null) "close" else "play"
     override val hints get() = if (engine.trouble != null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else listOf(Hint(Btn.A, if (focus.at == "play" || focus.at == "at") (if (engine.playing) "Pause" else "Play") else "Select"), Hint(Btn.L1, "10 seconds", Btn.R1), Hint(Btn.L2, "Wind", Btn.R2), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))

@@ -84,7 +84,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     val showsHints get() = !narrow || controller
 
     val disk = object : Disk() { override fun there(path: java.nio.file.Path) = device.there(path.toFile()) }
-    val hearth = HearthRules(HearthFolder.NAME, HearthFolder.MARKER, HearthFolder.ROMS, HearthFolder.SAVES, HearthFolder.BACKUPS, HearthFolder.SAVES_SKEWER) { volumes.map { it.root } + listOfNotNull(s.hearthFolder.takeIf { it.isNotEmpty() }?.let(::File)) }
+    val hearth = HearthRules(HearthFolder.NAME, HearthFolder.MARKER, HearthFolder.ROMS, HearthFolder.SAVES, HearthFolder.BACKUPS, HearthFolder.SAVES_SKEWER) { volumes.map { it.root } + listOfNotNull(s.hearthFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { device.there(it) }) }
     val trash = Trash(disk) { device.now() }
     val journal = Journal(File(dir, "jobs"), disk)
     val mover = Mover({ volumes }, trash, journal, hearth, disk)

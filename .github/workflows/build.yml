@@ -115,6 +115,11 @@ jobs:
         continue-on-error: true
         run: python3 tools/firelight-pictures.py compare app/build/screens docs/firelight-pictures | cut -c1-400
 
+      # The pictures in the log too, one line each: tools/firelight-pictures.py decode gets them back out
+      - name: The pictures in the log
+        if: always() && steps.which.outputs.run == 'yes'
+        run: for f in app/build/screens/*.png; do [ -f "$f" ] && echo "FIREPIC $(basename "$f") $(base64 -w0 "$f")"; done; true
+
       - uses: actions/upload-artifact@v4
         if: always() && steps.which.outputs.run == 'yes'
         with: { name: pictures, path: app/build/screens/*.png, if-no-files-found: warn }
@@ -125,6 +130,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch the Firelight kit
+        run: git submodule update --init firelight_kit
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4

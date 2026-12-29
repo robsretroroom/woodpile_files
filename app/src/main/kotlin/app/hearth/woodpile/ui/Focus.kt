@@ -60,7 +60,8 @@ class Focus(first: String) {
             val beside = if (upDown) maxOf(0f, maxOf(f.left, r.left) - minOf(f.right, r.right)) else maxOf(0f, maxOf(f.top, r.top) - minOf(f.bottom, r.bottom))
             val off = if (upDown) abs(f.center.x - r.center.x) else abs(f.center.y - r.center.y)
             if (!upDown && beside > 0f) continue // left and right never jump to another row
-            val score = maxOf(0f, ahead) + beside * 3f + off * 0.2f
+            // what lies straight above or below comes first, line by line; only then what is nearer to the middle
+            val score = maxOf(0f, ahead) + beside * 3f + off * if (upDown && beside == 0f) 0.05f else 0.2f
             if (score < bestScore) { bestScore = score; best = id }
         }
         return best
@@ -137,6 +138,8 @@ abstract class Layer(val app: App, first: String = "") {
         settle(); if (rows?.index(focus.at) != null || focus.at in focus.places || focus.places.isEmpty()) return
         val h = home(); focus.at = if (h in focus.places || rows?.index(h) != null) h else focus.places.keys.firstOrNull(::exists) ?: h
     }
+    /** Shows nothing but a picture or a video right now: no item is drawn on purpose, and any button brings them back. */
+    open val bare = false
     /** Whether it lies over the screen below, which then still shows. */
     open val over = false
     @Composable abstract fun Draw()

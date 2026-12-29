@@ -13,7 +13,7 @@ import java.util.Random
 class WalkTest : Shots() {
     private val downloads get() = File(pile.card.root, "Download"); private val pictures get() = File(pile.inner.root, "Pictures")
     /** The focus stands on something that exists and is drawn. */
-    private fun sound(where: String) { val t = app.top!!; val a = t.focus.at; assertTrue("$where: ${t::class.simpleName} has the focus on \"$a\", which is not there", t.exists(a)); assertTrue("$where: ${t::class.simpleName}: \"$a\" is not drawn, only ${t.focus.places.keys}", a in t.focus.places) }
+    private fun sound(where: String) { val t = app.top!!; val a = t.focus.at; assertTrue("$where: ${t::class.simpleName} has the focus on \"$a\", which is not there", t.exists(a)); if (!t.bare) assertTrue("$where: ${t::class.simpleName}: \"$a\" is not drawn, only ${t.focus.places.keys}", a in t.focus.places) }
 
     /** Goes to every item from every item: what is drawn has to be reachable from where the focus starts. */
     private fun reach(name: String) {
@@ -21,7 +21,7 @@ class WalkTest : Shots() {
         val drawn = HashSet<String>()
         while (todo.isNotEmpty() && seen.size < 90) { val a = todo.removeFirst(); if (!seen.add(a)) continue
             for (d in dirs) { rule.runOnUiThread { t.focus.at = a; t.settle() }; settle(20); drawn += t.focus.places.keys; press(d); sound("$name, ${d.name} from $a"); if (app.top !== t) throw AssertionError("$name: $d left the screen"); if (t.focus.at !in seen) todo += t.focus.at } }
-        val missed = drawn.filter { it !in seen && t.exists(it) && t.rows?.index(it) == null }
+        val missed = drawn.filter { it !in seen && t.exists(it) && t.rows?.index(it) == null && !it.startsWith("more:") } // the three dots are for a finger: X does the same
         assertTrue("$name: a controller can't reach $missed (reached $seen)", missed.isEmpty())
     }
     private fun everywhere(phone: Boolean) {
@@ -47,7 +47,7 @@ class WalkTest : Shots() {
 
     /** Presses buttons without any sense, as a child would. Whatever happens, the focus stands on something. */
     private fun monkey(seed: Long, n: Int) { open(); val r = Random(seed); val b = Btn.entries.filter { it != Btn.L3 && it != Btn.R3 }; val way = ArrayList<String>()
-        for (i in 1..n) { val x = if (r.nextInt(3) > 0) b[Btn.UP.ordinal - 2 + r.nextInt(4)] else b[r.nextInt(b.size)]; way += "${app.top!!::class.simpleName}:${app.top!!.focus.at} ${x.name}"; try { press(x); sound("press $i") } catch (e: Throwable) { throw AssertionError("seed $seed, after\n" + way.takeLast(12).joinToString("\n"), e) } } }
+        for (i in 1..n) { val x = if (r.nextInt(3) > 0) b[Btn.UP.ordinal - 2 + r.nextInt(4)] else b[r.nextInt(b.size)]; way += "${app.top!!::class.simpleName}:${app.top!!.focus.at} ${x.name}"; try { press(x); sound("press $i") } catch (e: Throwable) { throw AssertionError("seed $seed, after\n" + way.takeLast(12).joinToString("\n") + "\n" + e.message, e) } } }
     @Test fun anyButtons1() = monkey(1, 450)
     @Test fun anyButtons2() = monkey(2, 450)
     @Test @Config(qualifiers = PHONE) fun anyButtonsOnAPhone() = monkey(3, 450)
@@ -74,7 +74,7 @@ class WalkTest : Shots() {
     }
     @Test fun theSetupFromStartToEnd() {
         pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, pins = null, lastFolder = "") })
-        assertEquals("confirm", at); reach("setup 1"); on { a -> a.top!!.focus.at = "confirm" }; press(Btn.A); assertTrue(app.top is LearnWindow); on { it.learning!!.invoke(true) }; press(Btn.A); assertTrue(app.s.confirmIsB); assertEquals("A", app.s.confirmLetter); assertEquals("next", at)
+        assertEquals("confirm", at); reach("setup 1"); on { a -> a.top!!.focus.at = "confirm" }; press(Btn.A); assertTrue(app.top is LearnWindow); on { it.learning!!.invoke(true) }; press(Btn.A); assertTrue(app.s.confirmIsB); assertEquals("the letter the button has on most controllers is offered first", "B", app.s.confirmLetter); assertEquals("next", at)
         press(Btn.A); assertEquals("access", at); press(Btn.A); assertEquals(listOf("files"), pile.asked); pile.files = true; on { it.back() }; assertEquals("the way on, once it is allowed", "next", at); reach("setup 2"); on { a -> a.top!!.focus.at = "next" }
         press(Btn.A); assertEquals("note", at); reach("setup 3"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("acc:0", at); reach("setup 4"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("open", at); reach("setup 5"); on { a -> a.top!!.focus.at = "tour" }; press(Btn.A)
         assertTrue(app.s.setupDone); assertTrue(app.top is Tour); press(Btn.START); assertTrue(app.top is HomeScreen); sound("home after the setup"); assertTrue(app.s.pins!!.isNotEmpty())
