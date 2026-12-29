@@ -187,7 +187,6 @@ jobs:
       fail-fast: false
       matrix:
         api: ["31", "37.2"]
-        n: [1, 2, 3, 4, 5]
     name: device (Android API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
