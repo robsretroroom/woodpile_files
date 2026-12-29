@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Woodpile"
-include(":core")
+include(":core", ":app")

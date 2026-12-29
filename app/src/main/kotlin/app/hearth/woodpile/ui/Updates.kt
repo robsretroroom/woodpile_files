@@ -1,0 +1,89 @@
+package app.hearth.woodpile.ui
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.hearth.woodpile.BuildConfig
+import app.hearth.woodpile.files.Stopper
+import app.hearth.woodpile.firelight.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class Release(val version: String, val apk: String?, val sha: String?, val notes: String)
+
+/** Looks for new versions on GitHub. A download is only offered to Android when its checksum is the published one. */
+@Stable
+class Updates(private val app: App, private val dir: File) {
+    var state by mutableStateOf(FireUpdate("Woodpile", app.version, BuildConfig.UPDATE_NAME)); private set
+    var release: Release? = null; private set
+    /** The tests put GitHub's answer in here. */
+    var fetch: (String) -> String = { u -> open(u).inputStream.use { it.readBytes().decodeToString() } }
+
+    companion object {
+        private fun nums(v: String) = v.trimStart('v', 'V').substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        fun newer(a: String, b: String): Boolean {
+            val x = nums(a); val y = nums(b)
+            for (i in 0 until maxOf(x.size, y.size)) { val p = x.getOrElse(i) { 0 }; val q = y.getOrElse(i) { 0 }; if (p != q) return p > q }
+            fun test(v: String) = v.substringAfter('-', "").let { s -> if (s.isEmpty()) Int.MAX_VALUE else s.filter { it.isDigit() }.toIntOrNull() ?: 0 }
+            return test(a) > test(b)
+        }
+        fun pick(json: String, tests: Boolean): Release? {
+            val l = Json.parseToJsonElement(json).jsonArray.map { it.jsonObject }
+            fun tag(r: JsonObject) = r["tag_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val r = l.filter { Regex("v?\\d.*").matches(tag(it)) && it["draft"]?.jsonPrimitive?.booleanOrNull != true && (tests || it["prerelease"]?.jsonPrimitive?.booleanOrNull != true) }.reduceOrNull { a, b -> if (newer(tag(b), tag(a))) b else a } ?: return null
+            fun url(end: String) = r["assets"]?.jsonArray.orEmpty().map { it.jsonObject }.firstOrNull { it["name"]?.jsonPrimitive?.contentOrNull?.endsWith(end) == true }?.get("browser_download_url")?.jsonPrimitive?.contentOrNull
+            return Release(tag(r).trimStart('v', 'V'), url(".apk"), url(".apk.sha256"), r["body"]?.jsonPrimitive?.contentOrNull.orEmpty())
+        }
+        /** The part of CHANGELOG.md about [version]. */
+        fun changes(log: String, version: String): String? = log.replace("\r", "").split(Regex("(?m)^## ")).drop(1).firstOrNull { it.lineSequence().first().trim() == version }?.substringAfter('\n', "")
+        private fun open(u: String): HttpURLConnection {
+            if (!u.startsWith("https://")) throw IOException("not https")
+            val c = URL(u).openConnection() as HttpURLConnection; c.connectTimeout = 15000; c.readTimeout = 30000; c.setRequestProperty("User-Agent", "Woodpile/${BuildConfig.VERSION_NAME}")
+            if (c.responseCode !in 200..299) throw IOException("answer ${c.responseCode}"); return c
+        }
+    }
+
+    fun check(asked: Boolean) {
+        if (state.download != null) return
+        if (asked) state = state.copy(answer = FireUpdateAnswer.Looking)
+        val tests = app.s.prerelease
+        app.work({ runCatching { pick(fetch("https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases?per_page=30"), tests) } }) { r ->
+            r.onSuccess { x ->
+                app.change { it.copy(lastCheck = app.device.now()) }
+                val new = x != null && newer(x.version, app.version); release = if (new) x else null
+                state = state.copy(answer = if (new) null else if (asked) FireUpdateAnswer.UpToDate else state.answer, available = if (new) x!!.version else null)
+                if (new && asked) app.show(UpdateQuestion(app)) else if (new && app.s.toldVersion != x!!.version && app.overlays.isEmpty() && app.s.tourDone && app.screen !is VideoScreen && app.screen !is SetupScreen) { app.change { it.copy(toldVersion = x.version) }; app.say("Woodpile ${x.version} is there. See Settings, System", true, true) }
+            }.onFailure { if (asked) state = state.copy(answer = FireUpdateAnswer.Unreachable) }
+        }
+    }
+    fun automatic() { val now = app.device.now(); if (app.s.autoUpdate && app.s.setupDone && (now < app.s.lastCheck || now - app.s.lastCheck > 24 * 3600_000L)) check(false) }
+
+    private var stop = Stopper()
+    fun download() {
+        val r = release ?: return
+        if (!app.device.hasInstall()) { app.show(Question(app, "Let Woodpile install apps?", "Android asks for it once, for APK files and for new versions of Woodpile.", listOf(Act("Not now"), Act("Continue", main = true) { app.device.askInstall() }))); return }
+        if (r.apk == null || r.sha == null) { app.say("This release has no app to download", false); return }
+        stop = Stopper(); state = state.copy(download = FireDownload(null))
+        app.work({
+            runCatching {
+                val want = Regex("[0-9a-fA-F]{64}").find(open(r.sha).inputStream.use { it.readBytes().decodeToString() })?.value?.lowercase() ?: throw IOException("no checksum")
+                dir.mkdirs(); val f = File(dir, "Woodpile.apk"); val d = java.security.MessageDigest.getInstance("SHA-256"); val c = open(r.apk); val all = c.contentLengthLong; var n = 0L
+                c.inputStream.use { i -> f.outputStream().use { o -> val b = ByteArray(1 shl 16); while (true) { stop.check(); val k = i.read(b); if (k < 0) break; d.update(b, 0, k); o.write(b, 0, k); n += k; if (all > 0) state = state.copy(download = FireDownload(n.toFloat() / all)) } } }
+                if (d.digest().joinToString("") { "%02x".format(it) } != want) { f.delete(); throw IOException("checksum") }
+                f
+            }
+        }) { x -> state = state.copy(download = null); x.onSuccess { if (!app.device.install(it)) app.say("Android didn’t open the installer", false) }.onFailure { app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
+    }
+    /** The installer is done or was cancelled long ago: the file is of no use any more. */
+    fun clear() { dir.listFiles()?.forEach { if (app.device.now() - it.lastModified() > 24 * 3600_000L || app.device.installed(it) == true) it.delete() } }
+}
