@@ -29,8 +29,9 @@ class StartTest {
         app.show(LearnWindow(app)); w.key(KeyEvent.KEYCODE_BUTTON_B); assertTrue("the learned button confirms", app.s.confirmIsB); assertTrue(app.top is Choose); w.key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(app.overlays.isEmpty())
         s.focus.at = "next"; w.key(KeyEvent.KEYCODE_BUTTON_B); assertEquals("B goes on now", SetupScreen.Step.FILES, s.step); w.key(KeyEvent.KEYCODE_BUTTON_A); assertEquals("and A goes back", SetupScreen.Step.WELCOME, s.step)
         app.change { it.copy(setupDone = true) }; app.goHome(); app.stack.removeAll { it is SetupScreen }; idle()
-        w.key(KeyEvent.KEYCODE_BUTTON_START); assertTrue(app.top is StartMenu); w.key(KeyEvent.KEYCODE_BUTTON_A); assertTrue(app.overlays.isEmpty())
-        app.open(SettingsHome(app)); idle(); w.onBackPressedDispatcher.onBackPressed(); idle(); assertTrue(app.top is HomeScreen)
+        // without access to the files the start says so; from there the arrows lead to the settings
+        assertEquals("allow", app.top!!.focus.at); w.key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("set", app.top!!.focus.at); w.key(KeyEvent.KEYCODE_BUTTON_B); assertTrue(app.top is SettingsHome)
+        w.onBackPressedDispatcher.onBackPressed(); idle(); assertTrue(app.top is HomeScreen)
         c.pause().stop().destroy(); val again = Robolectric.buildActivity(MainActivity::class.java).setup(); idle(); assertSame("it goes on where it was", app, WoodpileApp.app); assertTrue(app.top is HomeScreen)
         // another app hands over something that is not there
         again.newIntent(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://nobody/1"), "image/png")); for (i in 1..100) { idle(); if (app.note != null) break; Thread.sleep(20) }; assertNotNull("it says so instead of falling over", app.note); again.pause().stop().destroy()
