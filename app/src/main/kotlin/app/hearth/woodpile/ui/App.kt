@@ -47,7 +47,7 @@ val LocalApp = staticCompositionLocalOf<App> { error("no app") }
 
 /** Everything Woodpile knows while it runs: its screens, what it is doing, and its settings. The screens only draw it. */
 @Stable
-class App(val device: Device, private val store: Store, dir: File, val cache: File, val player: Player, val newVideo: () -> app.hearth.woodpile.player.VideoEngine = { app.hearth.woodpile.player.VideoEngine() }, private val io: CoroutineDispatcher = Dispatchers.IO, val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), val sounds: Sounds = Sounds()) {
+class App(val device: Device, private val store: Store, dir: File, val cache: File, val player: Player, val newVideo: () -> app.hearth.woodpile.player.VideoEngine = { app.hearth.woodpile.player.VideoEngine() }, val io: CoroutineDispatcher = Dispatchers.IO, val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), val sounds: Sounds = Sounds()) {
     var s by mutableStateOf(store.load())
         private set
     /** The screens, the one that shows last; and what lies over it: dialogs and menus. */

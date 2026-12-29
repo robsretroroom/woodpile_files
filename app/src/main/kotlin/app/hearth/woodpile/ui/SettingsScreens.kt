@@ -17,6 +17,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -183,7 +184,7 @@ class SettingsPage(app: App, start: Int) : Layer(app, "") {
         LaunchedEffect(i, page, sc.maxValue) { if (i < 0) return@LaunchedEffect; if (i == 0) { if (app.animate) sc.animateScrollTo(0) else sc.scrollTo(0) } else if (i == p.rows.lastIndex) { if (app.animate) sc.animateScrollTo(sc.maxValue) else sc.scrollTo(sc.maxValue) } else { val (y, h) = places[spot] ?: return@LaunchedEffect; val d = fireAirScroll(y - sc.value, h, sc.viewportSize.toFloat(), air); if (app.animate) sc.animateScrollBy(d) else sc.scrollBy(d) } }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
             FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.mapIndexed { k, x -> FireTab(x.name, separator = k == 3) }, page, pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> Modifier.tapOnly(app) { app.sounds.tab(); turn(k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
-                keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app) }) else null) {
+                keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app, Modifier.testTag("about")) }) else null) {
                 p.rows.forEach { r -> if (r.id == "accent") { Column(Modifier.placed("accent", places)) { FireSettingGroup("Accent colour · " + if (r.locked) "Set in Hearth" else Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent), pal, lock = r.locked)
                         Box(Modifier.padding(start = 18.dp, top = 6.dp, bottom = 10.dp).then(if (r.locked) Modifier.tapOnly(app) { r.press(); app.say("Hearth sets this. See Settings, Hearth", null) } else Modifier)) { if (r.locked) SwatchRow(app) else Swatches(this@SettingsPage) } }; return@forEach }
                     if (r.head != null) FireSettingGroup(r.head, pal); val lit = lit(r.id); val m = Modifier.placed(r.id, places).item(this@SettingsPage, r.id)

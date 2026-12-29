@@ -1,0 +1,45 @@
+package app.hearth.woodpile
+
+import app.hearth.woodpile.files.*
+import app.hearth.woodpile.ui.*
+import org.junit.Test
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** Everything that is done with files: menus, questions, the two sides, the trash and room. */
+class ShotsWorkTest : Shots() {
+    private val downloads get() = File(pile.card.root, "Download"); private val song get() = File(downloads, "Campfire.mp3"); private val shotFile get() = File(downloads, "Harbor at night.png")
+    private fun folder(s: (Settings) -> Settings = { it }) { open(s = s); on { it.showFolder(downloads) } }
+    @Test fun options() { folder(); press(Btn.X); shot("options") }
+    @Test fun startMenuHome() { open(); press(Btn.START); shot("menu_home") }
+    @Test fun startMenu() { folder(); press(Btn.START); shot("menu_folder") }
+    @Test fun startMenuLight() { folder { it.copy(theme = "Light") }; press(Btn.START); shot("menu_folder_light") }
+    @Test fun order() { folder(); on { it.show(SortMenu(it, (it.screen as FolderScreen).list)) }; shot("order") }
+    @Test fun trashQuestion() { folder(); on { it.askTrash(listOf(shotFile)) }; shot("trash_question") }
+    @Test fun savesQuestion() { open(); on { it.askTrash(listOf(File(pile.card.root, "Hearth/Saves/snes/Super Metroid.srm"))) }; shot("trash_question_saves") }
+    private fun taken() = Clash(shotFile, File(pile.inner.root, "Pictures/Harbor.png"), false, true, 4)
+    @Test fun clash() { folder(); on { it.show(ClashQuestion(it, taken()) {}) }; shot("taken_name") }
+    @Test @Config(qualifiers = PHONE) fun clashPhone() { open(s = { it.copy(controller = 0) }); on { it.show(ClashQuestion(it, taken()) {}) }; shot("taken_name_phone") }
+    @Test fun job() { folder(); on { it.show(JobWindow(it, Running("Copying", 340, null).apply { progress = Progress(11, 340, 1_200_000_000, 4_000_000_000, "Holiday.mkv") })) }; shot("job") }
+    @Test fun troubles() { folder(); on { it.show(Troubles(it, Outcome(12, 0, listOf(Failure("/a/Holiday.mkv", Why.TOO_BIG), Failure("/a/Old town.png", Why.NOT_ALLOWED)), false))) }; shot("troubles") }
+    @Test fun details() { folder(); on { it.show(Details(it, shotFile)) }; shot("details") }
+    @Test fun pack() { folder(); on { it.show(PackQuestion(it, listOf(song, shotFile)) {}) }; shot("pack") }
+    @Test fun unpackAsk() { folder(); on { it.show(UnpackQuestion(it, File(downloads, "Super Metroid.zip"), null)) }; shot("unpack") }
+    @Test fun rename() { folder(); on { rename(it, shotFile) }; shot("rename_keys") }
+    @Test fun password() { folder(); on { it.show(NameQuestion(it, "This archive has a password", "secret", "Password", secret = true) {}) }; shot("password_keys") }
+    @Test @Config(qualifiers = PHONE) fun renamePhone() { open(s = { it.copy(controller = 0) }); on { it.touched = true; rename(it, shotFile) }; shot("rename_phone") }
+    @Test @Config(qualifiers = PHONE) fun renamePhoneKeys() { open(); on { rename(it, shotFile) }; shot("rename_phone_keys") }
+    @Test fun copyPlaces() { folder(); on { it.open(TwoSides(it, listOf(song), false)) }; shot("copy_places") }
+    @Test fun moveInto() { folder(); on { it.open(TwoSides(it, listOf(song, shotFile), true)) }; press(Btn.A, Btn.DOWN); shot("move_into") }
+    @Test @Config(qualifiers = PHONE) fun movePhone() { open(s = { it.copy(controller = 0) }); on { it.showFolder(downloads); it.open(TwoSides(it, listOf(song), true)) }; press(Btn.A); shot("move_phone") }
+    private fun rubbish() { on { a -> a.trashNow(listOf(song, File(downloads, "Wallpapers"))); }; pile.file(File(pile.inner.root, "Movies/Holiday.mkv"), 1, 1.0); on { a -> a.trashNow(listOf(File(pile.inner.root, "Movies/Holiday.mkv"))) } }
+    @Test fun trash() { open(); rubbish(); on { it.open(TrashScreen(it)) }; settle(3500); shot("trash") }
+    @Test @Config(qualifiers = PHONE) fun trashPhone() { open(s = { it.copy(controller = 0) }); rubbish(); on { it.open(TrashScreen(it)) }; settle(3500); shot("trash_phone") }
+    @Test fun trashEmpty() { open(); on { it.open(TrashScreen(it)) }; shot("trash_empty") }
+    @Test fun space() { pile.file(File(downloads, "Old emulator.apk"), 41_000_000, 20.0); open(); on { it.open(SpaceScreen(it, pile.card)) }; shot("space") }
+    @Test @Config(qualifiers = PHONE) fun spacePhone() { open(s = { it.copy(controller = 0) }); on { it.open(SpaceScreen(it, pile.card)) }; shot("space_phone") }
+    @Test fun results() { open(); on { it.open(ResultScreen(it, "Old installers", listOf(File(downloads, "Emulator 1.19.apk") to "Already installed"))) }; shot("results") }
+    @Test fun search() { open(); on { it.open(SearchScreen(it, null)) }; on { (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search") }
+    @Test @Config(qualifiers = PHONE) fun searchPhone() { open(s = { it.copy(controller = 0) }); on { it.touched = true; it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ha") }; settle(600); shot("search_phone") }
+    @Test @Config(qualifiers = SQUARE) fun searchSquare() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search_43") }
+}

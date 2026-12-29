@@ -1,0 +1,77 @@
+package app.hearth.woodpile
+
+import app.hearth.woodpile.player.Subtitles
+import app.hearth.woodpile.ui.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.file.Files
+
+/** Settings, backups, updates, words: everything that can be checked without drawing it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class LogicTest {
+    // ---- settings ----
+    @Test fun aBrokenSettingsFileFallsBackToTheLastGoodOne() { val d = Files.createTempDirectory("s").toFile(); val s = Store(d)
+        s.save(Settings(accent = 3)); s.save(Settings(accent = 4)); File(d, "settings.json").writeText("{ \"theme\": \"Li"); assertEquals(3, Store(d).load().accent) }
+    @Test fun unknownSettingsOfANewerVersionDoNotHurt() { val d = Files.createTempDirectory("s").toFile(); File(d, "settings.json").writeText("""{"theme":"Light","soon":5}"""); assertEquals("Light", Store(d).load().theme) }
+    /** A new setting has to be decided on: in the backup, or only for this device. */
+    @Test fun everySettingIsInTheBackupOrBelongsToTheDevice() {
+        val all = Json.parseToJsonElement(Settings.json.encodeToString(Settings.serializer(), Settings())).jsonObject.keys
+        val inBackup = setOf("theme", "accent", "matchHearth", "hearthButtons", "confirmIsB", "controller", "sounds", "soundVolume", "vibration", "animations", "hidden", "foldersFirst", "sort", "sorts", "grids", "pins", "background", "resume", "subtitleSize", "weeklyBackup", "autoUpdate", "prerelease")
+        assertEquals("decide for each new setting", all, inBackup + Settings.DEVICE); assertTrue(inBackup.none { it in Settings.DEVICE })
+        assertEquals(inBackup, Json.parseToJsonElement(Backups.text(Settings())).jsonObject.keys)
+    }
+
+    // ---- backups ----
+    @Test fun aBackupBringsTheSettingsBackAndLeavesTheDeviceAlone() {
+        val t = Backups.text(Settings(theme = "Light", accent = 5, pins = listOf("/a"), lastFolder = "/x", setupDone = true)); val n = Backups.merged(Settings(lastFolder = "/mine"), t)!!
+        assertEquals("Light", n.theme); assertEquals(5, n.accent); assertEquals(listOf("/a"), n.pins); assertEquals("/mine", n.lastFolder); assertFalse(n.setupDone)
+        assertNull(Backups.merged(Settings(), "nonsense")); assertNull(Backups.merged(Settings(), "{\"a\":1}"))
+    }
+    @Test fun whatWasSetByHandInTheSetupStays() {
+        val back = Settings(theme = "Light", matchHearth = true, hearthButtons = true, confirmIsB = false)
+        val now = Settings(setupByHand = listOf("match", "confirm"), matchHearth = false, confirmIsB = true, confirmLetter = "A")
+        val r = SetupScreen.keep(now, back)
+        assertFalse(r.matchHearth); assertTrue(r.confirmIsB); assertEquals("A", r.confirmLetter); assertFalse("the learned button wins over Hearth's", r.hearthButtons); assertEquals("Light", r.theme)
+        val none = SetupScreen.keep(Settings(), back); assertTrue(none.matchHearth); assertTrue(none.hearthButtons)
+        assertFalse(SetupScreen.keep(Settings(setupByHand = listOf("layout"), hearthButtons = false), back).hearthButtons)
+    }
+    private fun pile(f: (Pile) -> Unit) { val p = Pile().fill(); try { f(p) } finally { p.gone() } }
+    @Test fun theNewestTenStayAndTheOneJustWrittenAlways() = pile { p ->
+        val d = File(p.card.root, "Hearth/Backups"); for (i in 0..9) File(d, "woodpile-backup-2027010$i-101010.json").writeText("{}"); File(d, "cauldron-backup-20200101-101010.json").writeText("x")
+        val a = p.app(); val f = a.backups.write()!!; assertTrue("the clock was wrong before: the new one stays", f.isFile); assertEquals(10, a.backups.list().size); assertTrue(File(d, "cauldron-backup-20200101-101010.json").isFile) }
+    @Test fun noHearthFolderNoBackupAnywhere() = pile { p -> p.out = true; val a = p.app(s = { it.copy(weeklyBackup = true, hearthFolder = File(p.card.root, "Hearth").path) }); File(p.inner.root, "Hearth/Roms").mkdirs(); a.refresh()
+        assertNull("Hearth's folder is on the card that is out: no other one is taken", a.backups.write()); a.backups.weekly(); assertEquals(emptyList<File>(), p.inner.root.walk().filter { it.name.startsWith("woodpile-backup") }.toList()) }
+    @Test fun aWeeklyBackupOnlyWhenSomethingChanged() = pile { p -> val a = p.app(); val s = Settings(setupDone = true, weeklyBackup = true); val now = Pile.NOW
+        assertTrue(a.backups.due(s, now)); val done = s.copy(lastBackup = now, lastPrint = Backups.text(s)); assertFalse(a.backups.due(done.copy(accent = 2), now + Pile.DAY)); assertFalse("nothing changed", a.backups.due(done, now + 8 * Pile.DAY))
+        assertTrue(a.backups.due(done.copy(accent = 2), now + 8 * Pile.DAY)); assertTrue("a backup in the future counts as due", a.backups.due(done.copy(accent = 2, lastBackup = now + 90 * Pile.DAY), now)) }
+
+    // ---- updates ----
+    @Test fun versions() {
+        assertTrue(Updates.newer("0.3.0", "0.3.0-rc9")); assertTrue(Updates.newer("0.3.0-rc10", "0.3.0-rc9")); assertTrue(Updates.newer("0.10.0", "0.9.9")); assertFalse(Updates.newer("0.3.0-rc1", "0.3.0-rc1")); assertFalse(Updates.newer("0.2.9", "0.3.0-rc1"))
+        val j = """[{"tag_name":"v0.3.1-rc1","prerelease":true,"assets":[]},{"tag_name":"v0.3.0","body":"x","assets":[{"name":"Woodpile-0.3.0.apk","browser_download_url":"https://a"}]},{"tag_name":"latest-debug","assets":[]},{"tag_name":"v9.0.0","draft":true}]"""
+        assertEquals("0.3.0", Updates.pick(j, false)!!.version); assertEquals("0.3.1-rc1", Updates.pick(j, true)!!.version); assertNull(Updates.pick(j, false)!!.sha)
+    }
+    @Test fun whatChangedNamesThisVersion() = pile { p -> val a = p.app(); val t = Updates.changes(a.changesText()!!, a.version); assertNotNull("CHANGELOG.md has no part for ${a.version}", t); assertTrue(t!!.contains("- ")) }
+    @Test fun everyLicenceHasItsText() = pile { p -> val l = p.app().licences(); assertTrue(l.size > 20); l.forEach { assertTrue(it.name, it.licence.isNotEmpty() && it.owner.isNotEmpty() && it.text.length > 200) } }
+
+    // ---- words ----
+    @Test fun sizesAndDays() { java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        assertEquals("999 B", Words.size(999)); assertEquals("1 KB", Words.size(1000)); assertEquals("3.1 MB", Words.size(3_100_000)); assertEquals("41 GB", Words.size(41_000_000_000)); assertEquals("1 GB", Words.size(999_600_000))
+        assertEquals("Today, 16:48", Words.date(Pile.NOW, Pile.NOW, true)); assertEquals("Yesterday", Words.date(Pile.NOW - Pile.DAY, Pile.NOW, true)); assertEquals("1:02:03", Words.long(3_723_000)); assertEquals("0:09", Words.long(9_000)) }
+    @Test fun kinds() { assertEquals(Kind.PICTURE, Kind.of("A.PNG")); assertEquals(Kind.ARCHIVE, Kind.of("a.tar.gz")); assertEquals(Kind.GAME, Kind.of("a.sfc")); assertEquals(Kind.SAVE, Kind.of("a.srm")); assertEquals(Kind.DOCUMENT, Kind.of("README")) }
+    @Test fun oldSubtitlesKeepTheirLetters() {
+        assertEquals("Grüße", Subtitles.text("Grüße".toByteArray(charset("windows-1252")))); assertEquals("Grüße", Subtitles.text("\uFEFFGrüße".toByteArray())); assertEquals("こんにちは、せかい", Subtitles.text("こんにちは、せかい".toByteArray(charset("Shift_JIS")))); assertEquals("Hé", Subtitles.text(byteArrayOf(-1, -2) + "Hé".toByteArray(Charsets.UTF_16LE)))
+        val d = Files.createTempDirectory("v").toFile(); listOf("Film.mkv", "Film.srt", "Film.en.srt", "Filmed.srt", "Other.srt").forEach { File(d, it).writeText("x") }; assertEquals(listOf("en", ""), Subtitles.beside(File(d, "Film.mkv")).map { it.second })
+    }
+
+    // ---- Hearth and the setup ----
+    @Test fun matchHearthTakesTheLookAndTheButtons() = pile { p -> val a = p.app(); a.withHearth("light", "Mint", "right", "A"); assertFalse(a.following); a.change { it.copy(matchHearth = true, hearthButtons = true) }
+        assertTrue(a.following); assertFalse(a.pal.isDark); assertEquals(1, a.accent); assertTrue(a.letters.confirmIsB); assertEquals("A", a.letter(Btn.A)); assertEquals("B", a.letter(Btn.B)); assertEquals("X", a.letter(Btn.X)); assertEquals(40, a.link.volume) }
+}

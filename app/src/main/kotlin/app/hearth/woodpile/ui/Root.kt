@@ -30,13 +30,16 @@ import app.hearth.woodpile.firelight.*
 /** The same numbers as Hearth's ScaleSpec: one unit is a fixed share of the screen's short side, so everything looks equally big in every app. */
 object Scale { const val SHORT = 420f; const val FACTOR = 0.9f; const val MIN = 0.9f; const val MAX = 1.7f; const val NARROW = 640f; const val UPRIGHT = 1.1f }
 
+/** How many pixels one unit has on a screen of [w] by [h] pixels. */
+fun unit(w: Float, h: Float, density: Float) = density * (minOf(w, h) / density / Scale.SHORT).coerceIn(Scale.MIN, Scale.MAX) * Scale.FACTOR
+
 val Serif = FontFamily(Font(R.font.fraunces_medium, FontWeight.Medium), Font(R.font.fraunces_semibold, FontWeight.SemiBold))
 
 /** Everything on the screen: the page, what lies over it, the message at the bottom, and the splash. */
 @Composable
 fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val base = LocalDensity.current; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
-    val per = base.density * (minOf(w, h) / base.density / Scale.SHORT).coerceIn(Scale.MIN, Scale.MAX) * Scale.FACTOR
+    val per = unit(w, h, base.density)
     val uw = w / per; val uh = h / per
     app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }

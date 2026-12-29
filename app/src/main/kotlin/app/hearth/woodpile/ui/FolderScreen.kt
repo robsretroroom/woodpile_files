@@ -237,7 +237,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         Box(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(FireSpec.CARD_RADIUS)).then(if (pic) Modifier else Modifier.card(app, FireSpec.CARD_RADIUS)), contentAlignment = Alignment.Center) {
             if (pic) Thumb(late, 480) else FireIcon(e.kind.icon, pal.sub, size = 56.dp, stroke = 1.4f)
         }
-        val facts by produceState<Pair<String, String>?>(null, e.file) { value = null; value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Facts.of(app, e) } }
+        val facts by produceState<Pair<String, String>?>(null, e.file) { value = null; value = kotlinx.coroutines.withContext(app.io) { Facts.of(app, e) } }
         Column(Modifier.padding(start = 4.dp, top = 14.dp), Arrangement.spacedBy(10.dp)) {
             Row { Fact("Kind", Kind.words(e.name).takeIf { !e.folder } ?: "Folder", Modifier.weight(1f)); Fact("Size", if (e.folder) list.counts[e.file.path].orEmpty() else Words.size(e.size), Modifier.weight(1f)) }
             Row { facts?.let { Fact(it.first, it.second, Modifier.weight(1f)) }; Fact("Changed", Words.date(e.time, now, app.device.h24()), Modifier.weight(1f)); if (facts == null) Spacer(Modifier.weight(1f)) }

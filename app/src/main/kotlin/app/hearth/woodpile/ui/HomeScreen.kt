@@ -39,21 +39,26 @@ class HomeScreen(app: App) : Layer(app, "last") {
         val hearths = app.hearth.folders()
         pins.forEach { p -> app.work({ if (p.dir in hearths) "Its folder" else p.dir.list()?.let { l -> val n = l.count { app.s.hidden || !it.startsWith(".") }; if (n == 0) "Empty" else Words.files(n) } ?: "Not there" }) { counts[p.dir.path] = it } }
     }
-    override fun exists(id: String) = when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow; else -> id in setOf("search", "addpin", "space", "trash") }
-    override fun home() = if (last != null) "last" else "vol:0"
+    /** Without Android's permission there is nothing to show: one sentence and the button that changes it. */
+    private val closed get() = !app.grants.files
+    override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow; else -> id in setOf("search", "addpin", "space", "trash") }
+    override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"
     override fun back() = false.also { app.device.leave() }
-    override val hints get() = listOfNotNull(Hint(Btn.A, "Open"), if (focus.at == "last" || focus.at.startsWith("pin:") || focus.at.startsWith("vol:")) Hint(Btn.X, "Options") else null, Hint(Btn.Y, "Search"), Hint(Btn.START, "Menu"))
+    override val hints get() = if (closed) listOf(Hint(Btn.A, "Select")) else listOfNotNull(Hint(Btn.A, "Open"), if (focus.at == "last" || focus.at.startsWith("pin:") || focus.at.startsWith("vol:")) Hint(Btn.X, "Options") else null, Hint(Btn.Y, "Search"), Hint(Btn.START, "Menu"))
     private fun at(id: String): File? = when { id == "last" -> last?.dir; id.startsWith("vol:") -> app.volumes.getOrNull(id.drop(4).toInt())?.root; id.startsWith("pin:") -> pins.getOrNull(id.drop(4).toInt())?.dir; else -> null }
-    override fun press(id: String) { at(id)?.let { app.showFolder(it); return }; when (id) {
+    override fun press(id: String) { if (!closed) at(id)?.let { app.showFolder(it); return }; when (id) {
+        "allow" -> app.device.askFiles(); "set" -> app.open(SettingsHome(app))
         "search" -> app.open(SearchScreen(app, null)); "space" -> app.open(SpaceScreen(app, app.volumes.first())); "trash" -> app.open(TrashScreen(app)); "settings" -> app.open(SettingsHome(app)); "job" -> app.running?.let { app.show(JobWindow(app, it)) }
         "song.play" -> app.player.toggle(); "song.prev" -> app.player.previous(); "song.next" -> app.player.next()
         "addpin" -> app.open(TwoSides(app, emptyList(), false, "Pin a folder", "Pin") { app.pin(it, true) }) } }
-    override fun button(b: Btn): Boolean { when (b) { Btn.X -> at(focus.at)?.let { d -> val v = app.volumes.firstOrNull { it.root == d }; val p = d.path in (app.s.pins ?: emptyList())
+    override fun button(b: Btn): Boolean { if (closed) return false; when (b) { Btn.X -> at(focus.at)?.let { d -> val v = app.volumes.firstOrNull { it.root == d }; val p = d.path in (app.s.pins ?: emptyList())
             app.show(Choose(app, app.nameOf(d), listOfNotNull("Open", if (v != null) "Free up space" else if (p) "Unpin" else "Pin", "Details"), -1) { i -> when (i) { 0 -> app.showFolder(d); 1 -> if (v != null) app.open(SpaceScreen(app, v)) else app.pin(d, !p); else -> app.show(Details(app, d)) } }) } ?: return false
         Btn.Y -> app.open(SearchScreen(app, null)); Btn.START -> app.show(StartMenu(app, this)); else -> return false }; return true }
 
     @Composable override fun Draw() {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
+        if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)); FireScreenTitle("Woodpile", pal) } }) {
+            FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireMark(FireApp.Woodpile, pal.copy(mark = pal.markDim), 64.dp, label = null) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
         Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)); FireScreenTitle("Woodpile", pal) } },
             left = { if (app.narrow) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space", Modifier.weight(1f, false)); Spacer(Modifier.weight(0.01f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { Pill(this@HomeScreen, "trash", "Trash") } }) {
             val gap = FireSpec.GAP; val p = pins

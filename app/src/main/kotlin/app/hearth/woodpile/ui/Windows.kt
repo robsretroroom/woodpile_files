@@ -209,8 +209,8 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
 class Details(app: App, private val f: File) : Window(app, "ok") {
     override fun exists(id: String) = id == "ok"; override fun home() = "ok"; override fun press(id: String) = app.close(this)
     @Composable override fun Draw() {
-        val s by produceState<Size?>(null) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { sizeOf(f.toPath()) }.getOrNull() } }
-        val facts by produceState<Pair<String, String>?>(null) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Facts.of(app, Entry(f, f.name, f.isDirectory, 0, 0)) } }
+        val s by produceState<Size?>(null) { value = kotlinx.coroutines.withContext(app.io) { runCatching { sizeOf(f.toPath()) }.getOrNull() } }
+        val facts by produceState<Pair<String, String>?>(null) { value = kotlinx.coroutines.withContext(app.io) { Facts.of(app, Entry(f, f.name, f.isDirectory, 0, 0)) } }
         Card(f.name, null, content = {
             val l = listOfNotNull("Kind" to if (f.isDirectory) "Folder" else Kind.words(f.name), "Size" to (s?.let { Words.size(it.bytes) + if (f.isDirectory) ", ${Words.files(it.files)}" else "" } ?: "Counting…"), facts, "Changed" to Words.moment(f.lastModified(), app.device.h24()), "Where" to app.wayTo(f.parentFile ?: f).joinToString(" › ") { it.first })
             l.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(16.dp)) { Txt(k, FireType.BODY, app.pal.sub, Modifier.width(110.dp)); Txt(v, FireType.BODY, modifier = Modifier.weight(1f), lines = 3) } }

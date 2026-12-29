@@ -1,0 +1,92 @@
+package app.hearth.woodpile
+
+import app.hearth.woodpile.files.Clash
+import app.hearth.woodpile.ui.*
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.*
+import org.junit.Test
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.Random
+
+/** The focus above all: everything can be reached with a controller, the focus always stands on something, and it is never lost. */
+class WalkTest : Shots() {
+    private val downloads get() = File(pile.card.root, "Download"); private val pictures get() = File(pile.inner.root, "Pictures")
+    /** The focus stands on something that exists and is drawn. */
+    private fun sound(where: String) { val t = app.top!!; val a = t.focus.at; assertTrue("$where: ${t::class.simpleName} has the focus on \"$a\", which is not there", t.exists(a)); assertTrue("$where: ${t::class.simpleName}: \"$a\" is not drawn, only ${t.focus.places.keys}", a in t.focus.places) }
+
+    /** Goes to every item from every item: what is drawn has to be reachable from where the focus starts. */
+    private fun reach(name: String) {
+        settle(); val t = app.top!!; sound(name); val seen = LinkedHashSet<String>(); val todo = ArrayDeque(listOf(t.focus.at)); val dirs = listOf(Btn.UP, Btn.DOWN, Btn.LEFT, Btn.RIGHT)
+        val drawn = HashSet<String>()
+        while (todo.isNotEmpty() && seen.size < 90) { val a = todo.removeFirst(); if (!seen.add(a)) continue
+            for (d in dirs) { rule.runOnUiThread { t.focus.at = a; t.settle() }; settle(20); drawn += t.focus.places.keys; press(d); sound("$name, ${d.name} from $a"); if (app.top !== t) throw AssertionError("$name: $d left the screen"); if (t.focus.at !in seen) todo += t.focus.at } }
+        val missed = drawn.filter { it !in seen && t.exists(it) && t.rows?.index(it) == null }
+        assertTrue("$name: a controller can't reach $missed (reached $seen)", missed.isEmpty())
+    }
+    private fun everywhere(phone: Boolean) {
+        val set: (Settings) -> Settings = { it.copy(pins = listOf(downloads.path, pictures.path, File(pile.inner.root, "Movies").path, File(pile.inner.root, "Music").path)) }
+        pile.file(File(downloads, "Old one.apk"), 1000, 3.0); open(s = set)
+        reach("home"); on { it.showFolder(downloads) }; reach("folder"); press(Btn.Y); reach("folder, marking"); on { it.goHome(); it.showFolder(pictures) }; reach("pictures")
+        on { it.goHome(); it.open(TwoSides(it, listOf(File(downloads, "Notes.txt")), false)) }; reach("copy"); on { it.press(Btn.A) }; reach("copy, inside")
+        on { it.goHome(); it.open(TrashScreen(it)) }; reach("empty trash"); on { it.goHome(); it.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; on { it.open(TrashScreen(it)) }; reach("trash")
+        on { it.goHome(); it.open(SpaceScreen(it, pile.inner)) }; reach("room"); on { it.goHome(); it.open(SettingsHome(it)) }; reach("settings")
+        for (i in 0..5) { on { it.goHome(); it.open(SettingsPage(it, i)) }; reach("settings page $i") }
+        on { it.goHome(); it.open(LicencesScreen(it, it.licences())) }; if (phone) sound("licences") else reach("licences")
+        on { it.goHome(); it.open(VideoScreen(it, File(pile.inner.root, "Movies/Holiday.mkv"), StillVideo())) }; reach("video")
+        on { it.goHome(); it.open(SearchScreen(it, null)) }; sound("search")
+        // windows
+        on { it.goHome(); it.showFolder(downloads) }
+        for (w in listOf<(App) -> Layer>({ OptionsMenu(it, listOf(File(downloads, "Campfire.mp3")), null) }, { StartMenu(it, it.screen!!) }, { PackQuestion(it, listOf(File(downloads, "Campfire.mp3"))) {} }, { UnpackQuestion(it, File(downloads, "Super Metroid.zip"), null) }, { TrashQuestion(it, listOf(File(downloads, "Campfire.mp3")), "Cauldron") {} }, { SliderWindow(it, "Volume", 40) {} }, { CrashScreen(it, "x") },
+            { ClashQuestion(it, Clash(File(downloads, "Campfire.mp3"), File(downloads, "Speedrun.mp4"), false, true, 3)) {} })) { on { it.show(w(it)) }; reach(app.top!!::class.simpleName!!); on { it.closeAll() } }
+        on { it.startTour() }; for (i in 1..5) { sound("tour $i"); press(Btn.A) }; assertTrue("the tour is over", app.overlays.isEmpty()); sound("after the tour")
+    }
+    @Test fun everythingCanBeReached() = everywhere(false)
+    @Test @Config(qualifiers = PHONE) fun everythingCanBeReachedOnAPhone() = everywhere(true)
+    @Test @Config(qualifiers = SQUARE) fun everythingCanBeReachedOnASquareScreen() = everywhere(true)
+
+    /** Presses buttons without any sense, as a child would. Whatever happens, the focus stands on something. */
+    private fun monkey(seed: Long, n: Int) { open(); val r = Random(seed); val b = Btn.entries.filter { it != Btn.L3 && it != Btn.R3 }; val way = ArrayList<String>()
+        for (i in 1..n) { val x = if (r.nextInt(3) > 0) b[Btn.UP.ordinal - 2 + r.nextInt(4)] else b[r.nextInt(b.size)]; way += "${app.top!!::class.simpleName}:${app.top!!.focus.at} ${x.name}"; try { press(x); sound("press $i") } catch (e: Throwable) { throw AssertionError("seed $seed, after\n" + way.takeLast(12).joinToString("\n"), e) } } }
+    @Test fun anyButtons1() = monkey(1, 450)
+    @Test fun anyButtons2() = monkey(2, 450)
+    @Test @Config(qualifiers = PHONE) fun anyButtonsOnAPhone() = monkey(3, 450)
+
+    @Test fun theFocusAfterDeletingAndComingBack() {
+        open(); on { it.showFolder(downloads) }; press(Btn.DOWN, Btn.DOWN); val f = app.screen as FolderScreen; val gone = f.entry()!!; press(Btn.X); on { a -> a.top!!.focus.at = "o:0" }
+        on { it.closeAll(); it.askTrash(listOf(gone.file)) }; assertEquals("the focus starts on Cancel", "b:0", at); press(Btn.RIGHT, Btn.A); settle(200)
+        assertFalse(gone.file.exists()); sound("after deleting"); assertTrue(at.startsWith("f:")); assertTrue(f.list.entries.none { it.file == gone.file })
+        press(Btn.UP, Btn.UP); on { it.open(TrashScreen(it)) }; press(Btn.A); press(Btn.A); settle(200); assertTrue("it is back", gone.file.exists()); sound("trash is empty again"); press(Btn.B); sound("back in the folder")
+    }
+    @Test fun backFromAPictureStandsOnThatPicture() { open(); on { it.showFolder(pictures) }; press(Btn.RIGHT, Btn.A); assertTrue(app.screen is ViewerScreen); press(Btn.R1, Btn.R1); val i = (app.screen as ViewerScreen).i; press(Btn.B); assertEquals("f:$i", at); sound("back from the picture") }
+    @Test fun backFromAFolderStandsOnThatFolder() { open(); on { it.showFolder(downloads) }; assertEquals("f:0", at); press(Btn.A); assertEquals("Wallpapers", (app.screen as FolderScreen).dir.name); press(Btn.DOWN, Btn.B); assertEquals("Download", (app.screen as FolderScreen).dir.name); assertEquals("f:0", at) }
+    @Test fun aCardThatIsPulledOutLeavesTheFocusOnSomething() { open(); on { it.showFolder(downloads) }; press(Btn.DOWN); pile.out = true; on { it.refresh() }; sound("the card is out"); press(Btn.B); sound("home without the card") }
+    @Test fun oneSoundForOnePress() { open(); val q = app.sounds as Quiet; for (b in listOf(Btn.A, Btn.DOWN, Btn.X, Btn.B, Btn.Y, Btn.B, Btn.START, Btn.B, Btn.R1, Btn.B)) { q.played.clear(); press(b); assertTrue("${b.name}: ${q.played}", q.played.size <= 1) }; q.played.clear(); press(Btn.UP, Btn.UP, Btn.UP); assertEquals("Edge", q.played.last()) }
+
+    // ---- the setup ----
+    @Test fun afterARestoredBackupTheSetupGoesOn() {
+        pile.notes = false; File(pile.card.root, "Hearth/Backups/woodpile-backup-20261220-101010.json").writeText(Backups.text(Settings(theme = "Light", accent = 3, matchHearth = true, confirmIsB = false)))
+        open(s = { it.copy(setupDone = false) }) { it.withHearth() }
+        val s = app.screen as SetupScreen; press(Btn.UP); on { a -> a.top!!.focus.at = "match" }; press(Btn.A, Btn.A); assertFalse(app.s.matchHearth) // set by hand, and off again
+        on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals(SetupScreen.Step.FILES, s.step); assertEquals("the backup is offered first", "backup", at); press(Btn.A); settle(100)
+        assertEquals("the setup goes on", SetupScreen.Step.EXTRAS, s.step); assertEquals("and stands on what comes next", "note", at); assertEquals("Light", app.s.theme); assertFalse("set by hand, so it stays", app.s.matchHearth); assertFalse(app.s.setupDone); sound("after the backup")
+        press(Btn.B); assertEquals(SetupScreen.Step.FILES, s.step); assertNotEquals("backup", at); sound("one step back")
+    }
+    @Test fun theSetupFromStartToEnd() {
+        pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, pins = null, lastFolder = "") })
+        assertEquals("confirm", at); reach("setup 1"); on { a -> a.top!!.focus.at = "confirm" }; press(Btn.A); assertTrue(app.top is LearnWindow); on { it.learning!!.invoke(true) }; press(Btn.A); assertTrue(app.s.confirmIsB); assertEquals("A", app.s.confirmLetter); assertEquals("next", at)
+        press(Btn.A); assertEquals("access", at); press(Btn.A); assertEquals(listOf("files"), pile.asked); pile.files = true; on { it.back() }; assertEquals("the way on, once it is allowed", "next", at); reach("setup 2"); on { a -> a.top!!.focus.at = "next" }
+        press(Btn.A); assertEquals("note", at); reach("setup 3"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("acc:0", at); reach("setup 4"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("open", at); reach("setup 5"); on { a -> a.top!!.focus.at = "tour" }; press(Btn.A)
+        assertTrue(app.s.setupDone); assertTrue(app.top is Tour); press(Btn.START); assertTrue(app.top is HomeScreen); sound("home after the setup"); assertTrue(app.s.pins!!.isNotEmpty())
+    }
+    @Test fun theSplashComesOnceAndAnyButtonSkipsIt() { open(s = { it.copy(setupDone = false, setupStep = 4, animations = true) }); rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(Btn.A) }; assertTrue(app.splash); rule.runOnUiThread { app.press(Btn.B) }; assertFalse(app.splash); assertTrue(app.top is HomeScreen)
+        rule.runOnUiThread { app.open(SetupScreen(app)); (app.screen as SetupScreen).let { s -> repeat(4) { s.press("next") }; s.press("open") } }; assertFalse("only after the first setup", app.splash) }
+
+    // ---- real work, beside the screen ----
+    @Test fun copyingAsksForATakenNameAndFinishes() {
+        val a = File(downloads, "Notes.txt").apply { writeText("new") }; val b = File(pile.inner.root, "Music/Notes.txt").apply { writeText("old") }
+        open(Dispatchers.IO); on { it.showFolder(downloads) }; until("the folder") { (app.screen as FolderScreen).list.ready }
+        on { it.copyOrMove(listOf(a), b.parentFile!!, false) }; until("the question") { app.top is ClashQuestion }; sound("the question"); assertEquals("keep", at); press(Btn.A); until("the copy") { app.running == null && app.top is FolderScreen }
+        assertEquals("old", b.readText()); assertEquals(1, b.parentFile!!.listFiles()!!.count { it.name.startsWith("Notes (") && it.readText() == "new" }); sound("after copying")
+    }
+}
