@@ -44,7 +44,7 @@ val LocalApp = staticCompositionLocalOf<App> { error("no app") }
 
 /** Everything Woodpile knows while it runs: its screens, what it is doing, and its settings. The screens only draw it. */
 @Stable
-class App(val device: Device, private val store: Store, dir: File, val player: Player, private val io: CoroutineDispatcher = Dispatchers.IO, val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), val sounds: Sounds = Sounds()) {
+class App(val device: Device, private val store: Store, dir: File, val cache: File, val player: Player, val newVideo: () -> app.hearth.woodpile.player.VideoEngine = { app.hearth.woodpile.player.VideoEngine() }, private val io: CoroutineDispatcher = Dispatchers.IO, val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), val sounds: Sounds = Sounds()) {
     var s by mutableStateOf(store.load())
         private set
     /** The screens, the one that shows last; and what lies over it: dialogs and menus. */
@@ -62,10 +62,14 @@ class App(val device: Device, private val store: Store, dir: File, val player: P
     var narrow by mutableStateOf(false); var upright by mutableStateOf(false)
     /** The last thing used was a finger. */
     var touched by mutableStateOf(false)
+    /** While the confirm button is learned, the next press goes here: true for the button Android calls B. */
+    var learning by mutableStateOf<((Boolean) -> Unit)?>(null)
     var systemDark by mutableStateOf(true)
     var stillAndroid by mutableStateOf(false)
     val animate get() = s.animations && !stillAndroid
     val controller get() = fireControllerInUse(FireControllerMode.entries[s.controller.coerceIn(0, 2)])
+    /** Which keyboard a text gets: held upright a finger gets Android's; held sideways the app's own stand there, but not on a phone without a controller. */
+    val ownKeys get() = if (upright) controller && !touched else controller || !narrow
     val showsHints get() = !narrow || controller
 
     val disk = object : Disk() { override fun there(path: java.nio.file.Path) = device.there(path.toFile()) }

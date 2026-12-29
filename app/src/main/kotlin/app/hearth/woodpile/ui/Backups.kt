@@ -21,10 +21,13 @@ class Backups(private val app: App) {
         fun merged(now: Settings, text: String): Settings? = runCatching {
             val b = Settings.json.parseToJsonElement(text).jsonObject; if ("theme" !in b) return null
             val a = Settings.json.parseToJsonElement(Settings.json.encodeToString(Settings.serializer(), now)).jsonObject
-            Settings.json.decodeFromJsonElement(Settings.serializer(), JsonObject(a + b.filterKeys { it !in Settings.DEVICE }))
+            val n = Settings.json.decodeFromJsonElement(Settings.serializer(), JsonObject(a + b.filterKeys { it !in Settings.DEVICE }))
+            // the letters are printed on this device: with the other button confirming it is the other letter
+            if (now.confirmLetter.isNotEmpty() && n.confirmIsB != now.confirmIsB) n.copy(confirmLetter = if (now.confirmLetter == "A") "B" else "A") else n
         }.getOrNull()
     }
-    private fun folder(): File? = app.hearth.folders().firstOrNull()?.let { File(it, HearthFolder.BACKUPS) }
+    /** The folder Hearth names. While its card is out there is none, even if another storage has a Hearth folder too. */
+    private fun folder(): File? { val said = app.s.hearthFolder; val l = app.hearth.folders(); return (if (said.isNotEmpty()) l.firstOrNull { it.path == said } else l.firstOrNull())?.let { File(it, HearthFolder.BACKUPS) } }
     fun list(): List<File> = folder()?.listFiles { f -> f.isFile && f.name.startsWith(PREFIX) && f.name.endsWith(".json") }.orEmpty().sortedByDescending { it.name }
     fun day(f: File): String = runCatching { SimpleDateFormat("d MMMM yyyy", Locale.US).format(SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }.parse(f.name.removePrefix(PREFIX).take(8))!!) }.getOrDefault(f.name)
 
@@ -39,5 +42,6 @@ class Backups(private val app: App) {
     fun due(s: Settings, now: Long): Boolean = s.weeklyBackup && s.setupDone && (s.lastBackup > now || now - s.lastBackup >= WEEK) && text(s) != s.lastPrint
     fun weekly() { val now = app.device.now(); if (due(app.s, now)) app.work({ runCatching { write() }.getOrNull() }) { f -> if (f != null) app.change { it.copy(lastBackup = now, lastPrint = text(it)) } } }
     fun now() = app.work({ runCatching { write() } }) { r -> r.onSuccess { f -> if (f == null) app.say("Hearth folder not found", false) else { app.change { it.copy(lastBackup = app.device.now(), lastPrint = text(it)) }; app.say("Backup saved in the Hearth folder") } }.onFailure { app.say("The backup could not be saved", false) } }
-    fun restore(f: File) = app.work({ runCatching { f.readText() }.getOrNull() }) { t -> val n = t?.let { merged(app.s, it) }; if (n == null) app.say("This backup can’t be read", false) else { app.change { n }; app.link.applySound(); app.say("Restored") } }
+    /** [keep] puts back what was set by hand in this setup. */
+    fun restore(f: File, keep: (Settings) -> Settings = { it }, then: () -> Unit = {}) = app.work({ runCatching { f.readText() }.getOrNull() }) { t -> val n = t?.let { merged(app.s, it) }; if (n == null) app.say("This backup can’t be read", false) else { app.change { keep(n) }; app.link.applySound(); app.refresh(); app.say("Restored"); then() } }
 }

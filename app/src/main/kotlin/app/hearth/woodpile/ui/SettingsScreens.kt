@@ -1,0 +1,166 @@
+package app.hearth.woodpile.ui
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.hearth.woodpile.BuildConfig
+import app.hearth.woodpile.Sort
+import app.hearth.woodpile.firelight.*
+
+/** One row of a settings page. [about] is the text of the panel "About this setting": it never scrolls, so a test measures each one. */
+class SetRow(val id: String, val title: String, val about: String, val sub: String? = null, val value: String? = null, val on: Boolean? = null, val locked: Boolean = false, val head: String? = null, val opens: Boolean = true, val press: () -> Unit)
+class SetPage(val name: String, val card: FireCardSpec?, val rows: List<SetRow>)
+
+/** Every page with its rows, as they stand right now. */
+fun App.settingsPages(): List<SetPage> {
+    val s = s; val byHearth = following; val volume = link.volume
+    fun flip(id: String, title: String, sub: String?, about: String, on: Boolean, head: String? = null, locked: Boolean = false, set: (Boolean) -> Unit) = SetRow(id, title, about, sub, on = on, head = head, locked = locked) { set(!on) }
+    fun locked(): () -> Unit = { say("Hearth sets this. See Settings, Hearth", null) }
+    val files = SetPage("Files", FireCardSpec(FireIcons.folder, "Files", "Order, hidden files, trash"), listOf(
+        SetRow("sort", "Order", "The order of every folder that has none of its own. Folders full of music start by name.", value = s.sort.words, head = "Folders") { show(Choose(this, "Order", Sort.entries.map { it.words }, s.sort.ordinal) { i -> change { it.copy(sort = Sort.entries[i]) } }) },
+        flip("first", "Folders first", null, "Folders stand above the files, whatever the order.", s.foldersFirst) { v -> change { it.copy(foldersFirst = v) } },
+        flip("hidden", "Show hidden files", "Names that begin with a dot", "Files and folders that begin with a dot are usually kept by apps for themselves. Only change them when you know what they are.", s.hidden) { v -> change { it.copy(hidden = v) }; refresh() },
+        SetRow("trash", "Trash", "Deleted files stay for 30 days on the storage they were on, and take up room there until then.", "Deleted files stay for 30 days", head = "Trash") { open(TrashScreen(this)) },
+    ))
+    val player = SetPage("Player", FireCardSpec(FireIcons.play, "Player", "Music and videos"), listOf(
+        flip("background", "Music goes on when you leave", null, "The music keeps playing in other apps and with the screen off. Android shows its buttons in the notifications.", s.background, "Music") { v -> change { it.copy(background = v) } },
+        flip("resume", "Go on where you stopped", "Videos", "Woodpile remembers where you stopped a video, for the last 200 of them.", s.resume, "Videos") { v -> change { it.copy(resume = v) } },
+        SetRow("subs", "Subtitle size", "How large subtitles are drawn over a video. Subtitles made of pictures keep their own size.", value = "${s.subtitleSize}%") { val l = listOf(75, 100, 125, 150, 200); show(Choose(this, "Subtitle size", l.map { "$it%" }, l.indexOf(s.subtitleSize)) { i -> change { it.copy(subtitleSize = l[i]) } }) },
+        SetRow("decoders", "What plays the files", "This device’s own decoders come first, because they spare the battery. For what it can’t play Woodpile brings its own.", "This device first, then Woodpile’s own", opens = false) { say("Nothing to change here: Woodpile picks by itself", null) },
+    ))
+    val hearthRows = if (!link.there) listOf(SetRow("none", "Hearth is not on this device", "Hearth is the launcher of the Firelight family. With it on the device, Woodpile can take over its look, its buttons and its volume.", "Woodpile works without it", opens = false) { say("Hearth is not installed", null) }) else listOf(
+        flip("match", "Match Hearth", "Colours, accent and sound volume come from Hearth", "While this is on, theme, accent colour and sound volume are set in Hearth. Woodpile’s own choices stay saved.", s.matchHearth, "Look") { v -> change { it.copy(matchHearth = v) }; link.applySound() },
+        flip("layout", "Use Hearth’s button layout", "The same button confirms in both", "The button that confirms in Hearth confirms here too, with the letter that is printed on it.", s.hearthButtons, "Buttons") { v -> change { it.copy(hearthButtons = v) } },
+    )
+    val folder = hearth.folders().firstOrNull()
+    val hearthPage = SetPage("Hearth", FireCardSpec(FireIcons.home, "Hearth", "Look, buttons, its folder", mark = FireApp.Hearth), hearthRows + SetRow("folder", "Hearth folder", "The folder all Firelight apps share: games, saves and backups. Woodpile changes something in it only when you ask for it.", folder?.let { f -> wayTo(f).joinToString(" › ") { it.first } } ?: "Not found", head = "Folder", opens = folder != null) { if (folder != null) showFolder(folder) else say("Hearth folder not found", false) })
+    val look = SetPage("Look and sound", null, listOf(
+        SetRow("theme", "Theme", "The colours of the whole app. AMOLED has a black background, which spares the battery on screens that light each point themselves.", value = if (byHearth) "Set in Hearth" else s.theme, locked = byHearth, head = "Look", press = if (byHearth) locked() else ({ show(Choose(this, "Theme", THEMES, THEMES.indexOf(s.theme)) { i -> change { it.copy(theme = THEMES[i]) } }) })),
+        SetRow("accent", "Accent colour", "The colour of embers, bars and main buttons. Flare comes with grey surfaces.", value = if (byHearth) "Set in Hearth" else Accents.names[accent], locked = byHearth, press = if (byHearth) locked() else ({ show(AccentPicker(this)) })),
+        flip("anim", "Animations", null, "Without them everything changes at once and nothing glides. Android’s own “Remove animations” does the same.", s.animations) { v -> change { it.copy(animations = v) } },
+        flip("sounds", "Interface sounds", null, "The small sounds of the focus, buttons and messages. Music and videos are not touched by this.", s.sounds, "Sound") { v -> change { it.copy(sounds = v) }; link.applySound() },
+        SetRow("volume", "Sound volume", "How loud the interface sounds are, on top of Android’s media volume.", value = if (volume != null) "Set in Hearth" else "${s.soundVolume}%", locked = volume != null, press = if (volume != null) locked() else ({ show(SliderWindow(this, "Sound volume", s.soundVolume) { v -> change { it.copy(soundVolume = v) }; link.applySound() }) })),
+        flip("vibration", "Vibration", null, "A tiny tap when the focus moves with a controller, on devices that can do it.", s.vibration) { v -> change { it.copy(vibration = v) } },
+    ))
+    val controls = SetPage("Controls", null, listOf(
+        SetRow("pad", "Controller", "Auto notices a controller by itself. On always shows the button hints, Off never does on a narrow screen.", FireController.device?.let { "Noticed: $it" }, value = listOf("Auto", "On", "Off")[s.controller.coerceIn(0, 2)], head = "Controller") { show(Choose(this, "Controller", listOf("Auto", "On", "Off"), s.controller) { i -> change { it.copy(controller = i) } }) },
+        SetRow("buttons", "Button layout", "Which button confirms. The other one goes back. The letters are those printed on your buttons.", value = if (hearthSetsButtons) "Set in Hearth" else letters.value, locked = hearthSetsButtons, press = if (hearthSetsButtons) locked() else ({ val a = letters; val both = listOf(a.printed("A") to false, a.printed("B") to true).sortedBy { it.first }; show(Choose(this, "Button layout", both.map { "${it.first} confirms" }, both.indexOfFirst { it.second == s.confirmIsB }) { i -> val b = both[i]; change { it.copy(confirmIsB = b.second, confirmLetter = if (it.confirmLetter.isEmpty()) "" else b.first) } }) })),
+        SetRow("learn", "Learn the confirm button", "Press the button you want to confirm with, then say which letter is printed on it.", locked = hearthSetsButtons, press = if (hearthSetsButtons) locked() else ({ show(LearnWindow(this)) })),
+        SetRow("letter", "Letter on the button", "The letter printed on the button that confirms. Every hint then shows what you see on your controller.", value = if (hearthSetsButtons && s.hearthLetter.isNotEmpty()) "Set in Hearth" else letters.confirm, locked = hearthSetsButtons && s.hearthLetter.isNotEmpty(), press = if (hearthSetsButtons && s.hearthLetter.isNotEmpty()) locked() else ({ askLetter() })),
+    ))
+    val list = if (s.setupDone) backups.list() else emptyList()
+    val system = SetPage("System", null, listOf(
+        SetRow("update", "", "Woodpile looks on GitHub for a newer version. Nothing is installed without asking you.", head = "Updates") { val u = updates; if (u.state.available != null) show(UpdateQuestion(this)) else u.check(true) },
+        flip("auto", FireUpdateWords.AUTOMATIC, FireUpdateWords.AUTOMATIC_SUB, "When Woodpile starts and has not looked for a day. A message says when there is something new.", s.autoUpdate) { v -> change { it.copy(autoUpdate = v) } },
+        flip("tests", FireUpdateWords.TEST_VERSIONS, FireUpdateWords.TEST_VERSIONS_SUB, "Test versions come earlier and may still have faults. Make a backup before you use one.", s.prerelease) { v -> change { it.copy(prerelease = v) } },
+        SetRow("changes", "What changed", "What is new in the version that is installed.") { changesText()?.let { show(ChangesWindow(this, it)) } },
+        SetRow("save", "Back up now", "Woodpile’s settings and pinned folders as a file in the Hearth folder, under Backups. Your files themselves are not in it.", if (hearth.folders().isEmpty()) "Needs a Hearth folder" else "Into the Hearth folder", head = "Backup", opens = false) { backups.now() },
+        flip("weekly", "Weekly backup", "Only when something changed", "Once a week, and only with a Hearth folder. While its SD card is out nothing is written. The newest ten stay.", s.weeklyBackup) { v -> change { it.copy(weeklyBackup = v) } },
+        SetRow("restore", "Restore a backup", "Takes your settings and pinned folders from a backup. What belongs to this device stays as it is.", if (list.isEmpty()) "None found" else "Newest: ${backups.day(list[0])}") { if (list.isEmpty()) say("No backup found in the Hearth folder", false) else show(Choose(this, "Restore a backup", list.map(backups::day), -1) { i -> backups.restore(list[i]) }) },
+        SetRow("tour", "Show the tour", "Five short steps through the start screen.", head = "Help") { goHome(); startTour() },
+        SetRow("setup", "Run the setup again", "Nothing gets lost: everything you set stays until you change it.") { goHome(); open(SetupScreen(this)) },
+        SetRow("licences", "Licences", "Woodpile is free software under the GPL 3.0. Here are its text and the names of everything it is built with.", head = "About") { licenceText()?.let { show(LicenceWindow(this, it)) } },
+        SetRow("version", "Woodpile $version", "Files, archives, music and videos for handhelds and phones, by Rob’s Retro Room.", "Source code on GitHub") { device.openPage("https://github.com/${BuildConfig.GITHUB_REPO}") },
+    ))
+    return listOf(files, player, hearthPage, look, controls, system)
+}
+val THEMES = listOf("Light", "Dark", "AMOLED", "Follow system")
+
+/** After learning the button, or by itself: the letter printed on it. */
+fun App.askLetter(then: () -> Unit = {}) = show(Choose(this, "Which letter is on that button?", listOf("A", "B"), if (letters.confirm == "B") 1 else 0) { i -> change { it.copy(confirmLetter = if (i == 0) "A" else "B") }; say("Confirm button set"); then() })
+
+class LearnWindow(app: App, private val then: () -> Unit = {}) : Window(app, "") {
+    override val hints get() = emptyList<Hint>()
+    init { app.learning = { b -> app.learning = null; app.close(this); app.change { it.copy(confirmIsB = b, confirmLetter = "", hearthButtons = false) }; app.askLetter(then) } }
+    override fun exists(id: String) = id == "no"; override fun home() = "no"
+    override fun press(id: String) { app.learning = null; app.close(this) }
+    override fun back(): Boolean { app.learning = null; app.close(this); return true }
+    @Composable override fun Draw() = Card("Press the button you use to confirm", "Its place counts, not its letter. Woodpile asks for the letter next.") { Pill(this@LearnWindow, "no", "Cancel") }
+}
+
+/** The twelve colours, two rows of six. [lock]: Hearth sets it, so they only show. Their names are "acc:0" to "acc:11". */
+@Composable
+fun Swatches(layer: Layer, lock: Boolean = false, size: Dp = 38.dp) { val app = layer.app; val pal = app.pal
+    Column(if (lock) Modifier.alpha(FireSpec.LOCKED_ALPHA) else Modifier, Arrangement.spacedBy(8.dp)) { Accents.colors.chunked(6).forEachIndexed { r, l -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { l.forEachIndexed { c, col -> val i = r * 6 + c
+        Box(Modifier.item(layer, "acc:$i", Accents.names[i]).fireFocus(layer.lit("acc:$i"), FireFocusKind.Grow, (size + 14.dp) / 2, pal, app.animate).size(size + 7.dp).padding(3.5.dp).background(col, CircleShape), contentAlignment = Alignment.Center) { if (i == app.accent) FireIcon(FireIcons.check, androidx.compose.ui.graphics.Color(0xFF2A1B06), size = 18.dp, stroke = 3f) } } } } } }
+class AccentPicker(app: App) : Window(app, "acc:${app.accent}") {
+    override fun exists(id: String) = id.startsWith("acc:") || id == "ok"; override fun home() = "acc:0"
+    override fun press(id: String) { if (id == "ok") app.close(this) else app.change { it.copy(accent = id.drop(4).toInt()) } }
+    @Composable override fun Draw() = Card("Accent colour", null, content = { Caps(Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent)); Spacer(Modifier.height(12.dp)); Swatches(this@AccentPicker) }) { Pill(this@AccentPicker, "ok", "Done") }
+}
+class SliderWindow(app: App, private val title: String, start: Int, private val set: (Int) -> Unit) : Window(app, "bar") {
+    private var v by mutableIntStateOf(start)
+    override val hints get() = listOf(Hint(Btn.A, "Done"))
+    override fun exists(id: String) = id == "bar" || id == "ok"; override fun home() = "bar"; override fun press(id: String) = app.close(this)
+    override fun move(dir: Btn): Boolean { settle(); if (focus.at == "bar" && (dir == Btn.LEFT || dir == Btn.RIGHT)) { val n = (v + if (dir == Btn.LEFT) -5 else 5).coerceIn(0, 100); if (n == v) return false; v = n; set(n); return true }; return super.move(dir) }
+    @Composable override fun Draw() { val lit = lit("bar"); Card(title, "$v%", content = { Position(app, app.pal, v / 100f, Modifier.fillMaxWidth().item(this@SliderWindow, "bar", title), lit) { v = (it * 20).toInt() * 5; set(v) } }) { Pill(this@SliderWindow, "ok", "Done") } }
+}
+/** The licences as one text, scrolled with up and down. */
+class LicenceWindow(app: App, private val text: String) : Window(app, "ok") {
+    private val scroll = ScrollState(0); override val hints get() = listOf(Hint(Btn.L1, "Page", Btn.R1), Hint(Btn.A, "Close"))
+    override fun exists(id: String) = id == "ok"; override fun home() = "ok"; override fun press(id: String) = app.close(this)
+    private fun go(d: Float): Boolean { if (if (d < 0) !scroll.canScrollBackward else !scroll.canScrollForward) return false; scroll.dispatchRawDelta(d); return true }
+    override fun move(dir: Btn) = when (dir) { Btn.UP -> go(-160f); Btn.DOWN -> go(160f); else -> false }
+    override fun button(b: Btn) = when (b) { Btn.L1 -> go(-700f); Btn.R1 -> go(700f); else -> false }
+    @Composable override fun Draw() { val parts = remember { text.split("\n\n") }; Middle { FireDialogCard("Licences", app.pal, maxWidth = 640.dp, content = { Column(Modifier.heightIn(max = LocalSize.current.height - 230.dp).fireListFade(scroll).verticalScroll(scroll), Arrangement.spacedBy(8.dp)) { parts.forEach { Txt(it, FireType.SMALL, app.pal.sub, lines = Int.MAX_VALUE) } } }) { Pill(this@LicenceWindow, "ok", "Close") } } }
+}
+
+@Stable
+class SettingsHome(app: App) : Layer(app, "card:0") {
+    private val grid = ScrollState(0)
+    override fun exists(id: String) = id.startsWith("card:") && id.drop(5).toInt() in 0..5 || id == "back"; override fun home() = "card:0"
+    override val hints get() = listOf(Hint(Btn.A, "Open"), Hint(Btn.L1, "Page", Btn.R1), Hint(Btn.B, "Back"))
+    override fun press(id: String) { if (id == "back") { app.sounds.back(); app.close(this) } else app.open(SettingsPage(app, id.drop(5).toInt())) }
+    override fun button(b: Btn): Boolean { if (b != Btn.L1 && b != Btn.R1) return false; app.open(SettingsPage(app, if (b == Btn.R1) 0 else 5)); return true }
+    @Composable override fun Draw() { val pal = app.pal; val pages = app.settingsPages()
+        LaunchedEffect(focus.at, grid.maxValue) { val i = focus.at.drop(5).toIntOrNull() ?: return@LaunchedEffect; val col = if (app.narrow) 2 else 3; val r = i / col; val last = 5 / col; val to = if (r == 0) 0 else if (r == last) grid.maxValue else grid.maxValue / 2; if (app.animate) grid.animateScrollTo(to) else grid.scrollTo(to) }
+        Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { if (app.upright) { val c = LocalClock.current; FireCameraStrip(c?.first ?: "", c?.second, pal) }
+            FireSettingsHome(FireApp.Woodpile, "Woodpile", pages.take(3).map { it.card!! }, pal, if (app.top === this@SettingsHome) focus.at.removePrefix("card:").toIntOrNull() ?: -1 else -1, Modifier.weight(1f), app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsHome), cardModifier = { Modifier.item(this@SettingsHome, "card:$it") }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsHome) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsHome, "back"), gridState = grid,
+                shared = FireSettingsBottomRow.map { if (it.title == "System" && app.updates.state.available != null) it.copy(badge = "Update") else it }, bar = app.showsHints) } }
+}
+
+@Stable
+class SettingsPage(app: App, start: Int) : Layer(app, "") {
+    var page by mutableIntStateOf(start); private set
+    private var scroll by mutableStateOf(ScrollState(0)); private val now get() = app.settingsPages()[page]
+    init { focus.at = home() }
+    override fun exists(id: String) = id == "back" || now.rows.any { it.id == id }; override fun home() = now.rows.first().id
+    val current: SetRow? get() = now.rows.firstOrNull { it.id == focus.at }
+    override val hints get() = listOf(Hint(Btn.A, "Select"), Hint(Btn.L1, "Page", Btn.R1), Hint(Btn.B, "Back"))
+    override fun press(id: String) { if (id == "back") { app.sounds.back(); app.close(this) } else current?.press?.invoke() }
+    private fun turn(p: Int) { page = p; scroll = ScrollState(0); focus.at = home() }
+    override fun button(b: Btn): Boolean { if (b != Btn.L1 && b != Btn.R1) return false; turn((page + if (b == Btn.L1) -1 else 1).mod(6)); return true }
+    override fun move(dir: Btn): Boolean { settle(); val l = now.rows; val i = l.indexOfFirst { it.id == focus.at }; if (dir == Btn.UP && i == 0) { focus.at = "back"; return true }; if (i < 0) return if (dir == Btn.DOWN) { focus.at = l[0].id; true } else false; val n = i + if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false; if (n !in l.indices) return false; focus.at = l[n].id; return true }
+
+    @Composable override fun Draw() { val pal = app.pal; val pages = app.settingsPages(); val p = pages[page]; val size = LocalSize.current; val places = remember(page) { HashMap<String, Pair<Float, Float>>() }; val air = with(LocalDensity.current) { FireSpec.LIST_AIR.toPx() }; val sc = scroll
+        val i = p.rows.indexOfFirst { it.id == focus.at }
+        LaunchedEffect(i, page, sc.maxValue) { if (i < 0) return@LaunchedEffect; if (i == 0) { if (app.animate) sc.animateScrollTo(0) else sc.scrollTo(0) } else if (i == p.rows.lastIndex) { if (app.animate) sc.animateScrollTo(sc.maxValue) else sc.scrollTo(sc.maxValue) } else { val (y, h) = places[focus.at] ?: return@LaunchedEffect; val d = fireAirScroll(y - sc.value, h, sc.viewportSize.toFloat(), air); if (app.animate) sc.animateScrollBy(d) else sc.scrollBy(d) } }
+        Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { if (app.upright) { val c = LocalClock.current; FireCameraStrip(c?.first ?: "", c?.second, pal) }
+            FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.mapIndexed { k, x -> FireTab(x.name, separator = k == 3) }, page, pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> Modifier.tapOnly(app) { app.sounds.tab(); turn(k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
+                keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app) }) else null) {
+                p.rows.forEach { r -> if (r.head != null) Caps(r.head, modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 6.dp)); val lit = lit(r.id); val m = Modifier.placed(r.id, places).item(this@SettingsPage, r.id)
+                    if (r.id == "update") FireUpdateRow(app.updates.state, pal, lit, m, app.animate) else FireSettingRow(r.title, pal, lit, m, sub = r.sub, animate = app.animate, locked = r.locked) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = lit) else FireSettingValue(r.value.orEmpty(), pal, lit, opens = r.opens && !r.locked, animate = app.animate) } } }
+        } }
+}
+private fun Modifier.placed(id: String, into: HashMap<String, Pair<Float, Float>>) = this.onPlaced { into[id] = it.positionInParent().y to it.size.height.toFloat() }
+/** For a finger only: the controller never comes here. */
+@Composable
+fun Modifier.tapOnly(app: App, f: () -> Unit): Modifier = this.focusProperties { canFocus = false }.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { app.touch(f) }
+/** From this width on a settings page shows the panel at its right. */
+val ABOUT_FROM = 760.dp
+@Composable fun About(r: SetRow, app: App, m: Modifier = Modifier) = FireAboutPanel(r.title.ifEmpty { app.updates.state.title }, r.about, app.pal, m)

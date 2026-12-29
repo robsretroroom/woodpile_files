@@ -36,7 +36,7 @@ data class Settings(
 ) {
     companion object {
         /** What a backup leaves out. A test fails when a new setting is in neither. */
-        val DEVICE = setOf("setupDone", "setupStep", "tourDone", "lastFolder", "lastSweep", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "hearthFolder",
+        val DEVICE = setOf("confirmLetter", "setupDone", "setupStep", "tourDone", "lastFolder", "lastSweep", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "hearthFolder",
             "hearthTheme", "hearthAccent", "hearthConfirm", "hearthLetter", "hearthVolume", "places", "unfinished")
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
     }
