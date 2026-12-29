@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc1
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc2
 
-Kit 35 (`9111f6b`), guide `2cf3e2d`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 36 (`320a182`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -25,3 +25,10 @@ Kit 35 (`9111f6b`), guide `2cf3e2d`. Paths are under `app/src/main/kotlin/app/he
 - **"About this setting" always fits:** `AboutTest` measures every text, with and without Hearth and with the longest update title, on the smallest screen that shows the panel. Woodpile's panel has no buttons.
 - **After a restored backup in the setup** the next step opens and the focus stands on what comes next: `WalkTest.afterARestoredBackupTheSetupGoesOn`.
 - **What was set by hand stays,** and learning the button keeps "Use Hearth's button layout" off: `SetupScreen.keep`, `LogicTest.whatWasSetByHandInTheSetupStays`.
+
+## Kit 36
+
+- **Every window on the smallest screen, every button with its full height:** `FitTest.everyWindowFitsOnTheSmallestScreen` and `everyWindowFitsOnASmallPhone`. They also walk through each window: what has the focus is in view, and what is too long can be read to its end. A window that isn't in the test's list makes it fail.
+- **Every list has its fade:** `FitTest.everyListHasItsFade`. There are no exceptions at the moment.
+- **The setup's ways:** down leads to the buttons and up back to the step, on every step (`FitTest.theWaysThroughTheSetup…`); all three cards of the first step are in view (`allThreeCardsAreInView`).
+- **Lists scroll only when they have to**, and the row with the focus stands clear of the fade (`Air`, `Modifier.follow`, `LookTest`).

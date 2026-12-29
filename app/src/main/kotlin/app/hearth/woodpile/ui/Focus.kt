@@ -1,11 +1,14 @@
 package app.hearth.woodpile.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +23,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -27,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hearth.woodpile.firelight.FireSpec
 import app.hearth.woodpile.firelight.fireAirScroll
-import app.hearth.woodpile.firelight.fireEdgeFade
 import kotlin.math.abs
 
 /** The buttons of a controller, by what they do: [A] confirms and [B] goes back, whatever is printed on them. */
@@ -171,10 +174,15 @@ fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier = c
 /** Only the topmost layer shows its focus: two things never look focused at once. */
 fun Layer.lit(id: String): Boolean = focus.at == id && app.top === this
 
-/** The kit's soft edge for a list that only draws what is on screen. */
-fun Modifier.fireListFade(l: LazyListState): Modifier = this.fireEdgeFade(
-    { if (l.firstVisibleItemIndex > 0) 10_000 else l.firstVisibleItemScrollOffset },
-    { val i = l.layoutInfo; val v = i.visibleItemsInfo.lastOrNull(); if (v == null) 0 else if (v.index < i.totalItemsCount - 1) 10_000 else maxOf(0, v.offset + v.size - i.viewportEndOffset) })
+/** Scrolls whatever it lies in to this item while it has the focus, and only when it wouldn't be fully there, clear of the fade ([Air]). */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.follow(layer: Layer, id: String): Modifier = composed { val into = remember { BringIntoViewRequester() }; if (layer.lit(id)) LaunchedEffect(Unit) { into.bringIntoView() }; Modifier.bringIntoViewRequester(into) }
+
+/** A list that reaches a little past its place at both sides, so what has the focus can grow and glow there without being cut off. Its padding (the same [FireSpec.EDGE]) puts the rows back where they were. */
+fun Modifier.wider(): Modifier = layout { m, c -> val more = FireSpec.EDGE.roundToPx(); val p = m.measure(c.copy(minWidth = 0, maxWidth = c.maxWidth + 2 * more)); layout(c.maxWidth, p.height) { p.place(-more, 0) } }
+
+/** Scrolls by [d] pixels. False when it stands at that end already. */
+internal fun ScrollState.by(d: Float): Boolean { if (if (d < 0) !canScrollBackward else !canScrollForward) return false; dispatchRawDelta(d); return true }
 
 /** Keeps the item with the focus in view, with [FireSpec.LIST_AIR] of room to where the list fades. */
 @Composable

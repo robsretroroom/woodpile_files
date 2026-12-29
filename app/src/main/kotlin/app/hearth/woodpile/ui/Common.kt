@@ -147,8 +147,8 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
 
 /** Something to choose in a dialog or a menu. */
 @Composable
-fun MenuRow(layer: Layer, id: String, label: String, icon: List<String>? = null, sub: String? = null, trailing: (@Composable RowScope.() -> Unit)? = null) =
-    FireRow(label, layer.app.pal, layer.lit(id), Modifier.item(layer, id, label), sub, icon, animate = layer.app.animate, trailing = trailing)
+fun MenuRow(layer: Layer, id: String, label: String, icon: List<String>? = null, sub: String? = null, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) =
+    FireRow(label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), sub, icon, animate = layer.app.animate, trailing = trailing)
 
 /** Nothing here: what it means and what can be done. */
 @Composable

@@ -114,7 +114,7 @@ class SliderWindow(app: App, private val title: String, start: Int, private val 
     override val hints get() = listOf(Hint(Btn.A, "Done"))
     override fun exists(id: String) = id == "bar" || id == "ok"; override fun home() = "bar"; override fun press(id: String) = app.close(this)
     override fun move(dir: Btn): Boolean { settle(); if (focus.at == "bar" && (dir == Btn.LEFT || dir == Btn.RIGHT)) { val n = (v + if (dir == Btn.LEFT) -5 else 5).coerceIn(0, 100); if (n == v) return false; v = n; set(n); return true }; return super.move(dir) }
-    @Composable override fun Draw() { val lit = lit("bar"); Card(title, "$v%", content = { Position(app, app.pal, v / 100f, Modifier.fillMaxWidth().item(this@SliderWindow, "bar", title), lit) { v = (it * 20).toInt() * 5; set(v) } }) { Pill(this@SliderWindow, "ok", "Done") } }
+    @Composable override fun Draw() { val lit = lit("bar"); Card(title, "$v%", gives = false, content = { Position(app, app.pal, v / 100f, Modifier.fillMaxWidth().item(this@SliderWindow, "bar", title), lit) { v = (it * 20).toInt() * 5; set(v) } }) { Pill(this@SliderWindow, "ok", "Done") } }
 }
 /** One licence on a phone, where there is no room for the text beside the list. Up and down scroll it. */
 class LicenceWindow(app: App, private val l: FireLicence) : Window(app, "ok") {
@@ -124,7 +124,6 @@ class LicenceWindow(app: App, private val l: FireLicence) : Window(app, "ok") {
     override fun button(b: Btn) = when (b) { Btn.L1 -> scroll.by(-700f); Btn.R1 -> scroll.by(700f); else -> false }
     @Composable override fun Draw() = Middle { FireDialogCard(l.name, app.pal, text = l.owner, maxWidth = FireDialogSpec.WIDE, content = { Column(Modifier.weight(1f, false).fireListFade(scroll).verticalScroll(scroll)) { Txt(l.text, FireType.SMALL, app.pal.sub, lines = Int.MAX_VALUE) } }) { Pill(this@LicenceWindow, "ok", "Close") } }
 }
-private fun ScrollState.by(d: Float): Boolean { if (if (d < 0) !canScrollBackward else !canScrollForward) return false; dispatchRawDelta(d); return true }
 
 /** Every licence of what Woodpile is built with: the list, and the text of the one with the focus. */
 @Stable
@@ -137,8 +136,7 @@ class LicencesScreen(app: App, private val l: List<FireLicence>) : Layer(app, "l
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.removePrefix("l:").toIntOrNull(); if (dir != Btn.UP && dir != Btn.DOWN) return false
         if (i == null) { if (dir != Btn.DOWN) return false; focus.at = "l:0" } else { val n = i + if (dir == Btn.UP) -1 else 1; if (n > l.lastIndex) return false; focus.at = if (n < 0) "back" else "l:$n" }; sync(); return true }
     override fun button(b: Btn) = if (app.narrow) false else when (b) { Btn.L1 -> text.by(-500f); Btn.R1 -> text.by(500f); else -> false }
-    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-    private fun row(i: Int): Modifier = Modifier.composed { val into = remember { BringIntoViewRequester() }; if (lit("l:$i")) LaunchedEffect(Unit) { into.bringIntoView() }; Modifier.bringIntoViewRequester(into) }.item(this, "l:$i", l[i].name)
+    private fun row(i: Int): Modifier = Modifier.follow(this, "l:$i").item(this, "l:$i", l[i].name)
     @Composable override fun Draw() { val pal = app.pal
         if (app.narrow) Frame(this, header = { Head(this@LicencesScreen, "Licences", "Settings", logo = false) }) { val sc = remember { ScrollState(0) }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp).padding(bottom = 12.dp).fillMaxWidth().card(app).padding(8.dp).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) { l.forEachIndexed { i, x -> FireSettingRow(x.name, pal, lit("l:$i"), row(i), sub = x.licence, animate = app.animate) { FireSettingValue("", pal, lit("l:$i")) } } } }

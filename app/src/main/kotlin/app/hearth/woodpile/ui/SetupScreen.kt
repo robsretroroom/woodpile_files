@@ -1,19 +1,15 @@
 package app.hearth.woodpile.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,12 +116,8 @@ class SetupScreen(app: App) : Layer(app, "") {
             }
         }
     }
-    /** The list reaches a little past the words at both sides, so a card can grow and glow there without being cut off; the cards still begin where the words do. */
-    private fun Modifier.wider() = layout { m, c -> val more = FireSpec.EDGE.roundToPx(); val p = m.measure(c.copy(minWidth = 0, maxWidth = c.maxWidth + 2 * more)); layout(c.maxWidth, p.height) { p.place(-more, 0) } }
-    @OptIn(ExperimentalFoundationApi::class)
-    @Composable private fun Modifier.follow(id: String): Modifier { val into = remember { BringIntoViewRequester() }; if (lit(id)) LaunchedEffect(Unit) { into.bringIntoView() }; return bringIntoViewRequester(into) }
     @Composable private fun Row(id: String, title: String, sub: String, on: Boolean?) { val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.CARD_RADIUS)
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().follow(id).fireFocus(lit, FireFocusKind.Grow, FireSpec.CARD_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, title).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().follow(this, id).fireFocus(lit, FireFocusKind.Grow, FireSpec.CARD_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, title).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(title, 17.sp, fireInk(lit, pal.onFocus, pal.text, app.animate), weight = FontWeight.SemiBold); Txt(sub, FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate), lines = 2) }
             if (on != null) FireSwitch(on, pal, onFocusFill = lit) } }
     /** Two cards beside each other and equally high; under each other on a phone. One alone is as wide as half the row. */
@@ -134,7 +126,7 @@ class SetupScreen(app: App) : Layer(app, "") {
         else Row2(content) }
     @Composable private fun Row2(content: @Composable (Modifier) -> Unit) = androidx.compose.ui.layout.Layout({ content(Modifier) }) { m, c -> val gap = FireSpec.GAP.roundToPx(); val w = (c.maxWidth - gap) / 2; val h = m.maxOfOrNull { it.minIntrinsicHeight(w) } ?: 0
         val p = m.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)) }; layout(c.maxWidth, h) { p.forEachIndexed { i, x -> x.place(i * (w + gap), 0) } } }
-    @Composable private fun Opt(id: String, title: String, sub: String, m: Modifier, task: FireSetupTask?) = FireOptionCard(title, sub, app.pal, lit(id), m.follow(id).item(this, id, title), app.animate, task)
+    @Composable private fun Opt(id: String, title: String, sub: String, m: Modifier, task: FireSetupTask?) = FireOptionCard(title, sub, app.pal, lit(id), m.follow(this, id).item(this, id, title), app.animate, task)
 }
 
 /** A heading as in the settings, without their space at the left. */

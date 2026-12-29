@@ -76,7 +76,8 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                 }
             }
         } else Middle { Box(Modifier.imePadding()) {
-            FireDialogCard(title, pal, content = {
+            val sc = androidx.compose.foundation.rememberScrollState()
+            FireDialogCard(title, pal, content = { Giving(sc) {
                 val f = remember { FocusRequester() }
                 var v by remember { val e = text.length - (if (select) Names.ending(text).length else 0); mutableStateOf(TextFieldValue(text, if (text.isEmpty()) TextRange.Zero else TextRange(0, e))) }
                 LaunchedEffect(Unit) { runCatching { f.requestFocus() } }
@@ -85,7 +86,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onDone = { finish() }),
                     decorationBox = { inner -> Box(Modifier.card(app, 16.dp).padding(horizontal = 16.dp, vertical = 12.dp)) { if (v.text.isEmpty()) Txt(hint, 17.sp, pal.sub); inner() } })
                 if (secret) FireSettingRow("Show the password", pal, lit("see"), Modifier.padding(top = 8.dp).item(this@NameQuestion, "see"), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
-            }) { Pill(this@NameQuestion, "no", "Cancel"); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
+            } }) { Pill(this@NameQuestion, "no", "Cancel"); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
         } }
     }
 }
