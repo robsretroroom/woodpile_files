@@ -46,7 +46,7 @@ class TrashScreen(app: App) : Layer(app, "d:0") {
             Box(Modifier.weight(1f).padding(horizontal = if (app.narrow) 12.dp else app.side).padding(bottom = 6.dp).fillMaxWidth().card(app).padding(6.dp)) {
                 if (ready && items.isEmpty()) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("The trash is empty", "Deleted files stay here for 30 days.", Modifier.weight(1f)); Pill(this@TrashScreen, "none", "Back", Modifier.padding(bottom = 16.dp)) }
                 else LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state) { items(items.size, key = { items[it].id }) { i -> val t = items[i]; val left = (Trash.DAYS - (now - t.at) / 86_400_000L).coerceIn(0, 30)
-                    FileRow(this@TrashScreen, "d:$i", t.name, if (t.folder) FireIcons.folder else Kind.of(t.name).icon, Modifier.item(this@TrashScreen, "d:$i"), sub = (if (t.origin.isEmpty()) t.volume.name else app.wayTo(File(t.origin).parentFile!!).joinToString(" › ") { it.first }) + " · " + if (left <= 1L) "goes tomorrow" else "$left days left", right = Words.size(t.bytes), tall = true, picked = if (marks.isNotEmpty()) t.id in marks else null) } }
+                    FileRow(this@TrashScreen, "d:$i", t.name, if (t.folder) FireIcons.folder else Kind.of(t.name).icon, Modifier.item(this@TrashScreen, "d:$i"), sub = (if (t.origin.isEmpty()) t.volume.name else app.wayTo(File(t.origin).parentFile!!).joinToString(" › ") { it.first }) + (if (app.narrow) " · " + Words.size(t.bytes) else "") + " · " + if (left <= 1L) "goes tomorrow" else "$left days left", right = Words.size(t.bytes), tall = true, picked = if (marks.isNotEmpty()) t.id in marks else null) } }
             }
         } }
 }

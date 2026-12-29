@@ -105,7 +105,7 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
 fun Head(layer: Layer, title: String, sub: String? = null, logo: Boolean = !layer.app.narrow, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal
     FireHeader(side = app.side, right = { right(); Clock() }) {
-        if (logo) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)) }
+        if (logo) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null) }
         FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = if (logo) null else ({ app.touch { app.sounds.back(); layer.back() } }), backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate)
     }
 }
@@ -137,13 +137,13 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
             .fireFocusFill(lit, pal, shape, a, if (picked == true) Modifier.background(pal.accent.copy(alpha = 0.16f), shape) else Modifier).padding(start = 16.dp, end = if (trailing != null) 6.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (picked != null) Tick(picked, lit) else if (playing) FireEmberDot(true, pal) else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
+        if (picked != null) Tick(picked, lit) else if (playing) Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { FireEmberDot(true, pal) } else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
         Column(Modifier.weight(1f)) {
             BasicText(name, Modifier.fireLongName(lit, a), style = if (lit && !tall) fireTitle(18.sp, fg) else fireText(FireType.ROW, fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (tall && sub != null) Txt(sub, FireType.SMALL, fgSub)
         }
         if (!tall && middle != null) Txt(middle, FireType.SMALL, fgSub)
-        if (!tall && right != null) Box(Modifier.widthIn(min = 62.dp), contentAlignment = Alignment.CenterEnd) { Txt(right, FireType.SMALL, fgSub) }
+        if ((!tall || !app.narrow) && right != null) Box(Modifier.widthIn(min = 62.dp), contentAlignment = Alignment.CenterEnd) { Txt(right, FireType.SMALL, fgSub) }
         trailing?.invoke()
     }
 }

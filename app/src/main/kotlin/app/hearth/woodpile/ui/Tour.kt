@@ -36,7 +36,8 @@ class Tour(app: App) : Layer(app, "next") {
         fun all(start: String) = p.filterKeys { it.startsWith(start) }.values.toList()
         return when (step) { 0 -> listOfNotNull(p["last"]).map { it to tile }; 1 -> all("vol:").map { it to tile }
             // the pinned folders are one element: the hole goes round all of them
-            2 -> all("pin:").takeIf { it.isNotEmpty() }?.let { l -> listOf(Rect(l.minOf { it.left }, l.minOf { it.top }, l.maxOf { it.right }, l.maxOf { it.bottom }) to tile) } ?: listOfNotNull(p["addpin"]).map { it to it.height / 2 }
+            // (held sideways those beside the storages; more of them stand in rows of their own below)
+            2 -> (if (app.narrow) all("pin:") else (0..2).mapNotNull { p["pin:$it"] }).takeIf { it.isNotEmpty() }?.let { l -> listOf(Rect(l.minOf { it.left }, l.minOf { it.top }, l.maxOf { it.right }, l.maxOf { it.bottom }) to tile) } ?: listOfNotNull(p["addpin"]).map { it to it.height / 2 }
             3 -> listOfNotNull(app.hintPlaces["X"]?.let { Rect(it.left - 3 * density, it.top - 3 * density, it.right + 12 * density, it.bottom + 3 * density) }).map { it to it.height / 2 }
             else -> listOfNotNull(p["trash"]).map { it to it.height / 2 } } }
 
@@ -53,7 +54,7 @@ class Tour(app: App) : Layer(app, "next") {
             val p = ms.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth - 2 * edge, maxHeight = low - edge)); val w = p.width; val h = p.height
             layout(c.maxWidth, c.maxHeight) { val a = around; var x = (c.maxWidth - w) / 2; var y = (low - h) / 2
                 if (a != null) { val midY = ((a.top + a.bottom) / 2 - h / 2f).toInt(); val midX = ((a.left + a.right) / 2 - w / 2f).toInt()
-                    if (c.maxWidth - a.right >= w + edge) { x = a.right.toInt(); y = midY } else if (a.left >= w + edge) { x = a.left.toInt() - w; y = midY }
+                    if (a.bottom > low) { x = midX; y = low - h } else if (c.maxWidth - a.right + m >= w + edge) { x = a.right.toInt(); y = midY } else if (a.left + m >= w + edge) { x = a.left.toInt() - w; y = midY }
                     else if (a.top >= h + 2 * edge) { x = midX; y = a.top.toInt() - h - edge / 2 } else { x = midX; y = a.bottom.toInt() + edge / 2 } }
                 p.place(x.coerceIn(edge, maxOf(edge, c.maxWidth - w - edge)), y.coerceIn(edge, maxOf(edge, low - h))) } }
     }

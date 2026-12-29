@@ -63,7 +63,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
             FireBackdrop(pal) {
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
                     if (app.upright) { val c = LocalClock.current; if (c != null) FireCameraStrip(c.first, c.second, pal) else Spacer(Modifier.height(32.dp)) }
-                    FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)); FireScreenTitle(title, pal) }
+                    FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle(title, pal) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
                     val field: @Composable (Modifier) -> Unit = { m -> Column(m, Arrangement.spacedBy(12.dp)) {
                         FireField(shown(), hint, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)

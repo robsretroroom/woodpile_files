@@ -20,8 +20,8 @@ import java.io.File
 
 /** Looks into an archive as if it were a folder. Nothing is unpacked until it is asked for. */
 @Stable
-class ArchiveScreen(app: App, val file: File) : Layer(app, "a:0") {
-    var inside by mutableStateOf<Contents?>(null); private set
+class ArchiveScreen(app: App, val file: File, /** The tests bring along what is in it. */ known: Contents? = null) : Layer(app, "a:0") {
+    var inside by mutableStateOf(known); private set
     private var trouble by mutableStateOf<Why?>(null); private var password: String? = null
     var folder by mutableStateOf(""); private set
     private val before = ArrayList<Int>()
@@ -30,7 +30,7 @@ class ArchiveScreen(app: App, val file: File) : Layer(app, "a:0") {
     override val rows = Rows.plain("a") { items.size }
     private val canAdd get() = inside?.locked == false && inside?.parts == 1 && kind() != null
     private fun kind() = when { file.name.endsWith(".zip", true) || file.name.endsWith(".cbz", true) -> Pack.ZIP; file.name.endsWith(".7z", true) -> Pack.SEVEN; file.name.endsWith(".tar.gz", true) || file.name.endsWith(".tgz", true) -> Pack.TAR_GZ; else -> null }
-    init { look() }
+    init { if (known == null) look() }
     private fun look() { trouble = null; app.work({ runCatching { app.archives.look(file, password) } }) { r -> r.onSuccess { inside = it; settle() }.onFailure { e -> val w = (e as? FileTrouble)?.why ?: Why.OTHER; if (w == Why.PASSWORD) ask() else { trouble = w; settle() } } } }
     private fun ask() = app.show(NameQuestion(app, if (password == null) "This archive has a password" else "That password is not right", "", "Password", done = "Open", secret = true) { password = it; look() }.also { asking = it })
     private var asking: NameQuestion? = null

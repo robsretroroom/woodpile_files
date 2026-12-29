@@ -2,6 +2,9 @@ package app.hearth.woodpile
 
 import app.hearth.woodpile.files.*
 import app.hearth.woodpile.ui.*
+import app.hearth.woodpile.archive.Contents
+import app.hearth.woodpile.archive.Item
+import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 import org.robolectric.annotation.Config
 import java.io.File
@@ -21,6 +24,11 @@ class ShotsWorkTest : Shots() {
     @Test fun clash() { folder(); on { it.show(ClashQuestion(it, taken()) {}) }; shot("taken_name") }
     @Test @Config(qualifiers = PHONE) fun clashPhone() { open(s = { it.copy(controller = 0) }); on { it.show(ClashQuestion(it, taken()) {}) }; shot("taken_name_phone") }
     @Test fun job() { folder(); on { it.show(JobWindow(it, Running("Copying", 340, null).apply { progress = Progress(11, 340, 1_200_000_000, 4_000_000_000, "Holiday.mkv") })) }; shot("job") }
+    @Test fun jobBehind() { open(Dispatchers.IO); on { it.run("Copying", 340, null, { st, _, rep -> rep(Progress(153, 340, 1_800_000_000, 4_000_000_000, "Holiday.mkv")); while (true) { st.check(); Thread.sleep(20) }; @Suppress("UNREACHABLE_CODE") Outcome(0, 0, emptyList(), false) }, quiet = true) {} }; until("the job") { app.running?.progress != null }; shot("job_behind"); app.running!!.stop.stop() }
+    private val inside = Contents(listOf(Item("Super Nintendo/a.sfc", false, 3_000_000, Pile.NOW), Item("Super Nintendo/b.sfc", false, 2_000_000, Pile.NOW), Item("Boxes/a.png", false, 800_000, Pile.NOW), Item("Read me.txt", false, 2_100, Pile.NOW - Pile.DAY), Item("List.json", false, 14_000, Pile.NOW - 9 * Pile.DAY)), false, 4_100_000, 1)
+    @Test fun archive() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive") }
+    @Test fun archiveMarked() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; press(Btn.Y, Btn.DOWN, Btn.A); shot("archive_marked") }
+    @Test @Config(qualifiers = PHONE) fun archivePhone() { open(s = { it.copy(controller = 0) }); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive_phone") }
     @Test fun troubles() { folder(); on { it.show(Troubles(it, Outcome(12, 0, listOf(Failure("/a/Holiday.mkv", Why.TOO_BIG), Failure("/a/Old town.png", Why.NOT_ALLOWED)), false))) }; shot("troubles") }
     @Test fun details() { folder(); on { it.show(Details(it, shotFile)) }; shot("details") }
     @Test fun pack() { folder(); on { it.show(PackQuestion(it, listOf(song, shotFile)) {}) }; shot("pack") }

@@ -24,18 +24,20 @@ fun App.pin(d: File, on: Boolean) { val l = s.pins ?: emptyList(); change { it.c
 /** A pinned folder that got another name stays pinned. */
 fun App.repin(from: File, to: File) { val l = s.pins ?: return; if (l.any { it == from.path || it.startsWith(from.path + "/") }) change { it.copy(pins = l.map { p -> if (p == from.path) to.path else if (p.startsWith(from.path + "/")) to.path + p.drop(from.path.length) else p }) } }
 /** What is pinned on the first start: the folders most people have, and Hearth's. */
-fun App.firstPins() { if (s.pins != null) return; val r = volumes.firstOrNull()?.root ?: return; val l = listOf("Download", "Pictures", "Movies").map { File(r, it) }.filter { it.isDirectory } + hearth.folders(); change { it.copy(pins = l.map { f -> f.path }) } }
+fun App.firstPins() { if (s.pins != null) return; val r = volumes.firstOrNull()?.root ?: return; val l = (listOf("Pictures", "Movies").map { File(r, it) }.filter { it.isDirectory } + hearth.folders().take(1)).let { l -> if (l.size < 3) listOf(File(r, "Download")).filter { it.isDirectory } + l else l }; change { it.copy(pins = l.map { f -> f.path }) } }
 
 /** The start: the folder opened last, the storages, and the pinned folders. */
 @Stable
 class HomeScreen(app: App) : Layer(app, "last") {
+    /** Nothing was pressed here yet: the folder opened last gets the focus as soon as it has been read. */
+    private var fresh = true
     private var last by mutableStateOf<Listing?>(null)
     private val counts = mutableStateMapOf<String, String>()
     private val scroll = androidx.compose.foundation.ScrollState(0)
     val pins get() = app.places().filter { !it.storage }
     fun read() {
-        val d = app.s.lastFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { app.device.there(it) && it.isDirectory } ?: pins.firstOrNull()?.dir ?: app.volumes.firstOrNull()?.root ?: return
-        last = Listing(app, d, Sort.NEWEST).also { it.read { settle() } }
+        val d = app.s.lastFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { app.device.there(it) && it.isDirectory } ?: app.volumes.map { File(it.root, "Download") }.firstOrNull { it.isDirectory } ?: pins.firstOrNull()?.dir ?: app.volumes.firstOrNull()?.root ?: return
+        last = Listing(app, d, Sort.NEWEST).also { it.read { if (fresh) { fresh = false; focus.at = home() }; settle() } }
         val hearths = app.hearth.folders()
         pins.forEach { p -> app.work({ if (p.dir in hearths) "Its folder" else p.dir.list()?.let { l -> val n = l.count { app.s.hidden || !it.startsWith(".") }; if (n == 0) "Empty" else Words.files(n) } ?: "Not there" }) { counts[p.dir.path] = it } }
     }
@@ -57,10 +59,10 @@ class HomeScreen(app: App) : Layer(app, "last") {
 
     @Composable override fun Draw() {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
-        if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)); FireScreenTitle("Woodpile", pal) } }) {
+        if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
             FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireMark(FireApp.Woodpile, pal.copy(mark = pal.markDim), 64.dp, label = null) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
-        Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); Spacer(Modifier.width(4.dp)); FireScreenTitle("Woodpile", pal) } },
-            left = { if (app.narrow) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space", Modifier.weight(1f, false)); Spacer(Modifier.weight(0.01f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { Pill(this@HomeScreen, "trash", "Trash") } }) {
+        Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
+            left = { if (app.narrow) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { Pill(this@HomeScreen, "trash", "Trash") } }) {
             val gap = FireSpec.GAP; val p = pins
             Column(Modifier.weight(1f).fillMaxWidth().fireBarFade().verticalScroll(scroll).padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
                 if (!app.narrow) {
@@ -88,7 +90,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     @Composable private fun Tile(id: String, name: String, m: Modifier, content: @Composable ColumnScope.(Boolean) -> Unit) {
         val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.TILE_RADIUS); val into = remember { BringIntoViewRequester() }
         if (lit) LaunchedEffect(Unit) { into.bringIntoView() }
-        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = 18.dp, vertical = 14.dp)) { content(lit) }
+        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = if (id.startsWith("pin:")) 14.dp else 18.dp, vertical = 14.dp)) { content(lit) }
     }
     @Composable private fun Last(m: Modifier) { val l = last; val pal = app.pal; val v = l?.dir?.let { app.volumeOf(it) }
         Tile("last", l?.dir?.let { "Last opened, " + app.nameOf(it) } ?: "", m) { lit -> if (l == null) return@Tile
@@ -106,5 +108,5 @@ class HomeScreen(app: App) : Layer(app, "last") {
             FireBarTrack(if (total > 0) 1f - free.toFloat() / total else 0f, if (lit) pal.copy(accent = pal.onFocusAccent) else pal, (if (lit) pal.onFocus else pal.text).copy(alpha = 0.16f)) } }
     /** "41 GB free of 128", with the size the storage was sold with. */
     private fun free(f: Long, t: Long): String { val g = t / 1e9; val sold = listOf(16, 32, 64, 128, 256, 512, 1024, 2048).firstOrNull { it >= g * 0.98 && it <= g * 1.25 }; return "${Words.size(f)} free of ${sold ?: Math.round(g)}" + if (f < 1_000_000_000) " GB" else "" }
-    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, 19.sp, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
+    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, 18.sp, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
 }

@@ -165,7 +165,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         val size = LocalSize.current; val panel = size.width >= 760.dp
         if (app.narrow) Phone() else Frame(this, header = {
             FireHeader(side = app.side, right = { Round(this@FolderScreen, "search", FireIcons.search, "Search"); Clock() }) {
-                FireMark(FireApp.Woodpile, pal, 30.dp, label = null); Spacer(Modifier.width(4.dp))
+                FireMark(FireApp.Woodpile, pal, 30.dp, label = null)
                 val t = tabs; val keys = app.showsHints
                 FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), maxWidth = null, keys = keys, animate = app.animate,
                     onL1 = { app.press(Btn.L1) }, onR1 = { app.press(Btn.R1) }) { i, tab, on -> FireScrollTabLabel(tab, on, lit("tab:$i"), pal, app.animate, Modifier.item(this@FolderScreen, "tab:$i", tab.label)) }
@@ -204,7 +204,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
                     if (e.folder) LaunchedEffect(e.file) { l.count(e) }
                     val n = if (e.folder) l.counts[e.file.path].orEmpty() else Words.size(e.size); val d = Words.date(e.time, now, h24)
                     FileRow(this@FolderScreen, id, e.name, e.kind.icon, Modifier.item(this@FolderScreen, id), sub = listOf(n, d).filter { it.isNotEmpty() }.joinToString(" · "), middle = d, right = n, picked = if (marking) e.file in marks else null, playing = e.file == app.player.song,
-                        trailing = if (app.narrow && !marking) ({ Round(this@FolderScreen, "more:$i", FireIcons.more, "Options of ${e.name}", style = FireButtonStyle.Quiet) }) else null)
+                        trailing = if (app.narrow && !marking) ({ Box(Modifier.size(44.dp).item(this@FolderScreen, "more:$i", "Options of ${e.name}"), contentAlignment = Alignment.Center) { FireIcon(FireIcons.more, fireInk(lit(id), app.pal.onFocusSub, app.pal.sub, app.animate), size = 22.dp) } }) else null)
                 }
             }
         }
@@ -257,7 +257,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             }
         }, left = {
             if (marking) listOf(Triple("copy", "Copy", FireIcons.copy), Triple("move", "Move", FireIcons.move), Triple("share", "Share", FireIcons.share), Triple("delete", "Delete", FireIcons.trash)).forEach { (id, w, ic) -> BigKey(this@FolderScreen, id, w, ic, Modifier.weight(1f)) }
-            else { Pill(this@FolderScreen, "new", "New folder"); Pill(this@FolderScreen, "sort", list.sort.words, Modifier.weight(1f, false)); Spacer(Modifier.weight(0.01f)); Round(this@FolderScreen, "search", FireIcons.search, "Search") }
+            else { Pill(this@FolderScreen, "new", "New folder"); Pill(this@FolderScreen, "sort", list.sort.words); Spacer(Modifier.weight(1f)); Round(this@FolderScreen, "search", FireIcons.search, "Search") }
         }) {
             Column(Modifier.weight(1f).padding(horizontal = if (grid) 0.dp else 12.dp).padding(bottom = 6.dp)) {
                 if (grid) Grid(Modifier.weight(1f)) else Rowss(Modifier.weight(1f).fillMaxWidth())

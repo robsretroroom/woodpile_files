@@ -29,8 +29,8 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
     /** A small menu beside its item dims only half as much. */
     open val light = false
     override val hints get() = listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back"))
-    @Composable protected fun Card(title: String, text: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null, buttons: @Composable RowScope.() -> Unit) =
-        Middle { FireDialogCard(title, app.pal, text = text, content = content, buttons = buttons) }
+    @Composable protected fun Card(title: String, text: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null, bare: Boolean = false, buttons: @Composable RowScope.() -> Unit) =
+        Middle { FireDialogCard(title, app.pal, text = text, buttonsTop = if (bare) 0.dp else 24.dp, content = content, buttons = buttons) }
 }
 
 /** A window in the middle. Android's click areas stay outside of it: with one around it Compose would crash. */
@@ -95,7 +95,7 @@ class JobWindow(app: App, private val r: Running) : Window(app, "hide") {
     override fun exists(id: String) = id == "hide" || id == "stop"
     override fun home() = "hide"
     override fun press(id: String) { if (id == "stop") r.stop.stop() else app.close(this) }
-    @Composable override fun Draw() = Card(r.title, null, content = { FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } }) { Pill(this@JobWindow, "stop", "Stop"); Pill(this@JobWindow, "hide", "Go on behind") }
+    @Composable override fun Draw() = Card(r.title, null, content = { FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } }) { Pill(this@JobWindow, "stop", "Stop"); Pill(this@JobWindow, "hide", "Hide") }
 }
 
 /** What didn't work, with the reasons. */
@@ -122,8 +122,8 @@ class Choose(app: App, private val title: String, private val words: List<String
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable override fun Draw() {
         val sc = rememberScrollState()
-        Middle { FireDialogCard(title, app.pal, content = {
-            Column(Modifier.heightIn(max = LocalSize.current.height - 190.dp).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) {
+        Middle { FireDialogCard(title, app.pal, buttonsTop = 0.dp, content = {
+            Column(Modifier.weight(1f, false).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) {
                 words.forEachIndexed { i, w -> val into = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; if (lit("c:$i")) LaunchedEffect(Unit) { into.bringIntoView() }
                     Box(Modifier.bringIntoViewRequester(into)) { FireRow(w, app.pal, lit("c:$i"), Modifier.item(this@Choose, "c:$i", w), sub = subs?.getOrNull(i), ember = if (now >= 0) i == now else null, animate = app.animate) } }
             }
@@ -251,7 +251,7 @@ class UnpackQuestion(app: App, private val f: File, private val only: Set<String
         "else" -> { app.close(this); app.open(TwoSides(app, listOf(f), false, "Unpack here", "Unpack") { to -> unpack(app, f, to, Archives.title(f.name), only, password, after) }) }
         else -> { app.close(this); unpack(app, f, dir, if (id == "new") Archives.title(f.name) else null, only, password, after) }
     } }
-    @Composable override fun Draw() = Card("Unpack " + if (only == null) f.name else if (only.size == 1) only.first().substringAfterLast('/') else "${only.size} things", null, content = {
+    @Composable override fun Draw() = Card("Unpack " + if (only == null) f.name else if (only.size == 1) only.first().substringAfterLast('/') else "${only.size} things", null, bare = true, content = {
         MenuRow(this@UnpackQuestion, "new", "Into a new folder", FireIcons.folder, app.nameOf(dir) + ", " + Archives.title(f.name))
         MenuRow(this@UnpackQuestion, "here", "Right here", FireIcons.archive, (if (files != null) "${Words.files(files)} go" else "Everything goes") + " straight into " + app.nameOf(dir))
         MenuRow(this@UnpackQuestion, "else", "Somewhere else", FireIcons.openWith, "Choose the folder")

@@ -6,7 +6,10 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -14,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,7 +39,12 @@ fun unit(w: Float, h: Float, density: Float) = density * (minOf(w, h) / density 
 
 val Serif = FontFamily(Font(R.font.fraunces_medium, FontWeight.Medium), Font(R.font.fraunces_semibold, FontWeight.SemiBold))
 
+/** What scrolls to the item with the focus leaves the same room around it as the kit's lists. */
+@OptIn(ExperimentalFoundationApi::class)
+private class Air(private val air: Float) : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = fireAirScroll(offset, size, containerSize, air) }
+
 /** Everything on the screen: the page, what lies over it, the message at the bottom, and the splash. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val base = LocalDensity.current; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
@@ -44,7 +53,7 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalSize provides DpSize(uw.dp, uh.dp)) {
+    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
         val pal = app.pal
         FireBackdrop(pal) {
             val s = app.screen
@@ -69,7 +78,7 @@ private fun Over(app: App, t: Layer) {
     val pal = app.pal
     val close = Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null) { app.touch { app.sounds.back(); t.back() } }
     // the panels stand beside the dimmed layer, never inside it: Compose would crash
-    if (t is StartMenu) { val r = app.hintPlaces["START"]?.let { androidx.compose.ui.geometry.Rect(it.left - 6 * 3f, it.top - 6f, it.right + 6 * 3f, it.bottom + 6f) }; FireMenuScrim(pal, r, app.hintPlaces["START"], close) }
+    if (t is StartMenu) { val u = LocalDensity.current.density; val key = app.hintPlaces["START"]?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) }; FireMenuScrim(pal, key?.inflate(3 * u), key, close) }
     else FireScrim(pal, close, light = (t as? Window)?.light == true)
     Box(Modifier.fillMaxSize().padding(bottom = if (app.showsHints) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = 32.dp) else Modifier.fireClearOfCamera())) { t.Draw() }
     if (app.showsHints && t !is StartMenu) Bar(app, t)
@@ -92,9 +101,9 @@ internal val LANDS = floatArrayOf(7.25f, 12.25f, 17.25f, 23.25f, 28.25f)
 private fun SplashLogo(pal: FirePal, t: Float) = Canvas(Modifier.size(FireSplashSpec.LOGO)) {
     withTransform({ scale(size.width / 48f, size.width / 48f, pivot = Offset.Zero) }) {
         fireLogs.forEachIndexed { i, to -> val p = fireSeg(t, LANDS[i] - 5.25f, LANDS[i]); if (p > 0f) {
-            // falls faster and faster, and gives a little where it lands
-            val after = fireSeg(t, LANDS[i], LANDS[i] + 3f); val give = if (after in 0.001f..0.999f) kotlin.math.sin(after * Math.PI).toFloat() * 0.5f else 0f
-            drawCircle(pal.mark, FIRE_LOG, Offset(to.x, to.y - 16f * (1f - p * p) - give), alpha = (p * 2f).coerceAtMost(1f), style = Stroke(FIRE_LOG_LINE)) } }
+            // the two at the ends of the lower row roll in from their side, the others fall from above and give a little as they land
+            val at = if (i == 0) Offset(to.x - 11.5f * (1f - p) * (1f - p), to.y) else if (i == 2) Offset(to.x + 11.5f * (1f - p) * (1f - p), to.y) else { val after = fireSeg(t, LANDS[i], LANDS[i] + 3f); Offset(to.x, to.y - 13.4f * (1f - p * p) - kotlin.math.sin(after * Math.PI).toFloat() * 0.5f) }
+            drawCircle(pal.mark, FIRE_LOG, at, alpha = (0.15f + p * 3.6f).coerceAtMost(1f), style = Stroke(FIRE_LOG_LINE)) } }
         val up = fireSeg(t, 32f, 44f); val e = 1f - (1f - up) * (1f - up) * (1f - up)
         if (up > 0f) { val move = if (up >= 1f && t < 84f) kotlin.math.sin(t * 0.9f) * 0.035f else 0f; fireLogFlame(pal, e * (1f - move * 0.5f), e * (1f + move) * (1f + 0.12f * kotlin.math.sin(up * Math.PI).toFloat())) }
     }

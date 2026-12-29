@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.hearth.woodpile.BuildConfig
 import app.hearth.woodpile.Sort
@@ -47,7 +48,7 @@ fun App.settingsPages(): List<SetPage> {
         SetRow("decoders", "What plays the files", "This device’s own decoders come first, because they spare the battery. For what it can’t play Woodpile brings its own.", "This device first, then Woodpile’s own", opens = false) { say("Nothing to change here: Woodpile picks by itself", null) },
     ))
     val hearthRows = if (!link.there) listOf(SetRow("none", "Hearth is not on this device", "Hearth is the launcher of the Firelight family. With it on the device, Woodpile can take over its look, its buttons and its volume.", "Woodpile works without it", opens = false) { say("Hearth is not installed", null) }) else listOf(
-        flip("match", "Match Hearth", "Colours, accent and sound volume come from Hearth", "While this is on, theme, accent colour and sound volume are set in Hearth. Woodpile’s own choices stay saved.", s.matchHearth, "Look") { v -> change { it.copy(matchHearth = v) }; link.applySound() },
+        flip("match", "Match Hearth", "Look and volume from Hearth", "While this is on, theme, accent colour and sound volume are set in Hearth. Woodpile’s own choices stay saved.", s.matchHearth, "Look") { v -> change { it.copy(matchHearth = v) }; link.applySound() },
         flip("layout", "Use Hearth’s button layout", "The same button confirms in both", "The button that confirms in Hearth confirms here too, with the letter that is printed on it.", s.hearthButtons, "Buttons") { v -> change { it.copy(hearthButtons = v) } },
     )
     val folder = hearth.folders().firstOrNull()
@@ -101,12 +102,12 @@ class LearnWindow(app: App, private val then: () -> Unit = {}) : Window(app, "")
 
 /** The twelve colours, two rows of six. Their names are "acc:0" to "acc:11". */
 @Composable
-fun Swatches(layer: Layer) { val app = layer.app; Dots(app, app.accent) { i -> Modifier.item(layer, "acc:$i", Accents.names[i]).fireFocus(layer.lit("acc:$i"), FireFocusKind.Grow, 26.dp, app.pal, app.animate) } }
+fun Swatches(layer: Layer, gap: Dp = 10.dp) { val app = layer.app; Dots(app, app.accent, gap) { i -> Modifier.item(layer, "acc:$i", Accents.names[i]).fireFocus(layer.lit("acc:$i"), FireFocusKind.Grow, 26.dp, app.pal, app.animate) } }
 /** The same while Hearth sets the colour: only to look at. */
 @Composable
-private fun SwatchRow(app: App) = Box(Modifier.alpha(0.6f)) { Dots(app, app.accent) { Modifier } }
+private fun SwatchRow(app: App) = Box(Modifier.alpha(0.6f)) { Dots(app, app.accent, 9.dp) { Modifier } }
 @Composable
-private fun Dots(app: App, on: Int, m: @Composable (Int) -> Modifier) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Accents.colors.chunked(6).forEachIndexed { r, l -> Row(horizontalArrangement = Arrangement.spacedBy(if (app.narrow) 10.dp else 16.dp)) { l.forEachIndexed { c, col -> val i = r * 6 + c
+private fun Dots(app: App, on: Int, gap: Dp, m: @Composable (Int) -> Modifier) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Accents.colors.chunked(6).forEachIndexed { r, l -> Row(horizontalArrangement = Arrangement.spacedBy(gap)) { l.forEachIndexed { c, col -> val i = r * 6 + c
     Box(m(i).size(45.dp).padding(3.5.dp).background(col, CircleShape), contentAlignment = Alignment.Center) { if (i == on) FireIcon(FireIcons.check, androidx.compose.ui.graphics.Color(0xFF2A1B06), size = 18.dp, stroke = 3f) } } } } }
 class SliderWindow(app: App, private val title: String, start: Int, private val set: (Int) -> Unit) : Window(app, "bar") {
     private var v by mutableIntStateOf(start)
@@ -121,7 +122,7 @@ class LicenceWindow(app: App, private val l: FireLicence) : Window(app, "ok") {
     override fun exists(id: String) = id == "ok"; override fun home() = "ok"; override fun press(id: String) = app.close(this)
     override fun move(dir: Btn) = when (dir) { Btn.UP -> scroll.by(-160f); Btn.DOWN -> scroll.by(160f); else -> false }
     override fun button(b: Btn) = when (b) { Btn.L1 -> scroll.by(-700f); Btn.R1 -> scroll.by(700f); else -> false }
-    @Composable override fun Draw() = Middle { FireDialogCard(l.name, app.pal, text = l.owner, maxWidth = FireDialogSpec.WIDE, content = { Column(Modifier.heightIn(max = LocalSize.current.height - 260.dp).fireListFade(scroll).verticalScroll(scroll)) { Txt(l.text, FireType.SMALL, app.pal.sub, lines = Int.MAX_VALUE) } }) { Pill(this@LicenceWindow, "ok", "Close") } }
+    @Composable override fun Draw() = Middle { FireDialogCard(l.name, app.pal, text = l.owner, maxWidth = FireDialogSpec.WIDE, content = { Column(Modifier.weight(1f, false).fireListFade(scroll).verticalScroll(scroll)) { Txt(l.text, FireType.SMALL, app.pal.sub, lines = Int.MAX_VALUE) } }) { Pill(this@LicenceWindow, "ok", "Close") } }
 }
 private fun ScrollState.by(d: Float): Boolean { if (if (d < 0) !canScrollBackward else !canScrollForward) return false; dispatchRawDelta(d); return true }
 
@@ -183,10 +184,10 @@ class SettingsPage(app: App, start: Int) : Layer(app, "") {
         val i = p.rows.indexOfFirst { it.id == spot }
         LaunchedEffect(i, page, sc.maxValue) { if (i < 0) return@LaunchedEffect; if (i == 0) { if (app.animate) sc.animateScrollTo(0) else sc.scrollTo(0) } else if (i == p.rows.lastIndex) { if (app.animate) sc.animateScrollTo(sc.maxValue) else sc.scrollTo(sc.maxValue) } else { val (y, h) = places[spot] ?: return@LaunchedEffect; val d = fireAirScroll(y - sc.value, h, sc.viewportSize.toFloat(), air); if (app.animate) sc.animateScrollBy(d) else sc.scrollBy(d) } }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.mapIndexed { k, x -> FireTab(x.name, separator = k == 3) }, page, pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> Modifier.tapOnly(app) { app.sounds.tab(); turn(k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
+            FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.take(3).map { FireTab(it.name) } + FireTab("", separator = true) + pages.drop(3).map { FireTab(it.name) }, fireSettingsTabIndex(page), pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> if (k == 3) Modifier else Modifier.tapOnly(app) { app.sounds.tab(); turn(if (k > 3) k - 1 else k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
                 keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app, Modifier.testTag("about")) }) else null) {
                 p.rows.forEach { r -> if (r.id == "accent") { Column(Modifier.placed("accent", places)) { FireSettingGroup("Accent colour · " + if (r.locked) "Set in Hearth" else Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent), pal, lock = r.locked)
-                        Box(Modifier.padding(start = 18.dp, top = 6.dp, bottom = 10.dp).then(if (r.locked) Modifier.tapOnly(app) { r.press(); app.say("Hearth sets this. See Settings, Hearth", null) } else Modifier)) { if (r.locked) SwatchRow(app) else Swatches(this@SettingsPage) } }; return@forEach }
+                        Box(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 10.dp).then(if (r.locked) Modifier.tapOnly(app) { r.press(); app.say("Hearth sets this. See Settings, Hearth", null) } else Modifier)) { if (r.locked) SwatchRow(app) else Swatches(this@SettingsPage, 9.dp) } }; return@forEach }
                     if (r.head != null) FireSettingGroup(r.head, pal); val lit = lit(r.id); val m = Modifier.placed(r.id, places).item(this@SettingsPage, r.id)
                     if (r.id == "update") FireUpdateRow(app.updates.state, pal, lit, m, app.animate) else FireSettingRow(r.title, pal, lit, m, sub = r.sub, animate = app.animate, locked = r.locked) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = lit) else FireSettingValue(r.value.orEmpty(), pal, lit, opens = r.opens && !r.locked, animate = app.animate) } } }
         } }
