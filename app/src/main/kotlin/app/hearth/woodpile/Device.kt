@@ -30,10 +30,11 @@ interface Device {
     fun copyText(label: String, text: String) {}
     /** Tells Android's own list of pictures and music what changed. */
     fun changed(l: List<File>) {}
-    /** Shows Android's keyboard for a text ([done] gets it), or false when the app's own keys are to be used. */
     fun vibrate() {}
     fun leave() {}
 
     fun hearthInstalled(): Boolean = false
+    /** The texts that lie in the app itself: licences and what changed. */
+    fun asset(name: String): String? = null
     fun online(): Boolean = true
 }

@@ -87,3 +87,13 @@ class Updates(private val app: App, private val dir: File) {
     /** The installer is done or was cancelled long ago: the file is of no use any more. */
     fun clear() { dir.listFiles()?.forEach { if (app.device.now() - it.lastModified() > 24 * 3600_000L || app.device.installed(it) == true) it.delete() } }
 }
+
+/** CHANGELOG.md, as it was when this version was built. */
+fun App.changesText(): String? = device.asset("licences/CHANGELOG.md")
+/** NOTICE.md in parts: "## name", then "Licence:", "By:" and "Text:" (a file beside it), then what else there is to say. */
+fun App.licences(): List<FireLicence> = device.asset("licences/NOTICE.md")?.let { parseLicences(it) { n -> device.asset("licences/$n") } }.orEmpty()
+fun parseLicences(notice: String, text: (String) -> String?): List<FireLicence> = notice.replace("\r", "").split(Regex("(?m)^## ")).drop(1).map { p ->
+    val l = p.lines(); fun of(k: String) = l.firstOrNull { it.startsWith("$k: ") }?.removePrefix("$k: ")?.trim().orEmpty()
+    val more = l.drop(1).filter { s -> listOf("Licence: ", "By: ", "Text: ").none { s.startsWith(it) } }.joinToString("\n").trim()
+    FireLicence(l[0].trim(), of("Licence"), of("By"), listOfNotNull(more.ifEmpty { null }, of("Text").ifEmpty { null }?.let(text)?.trim()).joinToString("\n\n"))
+}

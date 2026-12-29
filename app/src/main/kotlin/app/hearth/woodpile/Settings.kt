@@ -26,7 +26,7 @@ data class Settings(
     val background: Boolean = true, val resume: Boolean = true, val subtitleSize: Int = 100,
     val weeklyBackup: Boolean = true, val autoUpdate: Boolean = true, val prerelease: Boolean = false,
     // from here on: what belongs to this device and never goes into a backup
-    val setupDone: Boolean = false, val setupStep: Int = 0, val tourDone: Boolean = false,
+    val setupDone: Boolean = false, val setupStep: Int = 0, /** What was set by hand in the setup that is running: "match", "layout", "confirm". */ val setupByHand: List<String> = emptyList(), val tourDone: Boolean = false,
     val lastFolder: String = "", val lastSweep: Long = 0, val lastBackup: Long = 0, val lastPrint: String = "",
     val lastCheck: Long = 0, val toldVersion: String = "", val hearthFolder: String = "",
     val hearthTheme: String = "", val hearthAccent: String = "", val hearthConfirm: String = "", val hearthLetter: String = "", val hearthVolume: Int = -1,
@@ -36,7 +36,7 @@ data class Settings(
 ) {
     companion object {
         /** What a backup leaves out. A test fails when a new setting is in neither. */
-        val DEVICE = setOf("confirmLetter", "setupDone", "setupStep", "tourDone", "lastFolder", "lastSweep", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "hearthFolder",
+        val DEVICE = setOf("confirmLetter", "setupDone", "setupStep", "setupByHand", "tourDone", "lastFolder", "lastSweep", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "hearthFolder",
             "hearthTheme", "hearthAccent", "hearthConfirm", "hearthLetter", "hearthVolume", "places", "unfinished")
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
     }

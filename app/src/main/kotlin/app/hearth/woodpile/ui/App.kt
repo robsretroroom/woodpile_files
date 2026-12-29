@@ -37,6 +37,9 @@ class Running(val verb: String, val files: Int, /** The name when it is a single
     val sub: String get() { val p = progress ?: return "Getting ready"; return if (p.bytesTotal > 0) "${Words.size(p.bytes)} of ${Words.size(p.bytesTotal)}" + (if (single == null && p.name.isNotEmpty()) " · ${p.name}" else "") else p.name }
 }
 
+/** File access, notifications, installing apps. */
+data class Grants(val files: Boolean, val notes: Boolean, val install: Boolean)
+
 /** One message at the bottom. [ok]: a lit ember, a coal, or neither. */
 data class Note(val text: String, val ok: Boolean?, val long: Boolean = false)
 
@@ -59,6 +62,14 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
     var splash by mutableStateOf(false)
+    var afterSplash: (() -> Unit)? = null
+    fun endSplash() { if (!splash) return; splash = false; sounds.stopSplash(); val f = afterSplash; afterSplash = null; f?.invoke() }
+    /** What Android allows Woodpile right now. */
+    var grants by mutableStateOf(Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall())); private set
+    /** Where the hints of the bar stand, by their button: the tour and the Start menu point at them. */
+    val hintPlaces = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    /** Woodpile is on screen again: something may have changed while it was away. */
+    fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); if (s.setupDone) daily(); top?.settle() }
     var narrow by mutableStateOf(false); var upright by mutableStateOf(false)
     /** The last thing used was a finger. */
     var touched by mutableStateOf(false)
@@ -112,18 +123,19 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun goHome() { overlays.clear(); while (stack.size > 1) stack.removeAt(stack.lastIndex); top?.settle() }
 
     fun say(text: String, ok: Boolean? = true, long: Boolean = false) {
-        val n = Note(text, ok, long); note = n; if (ok != null) sounds.notify()
+        val n = Note(text, ok, long); note = n; if (ok != null) sounds.message()
         later(if (long) 5000 else 3000) { if (note === n) note = null }
     }
 
     // ---- buttons ----
 
     /** One press of [b]: what it does, and the one sound for it. */
-    fun press(b: Btn) {
+    private var atEdge = false
+    fun press(b: Btn, again: Boolean = false) {
         touched = false
-        if (splash) { splash = false; sounds.stopSplash(); return }
+        if (splash) { if (!again) endSplash(); return }
         val t = top ?: return
-        if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate() } else sounds.edge(); return }
+        if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return }
         sounds.once {
             when (b) {
                 Btn.A -> { t.settle(); sounds.select(); t.press(t.focus.at) }
@@ -133,6 +145,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
             top?.settle()
         }
     }
+    fun canHold(): Boolean { val t = top ?: return false; if (splash) return false; t.settle(); return t.holds(t.focus.at) }
     fun hold() { val t = top ?: return; t.settle(); if (t.holds(t.focus.at)) sounds.once { sounds.select(); t.hold(t.focus.at) } }
     /** A finger did something: the same answer as from the controller. */
     fun touch(f: () -> Unit) { touched = true; sounds.once { sounds.select(); f(); top?.settle() } }
@@ -159,7 +172,6 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         val r = Running(verb, n, single); running = r
         // short ones need no window
         if (!quiet) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this, r)) }
-        device.let { }
         scope.launch {
             val o = withContext(io) {
                 try { job(r.stop, { c -> ask(r, c) }, { p -> r.progress = p }) } catch (e: Throwable) { Outcome(0, 0, listOf(Failure("", whyOf(e, disk))), false) }
@@ -172,14 +184,14 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     private fun ask(r: Running, c: Clash): Answer {
         val f = CompletableFuture<Answer>()
-        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); sounds.notify() }
+        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); sounds.message() }
         while (true) { r.stop.check(); try { return f.get(200, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.TimeoutException) {} }
     }
 
     /** Says what came of it: a short message when all went well, a window with the reasons when not. */
     fun tell(o: Outcome, done: String) {
         when {
-            o.failures.isNotEmpty() -> { show(Troubles(this, o)); sounds.notify() }
+            o.failures.isNotEmpty() -> { show(Troubles(this, o)); sounds.message() }
             o.stopped -> say("Stopped" + if (o.done > 0) ". ${Words.files(o.done)} were done before" else "", null)
             o.done == 0 && o.skipped > 0 -> say("Nothing changed", null)
             else -> say(done + if (o.skipped > 0) ", ${o.skipped} skipped" else "")
@@ -208,6 +220,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun things(l: List<File>, n: Int = l.size): String { val d = l.count { it.isDirectory }; return when { l.size == 1 && n == 1 -> l[0].name; d == 0 -> Words.files(n); d == l.size -> Words.folders(n); else -> "$n things" } }
 
     fun start() {
+        if (stack.isEmpty()) { stack += HomeScreen(this); if (!s.setupDone) open(SetupScreen(this)) else firstPins() }
         work({ journal.recover() }) { l -> if (l.isNotEmpty()) say(if (l.size == 1) when (l[0]) { "copy" -> "The last copy was not finished. Nothing was lost"; "move" -> "The last move was not finished. Nothing was lost"; "unpack" -> "Unpacking was not finished"; "pack" -> "Packing was not finished"; else -> "The last job was not finished. Nothing was lost" } else "Some jobs were not finished. Nothing was lost", null, true); changes++ }
         if (s.setupDone) daily()
     }
@@ -258,7 +271,7 @@ open class Sounds {
     fun select() = ask(FireSound.Select)
     fun back() = ask(FireSound.Back)
     fun tab() = ask(FireSound.Tab)
-    fun notify() { if (inside) ask(FireSound.Notify) else out(FireSound.Notify) }
+    fun message() { if (inside) ask(FireSound.Notify) else out(FireSound.Notify) }
     fun key(k: String) = ask(when (k) { "Delete", "Clear" -> FireSound.KeyDelete; "Space" -> FireSound.KeySpace; "Enter" -> FireSound.KeyEnter; else -> FireSound.Key })
     fun splash() = out(FireSound.SplashWoodpile)
     fun stopSplash() = FireSounds.stop(FireSound.SplashWoodpile)

@@ -29,6 +29,8 @@ open class Player {
     protected fun step(d: Int) { val i = list.indexOf(song) + d; if (i in list.indices) play(list, list[i]) }
     open fun seek(ms: Long) { at = ms.coerceIn(0, length) }
     open fun stop() { song = null; playing = false }
+    /** Called a few times a second while a song plays and Woodpile is on screen. */
+    open fun tick() {}
     /** Files that were moved or deleted leave the list. */
     open fun gone(l: List<File>) { if (song != null && l.any { song!!.path == it.path || song!!.path.startsWith(it.path + "/") }) stop() }
 }

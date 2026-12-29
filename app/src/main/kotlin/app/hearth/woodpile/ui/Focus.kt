@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.hearth.woodpile.firelight.FireSpec
 import app.hearth.woodpile.firelight.fireAirScroll
+import app.hearth.woodpile.firelight.fireEdgeFade
 import kotlin.math.abs
 
 /** The buttons of a controller, by what they do: [A] confirms and [B] goes back, whatever is printed on them. */
@@ -130,6 +132,11 @@ abstract class Layer(val app: App, first: String = "") {
         focus.at = if (ri != null && r.last < r.size) r.id(r.last) else to
         return true
     }
+    /** Called a moment after drawing: an item that was not drawn after all loses the focus to one that was. */
+    fun rescue() {
+        settle(); if (rows?.index(focus.at) != null || focus.at in focus.places || focus.places.isEmpty()) return
+        val h = home(); focus.at = if (h in focus.places || rows?.index(h) != null) h else focus.places.keys.firstOrNull(::exists) ?: h
+    }
     /** Whether it lies over the screen below, which then still shows. */
     open val over = false
     @Composable abstract fun Draw()
@@ -137,10 +144,9 @@ abstract class Layer(val app: App, first: String = "") {
 
 /** Makes something an item of [layer]: it can have the focus, be tapped and held. Drawing the focus is the caller's. */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier {
+fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier = composed {
     DisposableEffect(layer, id) { onDispose { layer.focus.places.remove(id) } }
-    return this
+    Modifier
         .onGloballyPositioned { layer.focus.places[id] = Rect(it.positionInRoot(), it.size.toSize()) }
         .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
         // the controller's focus is Woodpile's own: Android's must not wander about beside it
@@ -152,6 +158,11 @@ fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier {
 
 /** Only the topmost layer shows its focus: two things never look focused at once. */
 fun Layer.lit(id: String): Boolean = focus.at == id && app.top === this
+
+/** The kit's soft edge for a list that only draws what is on screen. */
+fun Modifier.fireListFade(l: LazyListState): Modifier = this.fireEdgeFade(
+    { if (l.firstVisibleItemIndex > 0) 10_000 else l.firstVisibleItemScrollOffset },
+    { val i = l.layoutInfo; val v = i.visibleItemsInfo.lastOrNull(); if (v == null) 0 else if (v.index < i.totalItemsCount - 1) 10_000 else maxOf(0, v.offset + v.size - i.viewportEndOffset) })
 
 /** Keeps the item with the focus in view, with [FireSpec.LIST_AIR] of room to where the list fades. */
 @Composable

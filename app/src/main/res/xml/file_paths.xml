@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Woodpile may hand to another app, always one file at a time and only when the person asks for it. -->
+<paths>
+    <external-path name="device" path="." />
+    <root-path name="cards" path="storage/" />
+    <files-path name="updates" path="updates/" />
+    <cache-path name="cache" path="." />
+</paths>

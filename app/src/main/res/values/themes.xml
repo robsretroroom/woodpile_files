@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Woodpile" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground">@color/bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_dark</item>
+    </style>
+
+    <!-- Android's start screen for the other themes. Woodpile picks one for its next start; Dark is Theme.Woodpile itself. -->
+    <style name="Theme.Woodpile.StartAmoled">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+    </style>
+    <style name="Theme.Woodpile.StartLight">
+        <item name="android:windowSplashScreenBackground">#F4EBE1</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_light</item>
+    </style>
+    <style name="Theme.Woodpile.StartFollow">
+        <item name="android:windowSplashScreenBackground">@color/start_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_start_follow</item>
+    </style>
+</resources>

@@ -11,7 +11,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import app.hearth.woodpile.Words
 import app.hearth.woodpile.firelight.*
 
@@ -40,10 +44,22 @@ fun Caps(text: String, color: Color = LocalApp.current.pal.sub, modifier: Modifi
 
 @Composable
 fun Clock() {
-    val app = LocalApp.current; if (app.upright) return // the strip beside the camera has it
+    val app = LocalApp.current; JobSign(app); if (app.upright) return // the strip beside the camera has it
     val c = LocalClock.current ?: now()
     FireStatus(c.first, c.second, app.pal)
 }
+/** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the first entry of the Start menu. */
+@Composable
+private fun JobSign(app: App) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
+    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireEmberDot(true, app.pal); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL) } }
+/** The strip beside the camera, held upright, with the time and the battery. */
+@Composable
+fun Strip() { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, app.pal) } }
+/** The bar with the hints of [layer]. Where each hint stands is kept for the tour and the Start menu. */
+@Composable
+fun HintBar(layer: Layer, hints: List<FireHint>, left: (@Composable RowScope.() -> Unit)? = null) { val app = layer.app
+    FireBottomBar(app.pal, hints, side = app.side, item = { h -> val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name; FireHintItem(h, app.pal, if (b == null) Modifier else Modifier.onGloballyPositioned { app.hintPlaces[b] = Rect(it.positionInRoot(), it.size.toSize()) }) }, left = { left?.invoke(this) }) }
+
 @Composable
 private fun now(): Pair<String, Int?> {
     val app = LocalApp.current
@@ -58,6 +74,8 @@ private fun now(): Pair<String, Int?> {
 fun hintsOf(layer: Layer): List<FireHint> {
     val app = layer.app
     if (!app.showsHints) return emptyList()
+    // under a window only the window's hints show; the Start menu leaves its own lit
+    if (app.top !== layer && app.top !is StartMenu) return emptyList()
     return layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: if (h.btn == Btn.START) "Start" else h.btn.name), onClick = { app.press(h.btn); app.touched = true }) }
 }
 
@@ -66,17 +84,18 @@ fun hintsOf(layer: Layer): List<FireHint> {
 fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val app = layer.app; val pal = app.pal
     Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
-        if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal) }
+        Strip()
         header()
         Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         val hints = hintsOf(layer)
-        if (left != null && app.narrow && hints.isNotEmpty()) {
+        val bar = app.showsHints && layer.hints.isNotEmpty()
+        if (left != null && app.narrow && bar) {
             // too narrow for both beside each other: the buttons get a row of their own
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
-            FireBottomBar(pal, hints, side = app.side)
+            HintBar(layer, hints)
         } else if (left != null && app.narrow) {
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
-        } else if (left != null || hints.isNotEmpty()) FireBottomBar(pal, hints, side = app.side, left = { left?.invoke(this) })
+        } else if (left != null || bar) HintBar(layer, hints, left)
         else Spacer(Modifier.height(FireSpec.EDGE))
     }
 }

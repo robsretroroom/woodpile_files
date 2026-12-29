@@ -65,5 +65,5 @@ class MusicPlayer(private val ctx: Context) : Player() {
     override fun seek(ms: Long) = with { it.seekTo(ms.coerceIn(0, maxOf(0, length))); at = ms }
     override fun stop() { c?.let { it.stop(); it.clearMediaItems() }; super.stop() }
     override fun gone(l: List<File>) { val x = c ?: return; for (i in x.mediaItemCount - 1 downTo 0) { val p = x.getMediaItemAt(i).mediaId; if (l.any { p == it.path || p.startsWith(it.path + "/") }) x.removeMediaItem(i) }; if (x.mediaItemCount == 0) stop() }
-    fun tick() { c?.let { if (song != null) { at = it.currentPosition; if (it.duration != C.TIME_UNSET) length = it.duration } } }
+    override fun tick() { c?.let { if (song != null) { at = it.currentPosition; if (it.duration != C.TIME_UNSET) length = it.duration } } }
 }

@@ -3,6 +3,7 @@ package app.hearth.woodpile.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -40,7 +41,7 @@ private val topShade = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.
 fun Position(app: App, pal: FirePal, share: Float, m: Modifier, lit: Boolean = false, seek: (Float) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     BoxWithConstraints(m.height(28.dp).pointerInput(Unit) { detectTapGestures { app.touch { seek((it.x / size.width).coerceIn(0f, 1f)) } } }
-        .pointerInput(Unit) { androidx.compose.foundation.gestures.detectHorizontalDragGestures(onDragEnd = { drag?.let(seek); drag = null }, onDragCancel = { drag = null }) { c, _ -> drag = (c.position.x / size.width).coerceIn(0f, 1f) } }, contentAlignment = Alignment.CenterStart) {
+        .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { drag?.let(seek); drag = null }, onDragCancel = { drag = null }) { c, _ -> drag = (c.position.x / size.width).coerceIn(0f, 1f) } }, contentAlignment = Alignment.CenterStart) {
         val x = (drag ?: share).coerceIn(0f, 1f); FireBarTrack(x, pal, pal.text.copy(alpha = 0.28f), height = 5.dp)
         Box(Modifier.offset(x = (maxWidth - 18.dp) * x).size(18.dp).background(if (lit) pal.focusFill else pal.text, CircleShape).border(2.dp, pal.accent, CircleShape))
     }

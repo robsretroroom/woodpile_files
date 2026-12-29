@@ -200,7 +200,7 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
         val sc = rememberScrollState(); val i = focus.at.drop(2).toIntOrNull() ?: 0
         LaunchedEffect(i, sc.maxValue) { if (sc.maxValue > 0) sc.scrollTo(sc.maxValue * i / opts.lastIndex.coerceAtLeast(1)) }
         run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.BottomEnd) {
-            FireMenuPanel("Woodpile", app.pal, overContent = true) { Column(Modifier.weight(1f, false).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) { opts.forEachIndexed { k, o -> MenuRow(this@StartMenu, "m:$k", o.word, o.icon, trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit("m:$k")) app.pal.onFocusSub else app.pal.sub) } }) } } }
+            FireMenuPanel("Woodpile", app.pal) { Column(Modifier.weight(1f, false).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) { opts.forEachIndexed { k, o -> MenuRow(this@StartMenu, "m:$k", o.word, o.icon, trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit("m:$k")) app.pal.onFocusSub else app.pal.sub) } }) } } }
         } }
     }
 }

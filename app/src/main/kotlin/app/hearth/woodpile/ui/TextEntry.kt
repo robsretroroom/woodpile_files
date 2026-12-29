@@ -115,7 +115,9 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
     override fun button(b: Btn): Boolean { val i = rows.index(focus.at); when (b) {
         Btn.X -> if (i != null) app.show(OptionsMenu(app, listOf(hits[i].file), null)) else ask(keys.type("Delete", query)); Btn.Y -> if (i == null) ask(keys.type("Space", query)) else return false
         Btn.R1 -> if (hits.isNotEmpty() && i == null) focus.at = rows.id(rows.last.coerceIn(hits.indices)) else return false; Btn.L1 -> if (i != null) focus.at = "k:1:9" else return false; Btn.L2 -> keys.type("Shift", query); else -> return false }; return true }
-    fun typed(c: String) = ask(if (c == "\b") keys.type("Delete", query) else if (c == "\n") query else query + c)
+    val page get() = own
+    /** A letter from a real keyboard. Enter stays with the item that has the focus. */
+    fun typed(c: String): Boolean { if (c == "\n") return false; ask(if (c == "\b") keys.type("Delete", query) else query + c); return true }
     override fun back(): Boolean { if (own && rows.index(focus.at) != null) { focus.at = "k:1:9"; return true }; stop.stop(); app.close(this); return true }
 
     @Composable private fun Results() {
