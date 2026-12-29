@@ -100,10 +100,11 @@ jobs:
           elif [ -f "app/src/test/kotlin/app/hearth/woodpile/$only.kt" ]; then { echo "args=--tests *.$only"; echo "run=yes"; echo "only=yes"; } >> "$GITHUB_OUTPUT"
           else { echo "run=no"; echo "only=yes"; } >> "$GITHUB_OUTPUT"; fi
 
+      # --rerun: the tests really run each time, instead of coming out of Gradle's cache when only a text changed.
       # A failed test fails the job. The steps after it still run, so the pictures are there to look at.
       - name: Test the screens
         if: steps.which.outputs.run == 'yes'
-        run: gradle :app:testDebugUnitTest ${{ steps.which.outputs.args }}
+        run: gradle :app:testDebugUnitTest --rerun ${{ steps.which.outputs.args }}
 
       - name: Every test class has run
         if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
@@ -161,7 +162,7 @@ jobs:
       - name: Test the files and archives
         if: steps.which.outputs.run == 'yes'
         env: { WOODPILE_SMALL_STORAGE: /mnt/small, WOODPILE_SECOND_STORAGE: /dev/shm }
-        run: gradle :core:test ${{ steps.which.outputs.args }}
+        run: gradle :core:test --rerun ${{ steps.which.outputs.args }}
       - name: Every test class has run, none was left out
         if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
         run: python3 tools/tests-ran.py core/src/test/kotlin core/build/test-results/test
