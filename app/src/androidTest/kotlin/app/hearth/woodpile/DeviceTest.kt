@@ -63,7 +63,7 @@ class DeviceTest {
     }
     @After fun tidy() { listOf(a, b).forEach { it.deleteRecursively() }; listOf(inner, card).forEach { File(it.root, Trash.FOLDER).deleteRecursively() } }
     private fun file(f: File, size: Int = 1000, seed: Int = f.path.hashCode()) = f.apply { parentFile!!.mkdirs(); writeBytes(kotlin.random.Random(seed).nextBytes(size)) }
-    private fun clean() { val l = listOf(a, b).flatMap { r -> r.walkTopDown().filter { Journal.isTemp(it.name) }.toList() }; assertEquals(emptyList<File>(), l); assertEquals("no note is left", 0, notes.list()?.size ?: 0) }
+    private fun clean() { val l = listOf(a, b).flatMap { r -> r.walkTopDown().filter { Journal.isTemp(it.name) }.toList() }; assertEquals(emptyList<File>(), l); assertEquals("no note is left", emptyList<String>(), notes.list()?.toList().orEmpty()) }
     private fun fine(o: Outcome) = o.also { assertTrue("${o.failures}", it.ok) }
     /** Names people really have, folders in folders, an empty one, and a file of some size. */
     private fun fill(d: File): Map<String, String> { file(File(d, "Grüße aus Wien.txt"), 40); file(File(d, "Bilder/Sommer 🔥/a.png"), 300_000); file(File(d, "Bilder/.still"), 5); File(d, "Bilder/leer").mkdirs(); file(File(d, "big.bin"), 9_000_000); File(d, "Bilder/.still").setLastModified(1_700_000_000_000); return tree(d) }
@@ -119,13 +119,13 @@ class DeviceTest {
 
     @Test fun killedAtAnyMomentNothingIsLost() {
         var caught = 0
-        for (round in 0..59) { val seen = odd.size; tidy(); a.mkdirs(); b.mkdirs(); notes.deleteRecursively(); val from = File(a, "From"); repeat(5) { file(File(from, "S/d$it/f"), 700_000, it) }; file(File(from, "one"), 900_000, 9); val old = sha(file(File(b, "one"), 800_000, 5)); val was = tree(from)
+        for (round in 0..299) { val seen = odd.size; tidy(); a.mkdirs(); b.mkdirs(); notes.deleteRecursively(); val from = File(a, "From"); repeat(5) { file(File(from, "S/d$it/f"), 700_000, it) }; file(File(from, "one"), 900_000, 9); val old = sha(file(File(b, "one"), 800_000, 5)); val was = tree(from)
             val bound = CountDownLatch(1); var binder: IBinder? = null; val c = object : ServiceConnection { override fun onServiceConnected(n: ComponentName?, s: IBinder?) { if (binder == null) { binder = s; bound.countDown() } }; override fun onServiceDisconnected(n: ComponentName?) {} }
             assertTrue(ctx.bindService(Intent(ctx, KillMe::class.java), c, Context.BIND_AUTO_CREATE)); assertTrue(bound.await(20, TimeUnit.SECONDS))
             val d = Parcel.obtain(); val r = Parcel.obtain(); listOf(from.path, b.path, notes.path).forEach(d::writeString); binder!!.transact(1, d, r, 0); val pid = r.readInt(); d.recycle(); r.recycle()
-            Thread.sleep(round % 12 * 70L + 20 + round); android.os.Process.killProcess(pid); ctx.unbindService(c); for (i in 1..100) { if (!File("/proc/$pid").exists()) break; Thread.sleep(20) }; Thread.sleep(150)
+            Thread.sleep(round % 12 * 70L + 20 + round / 5); android.os.Process.killProcess(pid); ctx.unbindService(c); for (i in 1..100) { if (!File("/proc/$pid").exists()) break; Thread.sleep(20) }; Thread.sleep(150)
             val before = tree(b).filterKeys { Journal.PRE !in it }; assertTrue("round $round: no half file under a real name", before.all { (k, v) -> was[k] == v || k == "one" && v == old })
-            if (notes.list().orEmpty().any { it.startsWith("job-") }) { caught++; assertEquals(listOf("move"), journal.recover()) }; clean()
+            val left = journal.recover(); if (left.isNotEmpty()) { caught++; assertEquals(listOf("move"), left) }; clean()
             val here = tree(from); val there = tree(b); for ((k, v) in was) assertTrue("round $round: $k is somewhere", here[k] == v || there[k] == v)
             assertTrue("what was to be replaced is there or in the trash", there["one"] == old || trash.list(card).any { sha(it.file) == old }); assertTrue("one is never missing on the card", "one" in there); if (odd.size > seen) odd += "   ^ round $round, whole: ${was.all { (k, v) -> here[k] == v || there[k] == v }}, moved ${was.keys.filter { it in there }}, wanted ${was.mapValues { it.value.take(6) }}" }
         assertEquals("DIAGNOSIS", "", odd.joinToString(" ## "))
