@@ -43,7 +43,7 @@ class DeviceAppTest {
             // a long one gets its notification and goes on while Woodpile is away
             main { app.run("Copying", 3, null, { _, _, rep -> repeat(40) { rep(Progress(1, 3, it * 10L, 400, "x")); Thread.sleep(100) }; Outcome(3, 0, emptyList(), false) }) {} }; Thread.sleep(2500)
             assertTrue("the service runs", DeviceTest.shell("dumpsys activity services ${ins.targetContext.packageName}").contains("JobService")); it.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); until("the long job") { app.running == null }; it.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); until("the window is back") { app.overlays.isEmpty() }
-            main { app.askTrash(listOf(f)) }; until("the question") { app.top is Question }; key(KeyEvent.KEYCODE_DPAD_RIGHT); key(KeyEvent.KEYCODE_BUTTON_A); until("the trash") { !f.exists() && app.running == null }
+            main { app.askTrash(listOf(f)) }; until("the question, with its buttons") { (app.top as? Question)?.focus?.places?.containsKey("b:1") == true }; key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("b:1", main { app.top!!.focus.at }); key(KeyEvent.KEYCODE_BUTTON_A); until("the trash") { !f.exists() && app.running == null }
             key(KeyEvent.KEYCODE_BUTTON_START); until("the Start menu") { app.top is StartMenu }; key(KeyEvent.KEYCODE_BUTTON_B); until("back") { app.top is FolderScreen }
         }
         dir.deleteRecursively()
