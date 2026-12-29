@@ -24,6 +24,18 @@ class DeviceAppTest {
     private fun until(what: String, s: Int = 20, f: () -> Boolean) { for (i in 1..s * 10) { if (main(f)) return; Thread.sleep(100) }; throw AssertionError("still waiting: $what. On top: ${main { app.top?.let { it::class.simpleName + ":" + it.focus.at } }}, ${main { app.note }}") }
     private fun key(c: Int) { ins.sendKeyDownUpSync(c); ins.waitForIdleSync(); Thread.sleep(250) }
 
+    @Test fun firstPress() {
+        val dir = File(android.os.Environment.getExternalStorageDirectory(), "Download/Woodpile app test"); dir.deleteRecursively(); File(dir, "To").mkdirs(); File(dir, "Notes.txt").writeText("x"); val out = ArrayList<String>()
+        for (round in 0..39) { val wait = round % 2 == 1; val leave = round % 4 >= 2
+            ActivityScenario.launch(MainActivity::class.java).use { s -> until("the app") { app.stack.isNotEmpty() }
+                main { app.change { it.copy(animations = false) }; app.goHome(); app.stack.removeAll { it is SetupScreen }; app.change { it.copy(setupDone = true, tourDone = true) }; app.showFolder(dir) }
+                until("the folder") { (app.screen as? FolderScreen)?.list?.entries?.size == 2 }; until("the window") { DeviceTest.shell("dumpsys window").let { w -> Regex("mCurrentFocus=.*MainActivity").containsMatchIn(w) } }
+                fun focus(): Boolean { var x = false; s.onActivity { x = it.hasWindowFocus() }; return x }; if (wait) for (i in 1..100) { if (focus()) break; Thread.sleep(50) }
+                if (leave) ins.setInTouchMode(false)
+                val f = focus(); var touch = false; s.onActivity { touch = it.window.decorView.isInTouchMode }; main { app.touched = true; app.top!!.focus.at = "f:0" }; val sp = main { app.splash }
+                key(KeyEvent.KEYCODE_DPAD_DOWN); val at = main { app.top!!.focus.at }; if (at != "f:1") out += "round $round wait=$wait leave=$leave windowFocus=$f touchMode=$touch splash=$sp reached=${!main { app.touched }} at=$at after=${focus()}" } }
+        dir.deleteRecursively(); assertEquals("DIAGNOSIS", "", out.joinToString(" ## "))
+    }
     @Test fun fromTheSetupToACopy() {
         val dir = File(android.os.Environment.getExternalStorageDirectory(), "Download/Woodpile app test"); dir.deleteRecursively(); val to = File(dir, "To").apply { mkdirs() }; val f = File(dir, "Notes.txt").apply { writeText("ä 🔥") }
         ActivityScenario.launch(MainActivity::class.java).use {
