@@ -37,6 +37,7 @@ class DeviceTest {
         /** File access as in Android's settings, and an SD card when the emulator has none. */
         @JvmStatic @BeforeClass fun allow() {
             shell("settings put secure immersive_mode_confirmations confirmed") // Android's own hint about full screens would take the first presses
+            shell("settings put global hide_error_dialogs 1") // "System UI isn't responding" on a slow emulator would stand over Woodpile
             shell("appops set --uid ${ctx.packageName} MANAGE_EXTERNAL_STORAGE allow"); val d = AndroidDevice(ctx)
             for (i in 1..50) { if (d.hasFiles()) break; Thread.sleep(100) }
             if (card(d) == null) { shell("sm set-virtual-disk true"); var disk = ""; for (i in 1..50) { disk = shell("sm list-disks").trim().lines().last().trim(); if (disk.isNotEmpty()) break; Thread.sleep(200) }; shell("sm partition $disk public"); for (i in 1..150) { if (card(d) != null) break; Thread.sleep(200) } }

@@ -22,23 +22,22 @@ class DeviceAppTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val app get() = WoodpileApp.app!!
     private fun <T> main(f: () -> T): T { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return f(); var x: Result<T>? = null; ins.runOnMainSync { x = runCatching(f) }; return x!!.getOrThrow() }
     private fun until(what: String, s: Int = 20, f: () -> Boolean) { for (i in 1..s * 10) { if (main(f)) return; Thread.sleep(100) }; throw AssertionError("still waiting: $what. On top: ${main { app.top?.let { it::class.simpleName + ":" + it.focus.at } }}, ${main { app.note }}") }
-    private fun key(c: Int) { ins.sendKeyDownUpSync(c); ins.waitForIdleSync(); Thread.sleep(250) }
+    private var window: MainActivity? = null
+    /** One press, as a person does it: when Woodpile's window has the focus. It has to arrive; what isn't in front gets no presses from Android. */
+    private fun key(c: Int) { val w = window!!; val had = w.hasWindowFocus(); for (i in 1..200) { if (w.hasWindowFocus()) break; Thread.sleep(50) }
+        val before = "focus at first $had, now ${w.hasWindowFocus()}, touch mode ${w.window.decorView.isInTouchMode}, view ${w.currentFocus?.javaClass?.simpleName}"; if (!had) android.util.Log.i("TestRunner", "PRESS waited for the window: $before")
+        app.touched = true; ins.sendKeyDownUpSync(c); ins.waitForIdleSync(); Thread.sleep(250); assertFalse("the press ${KeyEvent.keyCodeToString(c)} never arrived: $before", app.touched) }
 
     @Test fun fromTheSetupToACopy() {
         val dir = File(android.os.Environment.getExternalStorageDirectory(), "Download/Woodpile app test"); dir.deleteRecursively(); val to = File(dir, "To").apply { mkdirs() }; val f = File(dir, "Notes.txt").apply { writeText("ä 🔥") }
         ActivityScenario.launch(MainActivity::class.java).use {
-            var held: MainActivity? = null; it.onActivity { w -> held = w }
+            it.onActivity { w -> window = w }
             until("the setup") { app.screen is SetupScreen }; assertTrue("access is allowed", main { app.grants.files })
             main { app.change { it.copy(setupStep = 4, animations = false) }; app.goHome(); app.stack.removeAll { it is SetupScreen }; app.change { it.copy(setupDone = true, tourDone = true) }; app.firstPins(); app.showFolder(dir) }
             until("the window") { DeviceTest.shell("dumpsys window").let { w -> Regex("mCurrentFocus=.*MainActivity").containsMatchIn(w) } }
             until("the folder") { (app.screen as? FolderScreen)?.list?.entries?.size == 2 }
             // down to the file, X, "Copy" is the third after "Open with": the menu, then the two sides
-            // after a touch Android keeps the first press of the arrows for itself, to leave its touch mode
-            ins.setInTouchMode(false); until("the first entry") { app.top!!.focus.at == "f:0" }; 
-            val act = held!!; val wf = act.hasWindowFocus(); val touch = act.window.decorView.isInTouchMode; app.touched = true; val sp = app.splash; val ch = app.changes
-            val trail = java.util.Collections.synchronizedList(ArrayList<String>()); val look = Thread { val t0 = System.nanoTime(); var was = ""; while (System.nanoTime() - t0 < 1_500_000_000L) { val n = app.top?.focus?.at + "/touched=" + app.touched + "/" + app.changes + "/focus=" + act.hasWindowFocus(); if (n != was) { trail += "${(System.nanoTime() - t0) / 1_000_000}ms $n"; was = n }; Thread.sleep(2) } }; look.start()
-            key(KeyEvent.KEYCODE_DPAD_DOWN); look.join()
-            assertEquals("DIAGNOSIS windowFocus=$wf touchMode=$touch splash=$sp changes=$ch trail=$trail", "Notes.txt", main { (app.screen as FolderScreen).entry()?.name }); key(KeyEvent.KEYCODE_BUTTON_X); until("the menu") { app.top is OptionsMenu }; key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); until("the two sides") { app.top is TwoSides }
+            until("the first entry") { app.top!!.focus.at == "f:0" };  key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("Notes.txt", main { (app.screen as FolderScreen).entry()?.name }); key(KeyEvent.KEYCODE_BUTTON_X); until("the menu") { app.top is OptionsMenu }; key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); until("the two sides") { app.top is TwoSides }
             main { app.close(app.top!!); app.copyOrMove(listOf(f), to, false) }; until("the copy") { app.running == null && app.overlays.isEmpty() && File(to, "Notes.txt").exists() }
             assertEquals("ä 🔥", File(to, "Notes.txt").readText()); assertEquals("Copied Notes.txt to To", main { app.note?.text })
             // a long one gets its notification and goes on while Woodpile is away
