@@ -52,6 +52,11 @@ class LogicTest {
         assertTrue(a.backups.due(s, now)); val done = s.copy(lastBackup = now, lastPrint = Backups.text(s)); assertFalse(a.backups.due(done.copy(accent = 2), now + Pile.DAY)); assertFalse("nothing changed", a.backups.due(done, now + 8 * Pile.DAY))
         assertTrue(a.backups.due(done.copy(accent = 2), now + 8 * Pile.DAY)); assertTrue("a backup in the future counts as due", a.backups.due(done.copy(accent = 2, lastBackup = now + 90 * Pile.DAY), now)) }
 
+    // ---- the trash ----
+    @Test fun afterALeapOfTheClockTheTrashWaitsSevenDays() = pile { p -> val a = p.app(); a.trashNow(listOf(File(p.card.root, "Download/Notes.txt"))); fun lies() = a.trash.list(p.card).size
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); assertEquals(1, lies()); fun day(d: Long) { p.clock = Pile.NOW + d * Pile.DAY; a.daily(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
+        for (d in 50L..56L) { day(d); assertEquals("day $d", 1, lies()) }; day(57); assertEquals(0, lies()) }
+
     // ---- updates ----
     @Test fun versions() {
         assertTrue(Updates.newer("0.3.0", "0.3.0-rc9")); assertTrue(Updates.newer("0.3.0-rc10", "0.3.0-rc9")); assertTrue(Updates.newer("0.10.0", "0.9.9")); assertFalse(Updates.newer("0.3.0-rc1", "0.3.0-rc1")); assertFalse(Updates.newer("0.2.9", "0.3.0-rc1"))

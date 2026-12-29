@@ -100,15 +100,15 @@ class LearnWindow(app: App, private val then: () -> Unit = {}) : Window(app, "")
     @Composable override fun Draw() = Card("Press the button you use to confirm", "Its place counts, not its letter. Woodpile asks for the letter next.") { Pill(this@LearnWindow, "no", "Cancel") }
 }
 
-/** The twelve colours, two rows of six. Their names are "acc:0" to "acc:11". */
+/** The twelve colours, two rows of six, 38 with 7 round them: with the focus that is a cream ring with the accent's thin edge. Their names are "acc:0" to "acc:11". */
 @Composable
-fun Swatches(layer: Layer, gap: Dp = 10.dp) { val app = layer.app; Dots(app, app.accent, gap) { i -> Modifier.item(layer, "acc:$i", Accents.names[i]).fireFocus(layer.lit("acc:$i"), FireFocusKind.Grow, 26.dp, app.pal, app.animate) } }
+fun Swatches(layer: Layer, gap: Dp = 3.dp) { val app = layer.app; Dots(app, app.accent, gap) { i -> Modifier.item(layer, "acc:$i", Accents.names[i]).fireFocus(layer.lit("acc:$i"), FireFocusKind.Grow, 26.dp, app.pal, app.animate).fireFocusFill(layer.lit("acc:$i"), app.pal, CircleShape, app.animate) } }
 /** The same while Hearth sets the colour: only to look at. */
 @Composable
-private fun SwatchRow(app: App) = Box(Modifier.alpha(0.6f)) { Dots(app, app.accent, 9.dp) { Modifier } }
+private fun SwatchRow(app: App) = Box(Modifier.alpha(0.6f)) { Dots(app, app.accent, 2.dp) { Modifier } }
 @Composable
-private fun Dots(app: App, on: Int, gap: Dp, m: @Composable (Int) -> Modifier) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Accents.colors.chunked(6).forEachIndexed { r, l -> Row(horizontalArrangement = Arrangement.spacedBy(gap)) { l.forEachIndexed { c, col -> val i = r * 6 + c
-    Box(m(i).size(45.dp).padding(3.5.dp).background(col, CircleShape), contentAlignment = Alignment.Center) { if (i == on) FireIcon(FireIcons.check, androidx.compose.ui.graphics.Color(0xFF2A1B06), size = 18.dp, stroke = 3f) } } } } }
+private fun Dots(app: App, on: Int, gap: Dp, m: @Composable (Int) -> Modifier) = Column(verticalArrangement = Arrangement.spacedBy(1.dp)) { Accents.colors.chunked(6).forEachIndexed { r, l -> Row(horizontalArrangement = Arrangement.spacedBy(gap)) { l.forEachIndexed { c, col -> val i = r * 6 + c
+    Box(m(i).size(52.dp).padding(7.dp).background(col, CircleShape), contentAlignment = Alignment.Center) { if (i == on) FireIcon(FireIcons.check, androidx.compose.ui.graphics.Color(0xFF2A1B06), size = 18.dp, stroke = 3f) } } } } }
 class SliderWindow(app: App, private val title: String, start: Int, private val set: (Int) -> Unit) : Window(app, "bar") {
     private var v by mutableIntStateOf(start)
     override val hints get() = listOf(Hint(Btn.A, "Done"))
@@ -187,7 +187,7 @@ class SettingsPage(app: App, start: Int) : Layer(app, "") {
             FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.take(3).map { FireTab(it.name) } + FireTab("", separator = true) + pages.drop(3).map { FireTab(it.name) }, fireSettingsTabIndex(page), pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> if (k == 3) Modifier else Modifier.tapOnly(app) { app.sounds.tab(); turn(if (k > 3) k - 1 else k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
                 keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app, Modifier.testTag("about")) }) else null) {
                 p.rows.forEach { r -> if (r.id == "accent") { Column(Modifier.placed("accent", places)) { FireSettingGroup("Accent colour · " + if (r.locked) "Set in Hearth" else Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent), pal, lock = r.locked)
-                        Box(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 10.dp).then(if (r.locked) Modifier.tapOnly(app) { r.press(); app.say("Hearth sets this. See Settings, Hearth", null) } else Modifier)) { if (r.locked) SwatchRow(app) else Swatches(this@SettingsPage, 9.dp) } }; return@forEach }
+                        Box(Modifier.padding(start = 10.dp, top = 3.dp, bottom = 6.dp).then(if (r.locked) Modifier.tapOnly(app) { r.press(); app.say("Hearth sets this. See Settings, Hearth", null) } else Modifier)) { if (r.locked) SwatchRow(app) else Swatches(this@SettingsPage, 2.dp) } }; return@forEach }
                     if (r.head != null) FireSettingGroup(r.head, pal); val lit = lit(r.id); val m = Modifier.placed(r.id, places).item(this@SettingsPage, r.id)
                     if (r.id == "update") FireUpdateRow(app.updates.state, pal, lit, m, app.animate) else FireSettingRow(r.title, pal, lit, m, sub = r.sub, animate = app.animate, locked = r.locked) { if (r.on != null) FireSwitch(r.on, pal, onFocusFill = lit) else FireSettingValue(r.value.orEmpty(), pal, lit, opens = r.opens && !r.locked, animate = app.animate) } } }
         } }

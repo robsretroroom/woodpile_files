@@ -227,7 +227,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Once a day: what is 30 days old leaves the trash, a backup when one is due, a look for updates. */
     fun daily() {
         val now = device.now()
-        if (now - s.lastSweep > 20 * 3600_000L || now < s.lastSweep) work({ trash.sweep(volumes, s.lastSweep) }) { change { it.copy(lastSweep = now) } }
+        if (now - s.lastSweep > 20 * 3600_000L || now < s.lastSweep) work({ trash.sweep(volumes, s.lastSweep, s.trashHold) }) { r -> change { it.copy(lastSweep = now, trashHold = r.hold) } }
         backups.weekly(); updates.automatic()
     }
 
@@ -256,6 +256,7 @@ fun why(w: Why): String = when (w) {
     Why.HEARTH -> "It marks the Hearth folder and has to stay"; Why.MISSING -> "It is not there any more"
     Why.DAMAGED -> "The archive is damaged or not complete"; Why.PASSWORD -> "The password is not right"; Why.LOCKED_KIND -> "Woodpile can’t open older RAR files with a password"
     Why.KIND -> "Woodpile can’t unpack this kind of archive"; Why.OUTSIDE -> "The archive wants to write outside the folder, so nothing was unpacked"; Why.PART -> "A part of the archive is missing"
+    Why.LINKS -> "There are links in this archive, and adding files would lose them. The archive stays as it is"
     Why.OTHER -> "It didn’t work"
 }
 

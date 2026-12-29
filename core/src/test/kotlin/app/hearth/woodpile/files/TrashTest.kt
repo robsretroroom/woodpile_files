@@ -45,20 +45,37 @@ class TrashTest {
 
     @Test fun `after 30 days it goes, not a moment before`() = Bench().use { b ->
         val t = b.time; b.mover.trash(listOf(b.file(b.inside, "a"))); b.time = t + day; b.mover.trash(listOf(b.file(b.card, "b")))
-        b.time = t + 30 * day - 1; assertEquals(0, b.trash.sweep(listOf(b.inside, b.card), t + 29 * day))
-        b.time = t + 30 * day; assertEquals(1, b.trash.sweep(listOf(b.inside, b.card), t + 29 * day)); assertEquals(0, b.trash.list(b.inside).size); assertEquals(1, b.trash.list(b.card).size)
-        b.time = t + 31 * day; assertEquals(1, b.trash.sweep(listOf(b.inside, b.card), t + 30 * day))
+        b.time = t + 30 * day - 1; assertEquals(0, b.trash.sweep(listOf(b.inside, b.card), t + 29 * day).gone)
+        b.time = t + 30 * day; assertEquals(1, b.trash.sweep(listOf(b.inside, b.card), t + 29 * day).gone); assertEquals(0, b.trash.list(b.inside).size); assertEquals(1, b.trash.list(b.card).size)
+        b.time = t + 31 * day; assertEquals(1, b.trash.sweep(listOf(b.inside, b.card), t + 30 * day).gone)
     }
 
     @Test fun `a wrong clock never empties the trash`() = Bench().use { b ->
         val t = b.time
         // the clock was wrong when it was deleted, and is right now
-        b.time = 1000; b.mover.trash(listOf(b.file(b.inside, "early"))); b.time = t; assertEquals(0, b.trash.sweep(listOf(b.inside), t - day)); assertEquals(1, b.trash.list(b.inside).size)
-        b.time = t + 29 * day; assertEquals(0, b.trash.sweep(listOf(b.inside), t + 28 * day))
+        b.time = 1000; b.mover.trash(listOf(b.file(b.inside, "early"))); b.time = t; assertEquals(0, b.trash.sweep(listOf(b.inside), t - day).gone); assertEquals(1, b.trash.list(b.inside).size)
+        b.time = t + 29 * day; assertEquals(0, b.trash.sweep(listOf(b.inside), t + 28 * day).gone)
         // the clock leaps ahead by years
-        b.time = t + 4000 * day; assertEquals(0, b.trash.sweep(listOf(b.inside), t + 29 * day)); assertEquals(1, b.trash.list(b.inside).size)
+        b.time = t + 4000 * day; assertEquals(0, b.trash.sweep(listOf(b.inside), t + 29 * day).gone); assertEquals(1, b.trash.list(b.inside).size)
         // and is back at 1970
-        b.time = 5; assertEquals(0, b.trash.sweep(listOf(b.inside), t)); assertEquals(1, b.trash.list(b.inside).size)
+        b.time = 5; assertEquals(0, b.trash.sweep(listOf(b.inside), t).gone); assertEquals(1, b.trash.list(b.inside).size)
+    }
+
+    @Test fun `after a leap of the clock everything stays at least seven more days`() = Bench().use { b ->
+        val v = listOf(b.inside); var last = b.time; var hold = 0L; var gone = 0
+        fun look(at: Long) { b.time = at; val r = b.trash.sweep(v, last, hold); last = at; hold = r.hold; gone = r.gone }
+        val t = b.time; b.mover.trash(listOf(b.file(b.inside, "just now")))
+        // the clock leaps by 40 days, and Woodpile looks every day from then on
+        val leap = t + 40 * day; for (d in 0..6) { look(leap + d * day); assertEquals("day $d after the leap", 0, gone) }
+        look(leap + 7 * day - 1); assertEquals(0, gone); assertEquals(1, b.trash.list(b.inside).size)
+        look(leap + 7 * day); assertEquals(1, gone)
+        // a second leap while it waits starts the seven days again
+        last = b.time; hold = 0; val u = b.time; b.mover.trash(listOf(b.file(b.inside, "again")))
+        look(u + 31 * day); look(u + 70 * day); look(u + 76 * day); assertEquals(1, b.trash.list(b.inside).size); look(u + 77 * day); assertEquals(1, gone)
+        // the clock ran years ahead and is right again: also a leap, and the wait is counted from today, not from then
+        val w = b.time; b.mover.trash(listOf(b.file(b.inside, "back"))); look(w + 2000 * day); look(w + 29 * day); assertEquals(0, gone); look(w + 31 * day); assertEquals(0, gone); look(w + 36 * day); assertEquals(1, gone)
+        // nobody knows when it was looked at last: it waits too
+        val x = b.time; b.mover.trash(listOf(b.file(b.inside, "old"))); b.time = x + 60 * day; assertEquals(Swept(0, x + 67 * day), b.trash.sweep(v, 0))
     }
 
     @Test fun `a broken note loses nothing`() = Bench().use { b ->

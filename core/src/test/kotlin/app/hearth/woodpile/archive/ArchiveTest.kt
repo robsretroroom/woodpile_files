@@ -138,6 +138,30 @@ class ArchiveTest {
         clean()
     }
 
+    private fun tarGz(f: File, vararg l: Triple<String, Byte, String>) = f.also { org.apache.commons.compress.archivers.tar.TarArchiveOutputStream(java.util.zip.GZIPOutputStream(f.outputStream())).use { o -> for ((n, kind, what) in l) {
+        val e = org.apache.commons.compress.archivers.tar.TarArchiveEntry(n, kind); if (kind == '0'.code.toByte()) e.size = what.length.toLong() else e.linkName = what
+        o.putArchiveEntry(e); if (kind == '0'.code.toByte()) o.write(what.toByteArray()); o.closeArchiveEntry() } } }
+    @Test fun `an archive with links in it is left as it is`() = on { a ->
+        val x = file(inside, "new.txt", 100); val plain = '0'.code.toByte()
+        val soft = tarGz(File(card.root, "soft.tar.gz"), Triple("a.txt", plain, "one"), Triple("way", '2'.code.toByte(), "a.txt")); val hard = tarGz(File(card.root, "hard.tar.gz"), Triple("a.txt", plain, "one"), Triple("same.txt", '1'.code.toByte(), "a.txt"))
+        val zip = File(card.root, "soft.zip"); org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream(zip).use { o -> val e = org.apache.commons.compress.archivers.zip.ZipArchiveEntry("way"); e.unixMode = 41471; o.putArchiveEntry(e); o.write("a.txt".toByteArray()); o.closeArchiveEntry() }
+        for ((f, k) in listOf(soft to Pack.TAR_GZ, hard to Pack.TAR_GZ, zip to Pack.ZIP)) { val was = sha(f); val o = a.pack(listOf(x), card.root, f.name, k, onto = f); assertEquals(f.name, Why.LINKS, o.failures.single().why); assertEquals(was, sha(f)); assertEquals(0, trash.list(card).size) }
+        // without a link the same goes through
+        val ok = tarGz(File(card.root, "ok.tar.gz"), Triple("a.txt", plain, "one")); assertTrue(a.pack(listOf(x), card.root, ok.name, Pack.TAR_GZ, onto = ok).ok); clean()
+    }
+
+    @Test fun `names that differ only in capitals are both kept`() = on { a ->
+        val f = File(card.root, "case.zip"); java.util.zip.ZipOutputStream(f.outputStream()).use { o -> for (n in listOf("A.txt", "a.txt", "a (2).txt", "Data/x.txt", "data/X.txt", "data/y.txt", "Über.txt", "ÜBER.txt", "thing", "Thing/in.txt")) { o.putNextEntry(java.util.zip.ZipEntry(n)); o.write(n.toByteArray()); o.closeEntry() } }
+        val want = mapOf("A.txt" to "A.txt", "a (2).txt" to "a.txt", "a (3).txt" to "a (2).txt", "Data/x.txt" to "Data/x.txt", "Data/X (2).txt" to "data/X.txt", "Data/y.txt" to "data/y.txt", "Über.txt" to "Über.txt", "ÜBER (2).txt" to "ÜBER.txt", "thing" to "thing", "Thing (2)/in.txt" to "Thing/in.txt")
+        fun got(d: File) = d.walkTopDown().filter { it.isFile }.associate { it.relativeTo(d).path to it.readText() }
+        val o = a.unpack(f, inside.root, "Out"); assertTrue(o.failures.toString(), o.ok); assertEquals(10, o.done); assertEquals(want, got(File(inside.root, "Out"))); File(inside.root, "Out").deleteRecursively()
+        assertTrue(a.unpack(f, inside.root, null).ok); assertEquals(want, got(inside.root))
+        // on such a storage no two of them are the same
+        assertEquals(want.size, want.keys.map { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC).lowercase() }.toSet().size)
+        // a hard link finds the file that got another name
+        val t = tarGz(File(card.root, "h.tar.gz"), Triple("B.txt", '0'.code.toByte(), "big"), Triple("b.txt", '0'.code.toByte(), "small"), Triple("c.txt", '1'.code.toByte(), "b.txt")); assertTrue(a.unpack(t, inside.root, "H").ok); assertEquals(mapOf("B.txt" to "big", "b (2).txt" to "small", "c.txt" to "small"), got(File(inside.root, "H"))); clean()
+    }
+
     @Test fun `packing stops cleanly when the storage is full`() = on(FullDisk(40_000)) { a -> file(inside, "a", 30_000); file(inside, "b", 30_000); assertEquals(Why.FULL, a.pack(listOf(File(inside.root, "a"), File(inside.root, "b")), card.root, "x.zip", Pack.ZIP).failures.single().why); assertEquals(0, tree(card.root).size); clean() }
 
     @Test fun `finds the parts and the name for the folder`() {

@@ -16,8 +16,8 @@ import me.zhanghai.android.libarchive.ArchiveEntry
 /** One thing in an archive, with its place in clean form ("Super Nintendo/a.png"). */
 data class Item(val path: String, val folder: Boolean, val size: Long, val time: Long)
 
-/** What is in an archive. [locked]: it has a password. */
-data class Contents(val items: List<Item>, val locked: Boolean, val packed: Long, val parts: Int) {
+/** What is in an archive. [locked]: it has a password. [links]: the first link in it, or null. */
+data class Contents(val items: List<Item>, val locked: Boolean, val packed: Long, val parts: Int, val links: String? = null) {
     val files = items.count { !it.folder }
     val open: Long = items.sumOf { it.size.coerceAtLeast(0) }
     /** What lies directly in [folder] ("" is the top), folders first, also folders only named by what is in them. */
@@ -98,10 +98,10 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
 
     /** Looks inside. Nothing is unpacked. Throws [FileTrouble]: PASSWORD when even the names are locked. */
     fun look(f: File, password: String? = null, stop: Stopper = Stopper()): Contents {
-        val parts = parts(f); val out = LinkedHashMap<String, Item>(); var locked = password != null
+        val parts = parts(f); val out = LinkedHashMap<String, Item>(); var locked = password != null; var links: String? = null
         try {
             reader(parts, password).use { r ->
-                while (true) { stop.check(); val e = r.next() ?: break; val p = clean(e.path); if (p.isEmpty()) continue; locked = locked || e.locked; out[p] = Item(p, e.folder, e.size ?: 0, e.time ?: 0) }
+                while (true) { stop.check(); val e = r.next() ?: break; val p = clean(e.path); if (p.isEmpty()) continue; locked = locked || e.locked; if (links == null && (e.link || e.same != null)) links = p; out[p] = Item(p, e.folder, e.size ?: 0, e.time ?: 0) }
             }
         } catch (e: FileTrouble) {
             // libarchive says "not supported" for a 7z whose names or files are locked: it only needs its password
@@ -109,7 +109,7 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
             else throw FileTrouble(e.why, f.path, e)
         }
         if (out.isEmpty() && !reallyEmpty(parts.first())) throw FileTrouble(Why.DAMAGED, f.path)
-        return Contents(out.values.toList(), locked, parts.sumOf { it.length() }, parts.size)
+        return Contents(out.values.toList(), locked, parts.sumOf { it.length() }, parts.size, links)
     }
 
     /** A zip whose list at the end is gone. libarchive would read on without it and never notice what is missing. */
@@ -145,18 +145,17 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
             val all = c.items.filter { !it.folder && wanted(it.path) }; val total = all.sumOf { it.size }
             if (total > disk.free(to.toPath())) throw FileTrouble(Why.FULL, to.path)
             val w = note.temp(to.toPath()); Files.createDirectory(w); work = w; val stage = w.resolve("0"); Files.createDirectory(stage)
-            var n = 0; var bytes = 0L; var last = 0L; val left = ArrayList<Failure>(); val times = ArrayList<Pair<Path, Long>>(); val b = ByteBuffer.allocateDirect(1 shl 18)
+            val places = Places(stage); var n = 0; var bytes = 0L; var last = 0L; val left = ArrayList<Failure>(); val times = ArrayList<Pair<Path, Long>>(); val b = ByteBuffer.allocateDirect(1 shl 18)
             fun tell(name: String, now: Boolean = false) { val t = System.nanoTime(); if (now || t - last > 60_000_000) { last = t; report(Progress(n.coerceAtMost(all.size), all.size, bytes.coerceAtMost(total), total, name)) } }
             reader(parts, password).use { r ->
                 while (true) {
                     stop.check(); val e = r.next() ?: break; val p = clean(e.path); if (p.isEmpty() || !wanted(p)) continue
-                    val rel = if (base.isEmpty()) p else p.removePrefix("$base/"); var place = stage; rel.split('/').forEach { place = place.resolve(it.take(255)) }
-                    if (e.folder) { folders(stage, place); e.time?.let { times += place to it }; continue }
+                    val rel = if (base.isEmpty()) p else p.removePrefix("$base/")
+                    if (e.folder) { val place = places.folder(rel); e.time?.let { times += place to it }; continue }
                     if (e.link) { left += Failure(p, Why.NOT_ALLOWED); continue }
-                    folders(stage, place.parent)
+                    val place = places.file(rel)
                     val same = e.same?.let { s -> clean(s).let { if (base.isEmpty()) it else it.removePrefix("$base/") } }
-                    if (same != null) { val o = stage.resolve(same); if (Files.isRegularFile(o)) Files.copy(o, place, java.nio.file.StandardCopyOption.REPLACE_EXISTING) else left += Failure(p, Why.NOT_ALLOWED); n++; continue }
-                    if (place.isFolder()) throw FileTrouble(Why.DAMAGED, p)
+                    if (same != null) { val o = places.known(same); if (o != null && Files.isRegularFile(o)) Files.copy(o, place, java.nio.file.StandardCopyOption.REPLACE_EXISTING) else left += Failure(p, Why.NOT_ALLOWED); n++; continue }
                     Files.deleteIfExists(place); var got = 0L
                     FileChannel.open(place, CREATE_NEW, WRITE).use { o ->
                         while (true) { stop.check(); b.clear(); val k = r.read(b); if (k < 0) break; b.flip(); while (b.hasRemaining()) o.write(b); got += k; bytes += k; disk.wrote(place, k.toLong()); tell(place.fileName.toString()) }
@@ -181,7 +180,33 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
         finally { if (work == null || runCatching { deleteTree(work) }.isSuccess) note.done() }
     }
 
-    private fun folders(stage: Path, p: Path) { try { Files.createDirectories(p) } catch (e: java.nio.file.FileAlreadyExistsException) { throw FileTrouble(Why.DAMAGED, stage.relativize(p).toString(), e) } }
+    /**
+     * Where the things of an archive go in [stage]. Android's storages and SD cards take "A.txt" and "a.txt" for the same name, so the
+     * second one gets " (2)" and neither overwrites the other. Two folders that differ only in capitals become one, as they would there.
+     */
+    private class Places(private val stage: Path) {
+        private val folders = HashMap<String, Path>(); private val files = HashMap<String, Path>()
+        /** What stands at a place, by its name without capitals: true for a folder. */
+        private val taken = HashMap<String, Pair<Path, Boolean>>()
+        private fun key(p: Path) = java.text.Normalizer.normalize(stage.relativize(p).toString(), java.text.Normalizer.Form.NFD).uppercase(java.util.Locale.ROOT).lowercase(java.util.Locale.ROOT)
+        private fun parent(rel: String) = rel.substringBeforeLast('/', "").let { if (it.isEmpty()) stage else folder(it) }
+        private fun free(dir: Path, name: String, folder: Boolean): Path = dir.resolve(Names.free(dir, name, folder) { key(it) in taken })
+
+        fun folder(rel: String): Path = folders.getOrPut(rel) {
+            if (rel in files) throw FileTrouble(Why.DAMAGED, rel)
+            val dir = parent(rel); var p = dir.resolve(rel.substringAfterLast('/').take(255)); val t = taken[key(p)]
+            if (t?.second == true) return@getOrPut t.first
+            if (t != null) p = free(dir, p.fileName.toString(), true)
+            Files.createDirectory(p); taken[key(p)] = p to true; p
+        }
+        /** The same name twice, to the letter: the later one counts, as in every other program. */
+        fun file(rel: String): Path = files.getOrPut(rel) {
+            if (rel in folders) throw FileTrouble(Why.DAMAGED, rel)
+            val dir = parent(rel); var p = dir.resolve(rel.substringAfterLast('/').take(255)); if (key(p) in taken) p = free(dir, p.fileName.toString(), false)
+            taken[key(p)] = p to false; p
+        }
+        fun known(rel: String): Path? = files[rel]
+    }
 
     /**
      * Packs [what] into the new archive [name] in [to]. With [password] only as zip, with AES. With [onto] everything of that
@@ -194,6 +219,8 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
             if (!disk.there(to.toPath())) throw FileTrouble(Why.GONE, to.path)
             val size = what.map { sizeOf(it.toPath(), stop) }; val old = onto?.let { look(it, null, stop) }
             if (old?.locked == true) throw FileTrouble(Why.PASSWORD, onto.path)
+            // links can't be written anew: better nothing is added than something left out without a word
+            if (old?.links != null) throw FileTrouble(Why.LINKS, old.links)
             val filesTotal = size.sumOf { it.files } + (old?.files ?: 0); val total = size.sumOf { it.bytes } + (old?.open ?: 0)
             val w = note.temp(to.toPath()); Files.createDirectory(w); work = w; val out = w.resolve("0" + kind.end)
             var n = 0; var bytes = 0L; var last = 0L; val b = ByteBuffer.allocateDirect(1 shl 18); val sums = HashMap<String, Long>()
@@ -218,7 +245,7 @@ class Archives(private val mover: Mover, private val journal: Journal, private v
                     }
                 }
                 val taken = HashSet<String>()
-                if (onto != null) reader(parts(onto), null).use { r -> while (true) { val e = r.next() ?: break; val p = clean(e.path); if (p.isEmpty() || e.link || e.same != null) continue; taken += p; entry(p, e.folder, e.size ?: throw FileTrouble(Why.LOCKED_KIND, p), e.time ?: 0, if (e.folder) null else r::read) } }
+                if (onto != null) reader(parts(onto), null).use { r -> while (true) { val e = r.next() ?: break; val p = clean(e.path); if (p.isEmpty()) continue; if (e.link || e.same != null) throw FileTrouble(Why.LINKS, p); taken += p; entry(p, e.folder, e.size ?: throw FileTrouble(Why.LOCKED_KIND, p), e.time ?: 0, if (e.folder) null else r::read) } }
                 fun add(f: File, p: String) {
                     stop.check(); val x = f.toPath()
                     if (Files.isSymbolicLink(x)) return

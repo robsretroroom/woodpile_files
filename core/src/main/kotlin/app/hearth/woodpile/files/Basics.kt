@@ -28,6 +28,7 @@ enum class Why {
     /** An archive of a kind, or packed in a way, that libarchive doesn't know. */ KIND,
     /** An archive wants to write outside the folder it is unpacked into. */ OUTSIDE,
     /** A part of an archive in several parts is missing. */ PART,
+    /** There are links in the archive, which would get lost when it is written anew. */ LINKS,
     OTHER,
 }
 

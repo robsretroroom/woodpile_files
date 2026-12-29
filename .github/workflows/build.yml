@@ -1,11 +1,12 @@
 name: Build
 
-# The full check of Woodpile: three jobs side by side, about five minutes. It never releases anything, on no branch.
+# The full check of Woodpile: three jobs side by side, about five minutes. A push to a branch called release-… publishes that version
+# as a pre-release, and only when all three passed. No other branch ever releases anything.
 # A commit message with "[only SomeTest]" runs just that test class, without comparing pictures, for quick rounds in between.
 
 on:
   push:
-    branches: [firelight-kit, main]
+    branches: [firelight-kit, main, "release-*"]
   pull_request:
   workflow_dispatch:
 
@@ -19,6 +20,7 @@ concurrency:
 jobs:
   # The app itself, and how big it is with and without the decoders Woodpile brings along
   app:
+    outputs: { signed: "${{ steps.signature.outputs.signed }}" }
     if: ${{ !contains(github.event.head_commit.message, '[only ') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -61,6 +63,16 @@ jobs:
         if: failure()
         run: |
           { grep -E '^e: ' build.log | head -40; awk '/What went wrong/{on=1} /^\* Try:/{on=0} on' build.log | grep -v '^\s*$' | head -60; } | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+
+      # With the release key there, the APK has to carry exactly that key. Its fingerprint is no secret: it is in every APK.
+      - name: Whose signature it carries
+        env: { WANT: 2fd0abaad862b7583e6950ff4bcc7f75d45e64af4a77274d23b98b45131e1a3a }
+        run: |
+          got=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/Woodpile.apk | grep -oP 'SHA-256 digest: \K\w+' | head -1)
+          if [ "$got" = "$WANT" ]; then echo "::notice::Signature: Woodpile's own release key"; echo "signed=yes" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEYSTORE_FILE" ]; then echo "::error::Signed with another key than Woodpile's: $got"; exit 1
+          else echo "::warning::Signature: only the debug key"; fi
+        id: signature
 
       - name: How big it is
         run: |
@@ -166,3 +178,45 @@ jobs:
       - name: Every test class has run, none was left out
         if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
         run: python3 tools/tests-ran.py core/src/test/kotlin core/build/test-results/test
+
+  # As in Wildfire: a pre-release with the APK and its checksum, for every new version with "rc". One that exists is never touched.
+  release:
+    needs: [app, pictures, files]
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release-') && !contains(github.event.head_commit.message, '[only ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: woodpile-apk, path: rel }
+      - name: Create the pre-release for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SIGNED: ${{ needs.app.outputs.signed }}
+        run: |
+          VERSION=$(grep -oP 'versionName = System.getenv\("VERSION_NAME"\) \?: "\K[^"]+' app/build.gradle.kts)
+          NAME=$(grep -oP '^val updateName = "\K[^"]*' app/build.gradle.kts || true)
+          TITLE="Woodpile $VERSION"; if [ -n "$NAME" ]; then TITLE="$TITLE \"$NAME\""; fi
+          echo "version $VERSION, title: $TITLE"
+          case "$GITHUB_REF_NAME:$VERSION" in
+            release-"${VERSION%%-*}":*-rc[0-9]*) ;;
+            *) echo "::error::$GITHUB_REF_NAME only releases test versions of its own number, not $VERSION"; exit 1;;
+          esac
+          [ "$SIGNED" = yes ] || { echo "::error::Not signed with Woodpile's own key: nothing is released"; exit 1; }
+          if gh api "repos/$REPO/releases/tags/v$VERSION" > /dev/null 2>&1; then echo "::notice::v$VERSION is there already and stays as it is"; exit 0; fi
+          cd rel && mv Woodpile.apk "Woodpile-$VERSION.apk" && sha256sum "Woodpile-$VERSION.apk" > "Woodpile-$VERSION.apk.sha256" && cd ..
+          # Notes: the section of CHANGELOG.md for this version, then what the files are
+          awk -v v="$VERSION" 'BEGIN{h="## " v} $0==h{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md says nothing about $VERSION"; exit 1; }
+          {
+            echo
+            echo "---"
+            echo "Check the download against \`Woodpile-$VERSION.apk.sha256\`. Needs Android 12 or newer on a 64-bit ARM device (arm64)."
+            echo "Built from commit ${GITHUB_SHA::7}."
+          } >> notes.md
+          gh release create "v$VERSION" "rel/Woodpile-$VERSION.apk" "rel/Woodpile-$VERSION.apk.sha256" --target "$GITHUB_SHA" --prerelease --title "$TITLE" --notes-file notes.md
+          # what lies there now is what was built
+          mkdir back && gh release download "v$VERSION" --dir back && (cd back && sha256sum -c ./*.sha256) && echo "::notice::Released $TITLE"

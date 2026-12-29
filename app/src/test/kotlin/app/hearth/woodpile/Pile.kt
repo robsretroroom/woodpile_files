@@ -34,7 +34,8 @@ class Pile(cards: Boolean = true) : Device {
     override fun total(v: Volume) = if (v === inner) 128_000_000_000L else 512_000_000_000L
     override fun free(v: Volume) = if (v === inner) 41_000_000_000L else 212_000_000_000L
     override fun there(f: File) = !(out && f.path.startsWith(card.root.path))
-    override fun now() = NOW
+    var clock = NOW
+    override fun now() = clock
     override fun battery() = 82
     override fun hasFiles() = files; override fun askFiles() { asked += "files" }
     override fun hasNotifications() = notes; override fun askNotifications() { asked += "notes" }

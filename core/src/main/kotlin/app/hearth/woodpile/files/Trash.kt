@@ -22,6 +22,8 @@ class Trash(private val disk: Disk = Disk(), private val now: () -> Long = Syste
         const val FOLDER = ".woodpile-trash"
         const val DAYS = 30
         const val KEEP = DAYS * 24 * 3600_000L
+        /** After a leap of the clock nothing goes for so long. */
+        const val WAIT = 7 * 24 * 3600_000L
         /** 1 December 2026: a note from before it was written with a wrong clock. */
         const val FIRST = 1_796_083_200_000L
         private val json = Json { ignoreUnknownKeys = true }
@@ -74,19 +76,25 @@ class Trash(private val disk: Disk = Disk(), private val now: () -> Long = Syste
 
     /**
      * Deletes for good what has been in the trash for 30 days. A clock that is wrong never empties it: a date before Woodpile
-     * existed starts the 30 days again, one in the future is left alone, and after a leap of more than 30 days since [last]
-     * nothing goes until the next time. Returns how many went.
+     * existed starts the 30 days again, and one in the future is left alone. When the clock leaps by more than 30 days since
+     * [last], forwards or back, or nobody knows when it was looked at last, everything stays for at least 7 more days.
+     * [hold] is that day, as the sweep before said it; nothing goes before it.
      */
-    fun sweep(volumes: List<Volume>, last: Long): Int {
+    fun sweep(volumes: List<Volume>, last: Long, hold: Long = 0): Swept {
         val t = now()
-        if (t < FIRST) return 0
+        val until = when {
+            last <= 0 || t - last > KEEP || last - t > KEEP -> t + WAIT
+            // set by a clock that ran ahead: seven days from today are enough
+            else -> minOf(hold, t + WAIT)
+        }
+        if (t < FIRST) return Swept(0, until)
         var n = 0
         for (v in volumes) for (i in list(v)) {
             if (i.at < FIRST) { runCatching { writeSafely(File(folder(v), "${i.id}.json"), json.encodeToString(Note.serializer(), Note(if (i.origin.isEmpty()) "" else rel(v, File(i.origin)), t, i.bytes, i.files, i.folder))) }; continue }
-            if (last > 0 && t - last > KEEP) continue
+            if (t < until) continue
             if (t - i.at >= KEEP) runCatching { remove(i); n++ }
         }
-        return n
+        return Swept(n, until)
     }
 
     /** Gone for good. */
@@ -95,6 +103,9 @@ class Trash(private val disk: Disk = Disk(), private val now: () -> Long = Syste
         forget(i.volume, i.id)
     }
 }
+
+/** What a sweep did: how many went, and before when nothing goes. */
+data class Swept(val gone: Int, val hold: Long)
 
 data class Size(val files: Int, val bytes: Long, val folders: Int = 0)
 

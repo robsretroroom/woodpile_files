@@ -106,7 +106,7 @@ class SetupScreen(app: App) : Layer(app, "") {
                         if (asksButton) { val said = app.s.confirmLetter.isNotEmpty(); Cards { m -> Opt("confirm", "Confirm button", if (said) "${app.letters.value}. Press to change" else "Press here, then press the button you use to confirm", m, null) } } }
                     Step.FILES -> { val a = app.grants.files; Cards { m -> Opt("access", "File access", if (a) "Allowed" else "Android asks on its own page", m, FireSetupTask(a, !a)); val b = backupName; if (b != null) Opt("backup", "Restore a backup", "Found in the Hearth folder, from $b", m, null) else if (restored) Opt("backup.done", "Backup restored", "Your settings and pinned folders are back", m, FireSetupTask(true)) } }
                     Step.EXTRAS -> { val n = app.grants.notes; val k = app.grants.install; Cards { m -> Opt("note", "Notifications", if (n) "Allowed" else "Long copies, and buttons for your music", m, FireSetupTask(n, !n)); Opt("install", "Install apps", if (k) "Allowed" else "For APK files and new versions of Woodpile", m, FireSetupTask(k, n && !k)) } }
-                    else -> { Themes(this@SetupScreen, app.s.theme); FireSettingGroupPlain("Accent colour · " + Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent)); Swatches(this@SetupScreen, if (app.narrow) 10.dp else 16.dp) }
+                    else -> { Themes(this@SetupScreen, app.s.theme); FireSettingGroupPlain("Accent colour · " + Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent)); Swatches(this@SetupScreen, if (app.narrow) 3.dp else 9.dp) }
                 } }
             }) {
                 if (step != Step.WELCOME) Pill(this@SetupScreen, "back", "Back")
