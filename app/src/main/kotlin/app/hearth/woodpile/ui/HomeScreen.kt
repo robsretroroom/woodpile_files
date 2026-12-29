@@ -37,13 +37,14 @@ class HomeScreen(app: App) : Layer(app, "last") {
     val pins get() = app.places().filter { !it.storage }
     fun read() {
         val d = app.s.lastFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { app.device.there(it) && it.isDirectory } ?: app.volumes.map { File(it.root, "Download") }.firstOrNull { it.isDirectory } ?: pins.firstOrNull()?.dir ?: app.volumes.firstOrNull()?.root ?: return
-        last = Listing(app, d, Sort.NEWEST).also { it.read { if (fresh) { fresh = false; focus.at = home() }; settle() } }
+        val l = Listing(app, d, Sort.NEWEST); last = l; l.read { if (fresh) { fresh = false; focus.at = home() }; settle() }
         val hearths = app.hearth.folders()
         pins.forEach { p -> app.work({ if (p.dir in hearths) "Its folder" else p.dir.list()?.let { l -> val n = l.count { app.s.hidden || !it.startsWith(".") }; if (n == 0) "Empty" else Words.files(n) } ?: "Not there" }) { counts[p.dir.path] = it } }
     }
     /** Without Android's permission there is nothing to show: one sentence and the button that changes it. */
     private val closed get() = !app.grants.files
     override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow; else -> id in setOf("search", "addpin", "space", "trash") }
+    override fun move(dir: Btn): Boolean { fresh = false; return super.move(dir) }
     override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"
     override fun back() = false.also { app.device.leave() }
     override val hints get() = if (closed) listOf(Hint(Btn.A, "Select")) else listOfNotNull(Hint(Btn.A, "Open"), if (focus.at == "last" || focus.at.startsWith("pin:") || focus.at.startsWith("vol:")) Hint(Btn.X, "Options") else null, Hint(Btn.Y, "Search"), Hint(Btn.START, "Menu"))
@@ -64,7 +65,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
         Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
             left = { if (app.narrow) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { Pill(this@HomeScreen, "trash", "Trash") } }) {
             val gap = FireSpec.GAP; val p = pins
-            Column(Modifier.weight(1f).fillMaxWidth().fireBarFade().verticalScroll(scroll).padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().fireListFade(scroll).verticalScroll(scroll).padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
                 if (!app.narrow) {
                     Row(Modifier.fillMaxWidth().height(272.dp), Arrangement.spacedBy(gap)) {
                         Last(Modifier.weight(0.94f).fillMaxHeight())
