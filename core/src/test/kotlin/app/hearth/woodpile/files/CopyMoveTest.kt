@@ -40,6 +40,9 @@ class CopyMoveTest {
         assertFalse(f.exists()); assertEquals(key, Files.getAttribute(File(d, "huge.iso").toPath(), "unix:ino"))
     }
 
+    @Test fun `killed while a note was being written, nothing of it stays`() { val d = java.nio.file.Files.createTempDirectory("notes").toFile()
+        val j = Journal(d); j.begin("copy"); File(d, ".job-1-1.json.new").writeText("{\"wh"); File(d, "another file").writeText("x")
+        org.junit.Assert.assertEquals(listOf("copy"), j.recover()); org.junit.Assert.assertEquals(listOf("another file"), d.list()!!.toList()); d.deleteRecursively() }
     @Test fun `killed between the two steps of changing capitals, the old name comes back`() = Bench().use { b ->
         val f = b.file(b.inside, "readme.txt"); val was = sha(f); val between = File(b.inside.root, "readme.txt (renaming)"); f.renameTo(between)
         b.journal.begin("rename").aside(Journal.Aside(between.path, f.path)); assertEquals(listOf("rename"), b.journal.recover()); assertEquals(was, sha(f)); assertFalse(between.exists()); assertEquals(0, b.notes.list()!!.size)

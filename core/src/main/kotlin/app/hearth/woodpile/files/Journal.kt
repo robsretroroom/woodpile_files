@@ -43,6 +43,8 @@ class Journal(private val dir: File, private val disk: Disk = Disk()) {
     /** At the start of the app. Returns what was not finished. A note about a card that is out waits for the card. */
     fun recover(): List<String> {
         val out = mutableListOf<String>()
+        // killed while a note was being written: the note before it still counts, and the half new one goes
+        dir.listFiles { f -> f.name.startsWith(".job-") && f.name.endsWith(".new") }.orEmpty().forEach { it.delete() }
         dir.listFiles { f -> f.name.startsWith("job-") && f.name.endsWith(".json") }.orEmpty().sorted().forEach { f ->
             val n = runCatching { json.decodeFromString(Note.serializer(), f.readText()) }.getOrNull()
             if (n == null) { f.delete(); return@forEach }

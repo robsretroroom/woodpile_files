@@ -41,7 +41,11 @@ class DeviceTest {
             for (i in 1..50) { if (d.hasFiles()) break; Thread.sleep(100) }
             if (card(d) == null) { shell("sm set-virtual-disk true"); var disk = ""; for (i in 1..50) { disk = shell("sm list-disks").trim().lines().last().trim(); if (disk.isNotEmpty()) break; Thread.sleep(200) }; shell("sm partition $disk public"); for (i in 1..150) { if (card(d) != null) break; Thread.sleep(200) } }
         }
-        fun sha(f: File): String = java.security.MessageDigest.getInstance("SHA-256").let { d -> val b = ByteArray(1 shl 16); f.inputStream().use { i -> while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }; d.digest().joinToString("") { "%02x".format(it) } }
+        val odd = java.util.Collections.synchronizedList(ArrayList<String>())
+        private fun once(f: File): Pair<String, String?> { val d = java.security.MessageDigest.getInstance("SHA-256"); val b = ByteArray(1 shl 16); val i = f.inputStream(); var w: String? = null
+            try { while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } } catch (e: java.io.IOException) { w = "read: ${e.message}" }; try { i.close() } catch (e: java.io.IOException) { w = "$w close: ${e.message}" }
+            return d.digest().joinToString("") { "%02x".format(it) } to w }
+        fun sha(f: File): String { val x = once(f); if (x.second != null) odd += "${f.path} ${f.length()} (${x.second}) ${x.first.take(6)} then " + (1..3).joinToString { once(f).let { y -> "${y.first.take(6)} ${y.second}" } }; return x.first }
         /** Path to checksum for everything in [f], with folders. */
         fun tree(f: File) = f.walkTopDown().filter { it != f }.associate { it.relativeTo(f).path to if (it.isDirectory) "folder" else sha(it) }
     }
@@ -115,15 +119,16 @@ class DeviceTest {
 
     @Test fun killedAtAnyMomentNothingIsLost() {
         var caught = 0
-        for (round in 0..9) { tidy(); a.mkdirs(); b.mkdirs(); notes.deleteRecursively(); val from = File(a, "From"); repeat(5) { file(File(from, "S/d$it/f"), 700_000, it) }; file(File(from, "one"), 900_000, 9); val old = sha(file(File(b, "one"), 800_000, 5)); val was = tree(from)
+        for (round in 0..59) { val seen = odd.size; tidy(); a.mkdirs(); b.mkdirs(); notes.deleteRecursively(); val from = File(a, "From"); repeat(5) { file(File(from, "S/d$it/f"), 700_000, it) }; file(File(from, "one"), 900_000, 9); val old = sha(file(File(b, "one"), 800_000, 5)); val was = tree(from)
             val bound = CountDownLatch(1); var binder: IBinder? = null; val c = object : ServiceConnection { override fun onServiceConnected(n: ComponentName?, s: IBinder?) { if (binder == null) { binder = s; bound.countDown() } }; override fun onServiceDisconnected(n: ComponentName?) {} }
             assertTrue(ctx.bindService(Intent(ctx, KillMe::class.java), c, Context.BIND_AUTO_CREATE)); assertTrue(bound.await(20, TimeUnit.SECONDS))
             val d = Parcel.obtain(); val r = Parcel.obtain(); listOf(from.path, b.path, notes.path).forEach(d::writeString); binder!!.transact(1, d, r, 0); val pid = r.readInt(); d.recycle(); r.recycle()
-            Thread.sleep(round * 70L + 20); android.os.Process.killProcess(pid); ctx.unbindService(c); for (i in 1..100) { if (!File("/proc/$pid").exists()) break; Thread.sleep(20) }; Thread.sleep(150)
+            Thread.sleep(round % 12 * 70L + 20 + round); android.os.Process.killProcess(pid); ctx.unbindService(c); for (i in 1..100) { if (!File("/proc/$pid").exists()) break; Thread.sleep(20) }; Thread.sleep(150)
             val before = tree(b).filterKeys { Journal.PRE !in it }; assertTrue("round $round: no half file under a real name", before.all { (k, v) -> was[k] == v || k == "one" && v == old })
             if (notes.list().orEmpty().any { it.startsWith("job-") }) { caught++; assertEquals(listOf("move"), journal.recover()) }; clean()
             val here = tree(from); val there = tree(b); for ((k, v) in was) assertTrue("round $round: $k is somewhere", here[k] == v || there[k] == v)
-            assertTrue("what was to be replaced is there or in the trash", there["one"] == old || trash.list(card).any { sha(it.file) == old }); assertTrue("one is never missing on the card", "one" in there) }
+            assertTrue("what was to be replaced is there or in the trash", there["one"] == old || trash.list(card).any { sha(it.file) == old }); assertTrue("one is never missing on the card", "one" in there); if (odd.size > seen) odd += "   ^ round $round, whole: ${was.all { (k, v) -> here[k] == v || there[k] == v }}, moved ${was.keys.filter { it in there }}, wanted ${was.mapValues { it.value.take(6) }}" }
+        assertEquals("DIAGNOSIS", "", odd.joinToString(" ## "))
         assertTrue("some of them must have hit the middle of the work, not $caught", caught >= 3)
     }
 }
