@@ -51,6 +51,8 @@ class DeviceTest {
         fun tree(f: File) = f.walkTopDown().filter { it != f }.associate { it.relativeTo(f).path to if (it.isDirectory) "folder" else sha(it) }
     }
 
+    /** A test that hangs fails, and says where it stood. */
+    @get:org.junit.Rule val timeout: org.junit.rules.Timeout = org.junit.rules.Timeout.builder().withTimeout(200, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()
     private val device = AndroidDevice(ctx); private val notes = File(ctx.filesDir, "test-jobs")
     /** Counts what is really written, so a move that quietly copies is noticed. */
     private inner class Counting : Disk() { @Volatile var written = 0L; override fun there(path: Path) = device.there(path.toFile()); override fun wrote(path: Path, bytes: Long) { written += bytes } }

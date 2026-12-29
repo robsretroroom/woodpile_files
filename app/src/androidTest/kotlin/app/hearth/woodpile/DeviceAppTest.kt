@@ -17,6 +17,8 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class DeviceAppTest {
     companion object { @JvmStatic @BeforeClass fun allow() = DeviceTest.allow() }
+    /** A test that hangs fails, and says where it stood. */
+    @get:org.junit.Rule val timeout: org.junit.rules.Timeout = org.junit.rules.Timeout.builder().withTimeout(200, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()
     private val ins = InstrumentationRegistry.getInstrumentation(); private val app get() = WoodpileApp.app!!
     private fun <T> main(f: () -> T): T { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return f(); var x: Result<T>? = null; ins.runOnMainSync { x = runCatching(f) }; return x!!.getOrThrow() }
     private fun until(what: String, s: Int = 20, f: () -> Boolean) { for (i in 1..s * 10) { if (main(f)) return; Thread.sleep(100) }; throw AssertionError("still waiting: $what. On top: ${main { app.top?.let { it::class.simpleName + ":" + it.focus.at } }}, ${main { app.note }}") }
