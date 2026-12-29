@@ -187,7 +187,6 @@ jobs:
       fail-fast: false
       matrix:
         api: ["31", "37.2"]
-        n: [1, 2, 3]
     name: device (Android API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
@@ -231,7 +230,7 @@ jobs:
           sdcard-path-or-size: 1024M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
-          script: tools/cold.sh
+          script: tools/on-android.sh ${{ steps.which.outputs.args }}
       - name: Every test class has run
         if: always() && steps.which.outputs.run == 'yes' && steps.which.outputs.only != 'yes'
         run: python3 tools/tests-ran.py app/src/androidTest/kotlin app/build/outputs/androidTest-results/connected
