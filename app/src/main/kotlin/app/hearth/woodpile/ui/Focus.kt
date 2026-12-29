@@ -103,6 +103,8 @@ abstract class Layer(val app: App, first: String = "") {
     /** The list that takes up and down, when there is one. */
     open val rows: Rows? = null
     open val hints: List<Hint> get() = emptyList()
+    /** Its list is still being read. Until then the focus waits on the row it wants, instead of going to a button that happens to be there already. */
+    open val reading: Boolean get() = false
     /** Whether an item with this name can have the focus now. */
     abstract fun exists(id: String): Boolean
     /** Where the focus goes when its item is gone. */
@@ -119,6 +121,7 @@ abstract class Layer(val app: App, first: String = "") {
     /** Called when something changed: brings the focus back to something that exists. */
     fun settle() {
         val r = rows; val i = r?.index(focus.at)
+        if (i != null && reading) return
         if (i != null) { if (i >= r.size) focus.at = if (r.size > 0) r.id(r.size - 1) else home() }
         if (!exists(focus.at)) focus.at = home()
         r?.index(focus.at)?.let { r.last = it }

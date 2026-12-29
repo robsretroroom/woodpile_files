@@ -85,7 +85,7 @@ class WalkTest : Shots() {
         press(Btn.B); assertEquals(SetupScreen.Step.FILES, s.step); assertNotEquals("backup", at); sound("one step back")
     }
     @Test fun theSetupFromStartToEnd() {
-        pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, pins = null, lastFolder = "") })
+        pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, tourDone = false, pins = null, lastFolder = "") })
         assertEquals("confirm", at); reach("setup 1"); on { a -> a.top!!.focus.at = "confirm" }; press(Btn.A); assertTrue(app.top is LearnWindow); on { it.learning!!.invoke(true) }; press(Btn.A); assertTrue(app.s.confirmIsB); assertEquals("the letter the button has on most controllers is offered first", "B", app.s.confirmLetter); assertEquals("next", at)
         press(Btn.A); assertEquals("access", at); press(Btn.A); assertEquals(listOf("files"), pile.asked); pile.files = true; on { it.back() }; assertEquals("the way on, once it is allowed", "next", at); reach("setup 2"); on { a -> a.top!!.focus.at = "next" }
         press(Btn.A); assertEquals("note", at); reach("setup 3"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("acc:0", at); reach("setup 4"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("open", at); reach("setup 5"); assertFalse("only Back and Open my files", app.top!!.exists("tour")); on { a -> a.top!!.focus.at = "open" }; press(Btn.A)

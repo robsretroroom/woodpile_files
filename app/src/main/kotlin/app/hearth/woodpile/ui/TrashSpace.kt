@@ -25,6 +25,7 @@ import java.io.File
 class TrashScreen(app: App) : Layer(app, "d:0") {
     private var items by mutableStateOf<List<TrashItem>>(emptyList()); private var ready by mutableStateOf(false); private val marks = mutableStateListOf<String>()
     override val rows = Rows.plain("d") { items.size }
+    override val reading get() = !ready
     private fun read() = app.work({ app.volumes.flatMap { app.trash.list(it) }.sortedByDescending { it.at } }) { items = it; marks.retainAll(it.map { x -> x.id }.toSet()); ready = true; settle() }
     override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "back" && app.narrow || (id == "empty" || id == "put") && items.isNotEmpty() || id == "none" && items.isEmpty()
     override fun home() = if (items.isNotEmpty()) "d:0" else "none"

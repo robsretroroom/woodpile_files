@@ -2,7 +2,7 @@ package app.hearth.woodpile
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,7 +16,8 @@ import java.io.File
 class LookTest : Shots() {
     private val downloads get() = File(pile.card.root, "Download")
     private val u get() = org.robolectric.RuntimeEnvironment.getApplication().resources.displayMetrics.let { unit(it.widthPixels.toFloat(), it.heightPixels.toFloat(), it.density) }
-    private fun box(label: String) = rule.onNodeWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    /** The whole thing, when its picture has the same words. */
+    private fun box(label: String) = rule.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }.maxBy { it.width * it.height }
     private fun same(what: String, want: Rect, got: Rect) = listOf(want.left to got.left, want.top to got.top, want.right to got.right, want.bottom to got.bottom).forEach { (a, b) -> assertEquals("$what: $want, not $got", a, b, 1f) }
 
     // ---- the tour ----
@@ -49,16 +50,32 @@ class LookTest : Shots() {
 
     // ---- menus ----
     /** Goes down and up again: the list moves only when the entry with the focus wasn't fully there, clear of the fade. */
-    private fun still(name: String, n: Int, high: Float, gap: Float, fits: Boolean) { fun range() = rule.onNodeWithTag("entries", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        settle(); val room = rule.onNodeWithTag("entries", useUnmergedTree = true).fetchSemanticsNode().let { it.layoutInfo.coordinates.parentLayoutCoordinates!!.size.height.toFloat() }
-        assertEquals("$name fits", fits, range().maxValue() == 0f); var moved = 0
-        for (k in (1 until n).toList() + (n - 2 downTo 0)) { val was = range().value(); val down = k > app.top!!.focus.at.substringAfter(':').toInt(); press(if (down) Btn.DOWN else Btn.UP); assertEquals(k, app.top!!.focus.at.substringAfter(':').toInt()); val v = range().value(); val max = range().maxValue(); val y = k * (high + gap) * u
-            if (fits) assertEquals(0f, v, 0f) else { val clearBefore = y - was >= (if (was > 0) 26 * u else 0f) - 1 && y + high * u - was <= room - (if (was < max) 26 * u else 0f) + 1; if (clearBefore && k != 0 && k != n - 1) assertEquals("$name: entry $k was there already", was, v, 0f); if (v != was) moved++
-                assertTrue("$name: entry $k is fully there", y >= v - 1 && y + high * u <= v + room + 1) } }
-        if (!fits) assertTrue("$name: it moved $moved times for ${2 * n - 2} steps", moved < n) }
-    @Test fun theStartMenuKeepsStill() { open(); on { it.showFolder(downloads) }; press(Btn.START); still("Start menu", 8, 48f, 2f, false) }
-    @Test fun theOptionsOfAnArchiveAllFit() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, 41f, 0f, true); assertEquals(9, app.top!!.focus.places.size) }
-    @Test @Config(qualifiers = PHONE) fun theOptionsOnAPhone() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, 41f, 0f, true) }
+    private fun still(name: String, n: Int, fits: Boolean) {
+        fun list() = rule.onNodeWithTag("entries", useUnmergedTree = true).fetchSemanticsNode()
+        fun range() = list().config[SemanticsProperties.VerticalScrollAxisRange]
+        fun now() = app.top!!.focus.at.substringAfter(':').toInt()
+        val p = app.top!!.focus.places; val word = app.top!!.focus.at.substringBefore(':')
+        settle(); val view = list().boundsInRoot; assertEquals("$name fits (${range().maxValue()} too much)", fits, range().maxValue() == 0f); var moved = 0; val air = 26 * u
+        for (k in (1 until n).toList() + (n - 2 downTo 0)) { val was = range().value(); val max = range().maxValue(); val r = p["$word:$k"]!!; val clear = r.top >= view.top + (if (was > 0f) air else 0f) - 2 && r.bottom <= view.bottom - (if (was < max) air else 0f) + 2
+            press(if (k > now()) Btn.DOWN else Btn.UP); assertEquals(k, now()); val v = range().value(); if (v != was) moved++
+            if (clear && k != 0 && k != n - 1) assertEquals("$name: entry $k was there already", was, v, 0f)
+            val to = p["$word:$k"]!!; assertTrue("$name: entry $k is fully there: $to in $view", to.top >= view.top - 2 && to.bottom <= view.bottom + 2) }
+        if (fits) assertEquals(0, moved) else assertTrue("$name: it moved $moved times for ${2 * n - 2} steps", moved < n) }
+    @Test fun theStartMenuKeepsStill() { open(); on { it.showFolder(downloads) }; press(Btn.START); still("Start menu", 8, false) }
+    @Test fun theOptionsOfAnArchiveAllFit() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, true); assertEquals(9, app.top!!.focus.places.size) }
+    @Test @Config(qualifiers = PHONE) fun theOptionsOnAPhone() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, true) }
+
+    // ---- lists that take a moment ----
+    /** On a device a folder is read beside the screen, so for a moment there is no row yet. The focus waits for the first one. */
+    @Test fun theFocusWaitsForTheList() = waits()
+    @Test @Config(qualifiers = PHONE) fun theFocusWaitsForTheListOnAPhone() = waits()
+    private fun waits() { val jobs = java.util.concurrent.ConcurrentLinkedQueue<Runnable>(); val slow = object : kotlinx.coroutines.CoroutineDispatcher() { override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { jobs += block } }
+        fun arrive() { for (i in 1..20) { while (true) (jobs.poll() ?: break).run(); settle(20); if (jobs.isEmpty()) return } }
+        open(slow); arrive(); assertEquals("last", at); on { it.trashNow(listOf(File(downloads, "Manual G2.pdf"))) }; arrive(); settle(500); arrive()
+        on { it.showFolder(downloads) }; settle(500); assertEquals("f:0", at); press(Btn.A); assertTrue("nothing to open yet", app.top is FolderScreen); arrive(); assertEquals("f:0", at); assertNotNull((app.screen as FolderScreen).entry())
+        on { it.open(TrashScreen(it)) }; settle(500); assertEquals("d:0", at); press(Btn.A); arrive(); assertEquals("d:0", at); on { it.close(it.top!!) }
+        on { it.open(TwoSides(it, listOf(File(downloads, "Notes.txt")), false)) }; settle(300); arrive(); assertEquals("t:0", at); press(Btn.A); settle(500); assertEquals("t:0", at); press(Btn.A); arrive(); assertEquals("t:0", at); assertTrue(app.top!!.exists("t:0")); on { it.close(it.top!!) }
+        on { it.open(ArchiveScreen(it, File(downloads, "Super Metroid.zip"))) }; settle(500); assertEquals("a:0", at); arrive(); assertTrue(app.top!!.exists(at)) }
 
     // ---- the setup ----
     @Test fun nothingOfTheFocusIsCutOffInTheSetup() { open(s = { it.copy(setupDone = false, confirmLetter = "") }) { it.withHearth() }; val p = app.top!!.focus.places; val title = rule.onNodeWithText("Welcome to Woodpile", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

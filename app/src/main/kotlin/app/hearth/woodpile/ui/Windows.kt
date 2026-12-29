@@ -147,7 +147,7 @@ private fun ColumnScope.Entries(app: App, n: Int, at: Int, high: Dp, low: Dp, ga
     val sc = rememberScrollState(); val d = LocalDensity.current
     LaunchedEffect(at, sc.maxValue, h) { with(d) {
         if (sc.maxValue == 0) return@LaunchedEffect
-        val to = if (at == 0) 0 else if (at == n - 1) sc.maxValue else sc.value + Math.round(fireAirScroll(((h + g) * at).toPx() - sc.value, h.toPx(), sc.viewportSize.toFloat(), FireSpec.LIST_AIR.toPx()))
+        val to = if (at == 0) 0 else if (at == n - 1) sc.maxValue else sc.value + Math.round(fireAirScroll(((h.roundToPx() + g.roundToPx()) * at).toFloat() - sc.value, h.toPx(), sc.viewportSize.toFloat(), FireSpec.LIST_AIR.toPx()))
         if (to != sc.value) { if (app.animate) sc.animateScrollTo(to) else sc.scrollTo(to) }
     } }
     Column(Modifier.fireListFade(sc).verticalScroll(sc).semantics { testTag = "entries" }, Arrangement.spacedBy(g)) { repeat(n) { row(it, h) } }

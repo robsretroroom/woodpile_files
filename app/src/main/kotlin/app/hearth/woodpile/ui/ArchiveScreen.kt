@@ -30,8 +30,10 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
     override val rows = Rows.plain("a") { items.size }
     private val canAdd get() = inside?.locked == false && inside?.parts == 1 && kind() != null
     private fun kind() = when { file.name.endsWith(".zip", true) || file.name.endsWith(".cbz", true) -> Pack.ZIP; file.name.endsWith(".7z", true) -> Pack.SEVEN; file.name.endsWith(".tar.gz", true) || file.name.endsWith(".tgz", true) -> Pack.TAR_GZ; else -> null }
+    private var looking by mutableStateOf(false)
+    override val reading get() = looking && inside == null
     init { if (known == null) look() }
-    private fun look() { trouble = null; app.work({ runCatching { app.archives.look(file, password) } }) { r -> r.onSuccess { inside = it; settle() }.onFailure { e -> val w = (e as? FileTrouble)?.why ?: Why.OTHER; if (w == Why.PASSWORD) ask() else { trouble = w; settle() } } } }
+    private fun look() { trouble = null; looking = true; app.work({ runCatching { app.archives.look(file, password) } }) { r -> looking = false; r.onSuccess { inside = it; settle() }.onFailure { e -> val w = (e as? FileTrouble)?.why ?: Why.OTHER; if (w == Why.PASSWORD) ask() else { trouble = w; settle() } } } }
     private fun ask() = app.show(NameQuestion(app, if (password == null) "This archive has a password" else "That password is not right", "", "Password", done = "Open", secret = true) { password = it; look() }.also { asking = it })
     private var asking: NameQuestion? = null
     private val asksNow get() = app.overlays.any { it === asking }
@@ -85,6 +87,7 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
 class PickFiles(app: App, start: File, private val title: String, private val word: String, private val then: (List<File>) -> Unit) : Layer(app, "p:0") {
     private var list by mutableStateOf(Listing(app, start)); private val picked = mutableStateListOf<File>()
     override val rows = Rows.plain("p") { list.entries.size }
+    override val reading get() = !list.ready
     init { list.read { settle() } }
     override fun exists(id: String) = (rows.index(id) ?: -1) in list.entries.indices || id == "go" || id == "back" && app.narrow
     override fun home() = if (list.entries.isNotEmpty()) "p:0" else "go"

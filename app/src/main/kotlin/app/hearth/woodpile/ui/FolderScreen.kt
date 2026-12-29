@@ -74,6 +74,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     private val tabs get() = app.places()
     val tabOpen: Int get() = tabs.indices.filter { i -> (dir.path + "/").startsWith(tabs[i].dir.path + "/") }.maxByOrNull { tabs[it].dir.path.length } ?: -1
 
+    override val reading get() = !list.ready
     override fun exists(id: String) = when {
         rows.index(id) != null -> rows.index(id)!! < list.entries.size
         id.startsWith("tab:") -> !app.narrow && id.drop(4).toInt() in tabs.indices

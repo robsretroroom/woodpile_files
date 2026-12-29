@@ -139,14 +139,14 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return }
         sounds.once {
             when (b) {
-                Btn.A -> { t.settle(); sounds.select(); t.press(t.focus.at) }
+                Btn.A -> { t.settle(); if (!t.reading || t.exists(t.focus.at)) { sounds.select(); t.press(t.focus.at) } }
                 Btn.B -> { sounds.back(); goBack() }
                 else -> if (t.button(b)) { if (b == Btn.L1 || b == Btn.R1) sounds.tab() else sounds.select() }
             }
             top?.settle()
         }
     }
-    fun canHold(): Boolean { val t = top ?: return false; if (splash) return false; t.settle(); return t.holds(t.focus.at) }
+    fun canHold(): Boolean { val t = top ?: return false; if (splash) return false; t.settle(); return t.holds(t.focus.at) && (!t.reading || t.exists(t.focus.at)) }
     fun hold() { val t = top ?: return; t.settle(); if (t.holds(t.focus.at)) sounds.once { sounds.select(); t.hold(t.focus.at) } }
     /** A finger did something: the same answer as from the controller. */
     fun touch(f: () -> Unit) { touched = true; sounds.once { sounds.select(); f(); top?.settle() } }
