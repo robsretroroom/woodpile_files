@@ -87,5 +87,11 @@ class FitTest : Shots() {
     @Test fun theWaysThroughTheSetup() = ways(true)
     @Test @Config(qualifiers = SMALL) fun theWaysThroughTheSetupOnASmallScreen() = ways(true)
     @Test @Config(qualifiers = PHONE) fun theWaysThroughTheSetupOnAPhone() = ways(false)
-    @Test @Config(qualifiers = SQUARE) fun theWaysThroughTheSetupOnASquareScreen() = ways(false)
+    @Test @Config(qualifiers = SQUARE) fun theWaysThroughTheSetupOnASquareScreen() = ways(true)
+
+    // ---- the sizes of text ----
+    /** Sizes the kit has no name for: the file, how many, and why. */
+    private val ownSizes = mapOf("Common.kt" to (1 to "a file's name with the focus, in the serif"), "SetupScreen.kt" to (1 to "a row that looks like the kit's option card"))
+    @Test fun textSizesComeFromTheKit() { val bad = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.mapNotNull { f -> val n = Regex("""\b[0-9.]+f?\.sp\b""").findAll(f.readText()).count(); if (n > (ownSizes[f.name]?.first ?: 0)) "${f.name}: $n sizes of its own" else null }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
 }

@@ -83,6 +83,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Which keyboard a text gets: held upright a finger gets Android's; held sideways the app's own stand there, but not on a phone without a controller. */
     val ownKeys get() = if (upright) controller && !touched else controller || !narrow
     val showsHints get() = !narrow || controller
+    /** A 4:3 screen with a controller: small, but wide enough for a button of the app and the hints in one line. */
+    val square get() = narrow && !upright && showsHints
 
     val disk = object : Disk() { override fun there(path: java.nio.file.Path) = device.there(path.toFile()) }
     val hearth = HearthRules(HearthFolder.NAME, HearthFolder.MARKER, HearthFolder.ROMS, HearthFolder.SAVES, HearthFolder.BACKUPS, HearthFolder.SAVES_SKEWER) { volumes.map { it.root } + listOfNotNull(s.hearthFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { device.there(it) }) }

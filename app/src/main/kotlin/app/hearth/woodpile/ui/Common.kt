@@ -86,24 +86,27 @@ fun hintsOf(layer: Layer): List<FireHint> {
     if (!app.showsHints) return emptyList()
     // under a window only the window's hints show; the Start menu leaves its own lit
     if (app.top !== layer && app.top !is StartMenu) return emptyList()
-    return layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: if (h.btn == Btn.START) "Start" else h.btn.name), onClick = { app.press(h.btn); app.touched = true }) }
+    // the order of every bar goes by the button's role, not by the letter printed on it
+    val roles = java.util.IdentityHashMap<FireHint, String>()
+    return fireInOrder(layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onClick = { app.press(h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it]!! }
 }
+private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 
-/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints. */
+/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints; [beside]: both fit in one line. */
 @Composable
-fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val app = layer.app; val pal = app.pal
+fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, beside: Boolean = !layer.app.narrow, content: @Composable ColumnScope.() -> Unit) {
+    val app = layer.app
     Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
         Strip()
         header()
         Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         val hints = hintsOf(layer)
         val bar = app.showsHints && layer.hints.isNotEmpty()
-        if (left != null && app.narrow && bar) {
+        if (left != null && !beside && bar) {
             // too narrow for both beside each other: the buttons get a row of their own
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
             HintBar(layer, hints)
-        } else if (left != null && app.narrow) {
+        } else if (left != null && !beside) {
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
         } else if (left != null || bar) HintBar(layer, hints, left)
         else Spacer(Modifier.height(FireSpec.EDGE))
@@ -143,6 +146,9 @@ fun FileName(name: String, style: TextStyle, color: Color, modifier: Modifier = 
     }.drawBehind { kept[0]?.let { drawText(it, color) } })
 }
 
+/** The name of a file with the focus, in the serif. The kit has a name only for that of a game (21). */
+private val FILE_LIT = 18.sp
+
 /** One file or folder in a list. The one with the focus stands in the serif. [picked]: while something can be marked, an ember stands in place of the icon, lit when this is marked; the names of the others step back. */
 @Composable
 fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier: Modifier = Modifier, sub: String? = null, middle: String? = null, right: String? = null, picked: Boolean? = null, tall: Boolean = layer.app.narrow, playing: Boolean = false, lit: Boolean = layer.lit(id), trailing: (@Composable () -> Unit)? = null) {
@@ -157,8 +163,8 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
         Column(Modifier.weight(1f)) {
             val ink = if (picked == false) fireInk(lit, pal.onFocus, pal.sub, a) else fg; val serif = lit && !tall
             // with the focus the whole name scrolls by; standing still it is cut in the middle
-            if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(18.sp, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else FileName(name, if (serif) fireTitle(18.sp, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
+            if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(FILE_LIT, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else FileName(name, if (serif) fireTitle(FILE_LIT, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
             if (tall && sub != null) Txt(sub, FireType.SMALL, fgSub)
         }
         if (!tall && middle != null) Txt(middle, FireType.SMALL, fgSub)
@@ -178,7 +184,7 @@ fun Nothing(title: String, text: String, modifier: Modifier = Modifier) {
     val pal = LocalApp.current.pal
     Column(modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         FireMark(FireApp.Woodpile, pal, 56.dp, label = null, flame = 0f)
-        Title(title, 22.sp)
+        Title(title)
         BasicText(text, style = fireText(FireType.BODY, pal.sub).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }
 }

@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc2
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc3
 
-Kit 36 (`320a182`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 37 (`0871756`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -32,3 +32,12 @@ Kit 36 (`320a182`), and the guide in it. Paths are under `app/src/main/kotlin/ap
 - **Every list has its fade:** `FitTest.everyListHasItsFade`. There are no exceptions at the moment.
 - **The setup's ways:** down leads to the buttons and up back to the step, on every step (`FitTest.theWaysThroughTheSetup…`); all three cards of the first step are in view (`allThreeCardsAreInView`).
 - **Lists scroll only when they have to**, and the row with the focus stands clear of the fade (`Air`, `Modifier.follow`, `LookTest`).
+
+## Kit 37
+
+- **The bar:** "Trash" is a `FireBarButton`, on 4:3 with a controller too; every bar goes through `fireInOrder` in `hintsOf`, by the role of the button (`LookTest.theHintsStandInOneOrder…`, also with swapped letters).
+- **The search** is `FireSearchScreen` with `fireSearchHints` and `fireSearchOrder` (`LookTest.theSearchIsTheSameAsInTheOtherApps`). Woodpile keeps its button for the place and its own words.
+- **Shift is L1** on every page for typing.
+- **Sizes of text** come from `FireType` (`FitTest.textSizesComeFromTheKit`). Two have no name there: a file's name with the focus (18, serif) and a row of the setup that looks like the kit's option card (17).
+- **The setup on 4:3** has its buttons in the line of the hints (`FitTest.theWaysThroughTheSetupOnASquareScreen`).
+- **The picture check** names every changed picture with its number of changed pixels; only a colour that moves by 2 of 255 or less counts as noise.

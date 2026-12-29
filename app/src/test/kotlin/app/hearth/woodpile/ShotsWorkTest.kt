@@ -50,6 +50,10 @@ class ShotsWorkTest : Shots() {
     @Test fun space() { pile.file(File(downloads, "Old emulator.apk"), 41_000_000, 20.0); open(); on { it.open(SpaceScreen(it, pile.card)) }; shot("space") }
     @Test @Config(qualifiers = PHONE) fun spacePhone() { open(s = { it.copy(controller = 0) }); on { it.open(SpaceScreen(it, pile.card)) }; shot("space_phone") }
     @Test fun results() { open(); on { it.open(ResultScreen(it, "Old installers", listOf(File(downloads, "Emulator 1.19.apk") to "Already installed"))) }; shot("results") }
+    @Test fun searchEmpty() { open(); on { it.open(SearchScreen(it, null)) }; shot("search_empty") }
+    @Test fun searchResult() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("me") }; settle(600); press(Btn.R1); shot("search_result") }
+    @Test fun searchNothing() { folder(); on { it.open(SearchScreen(it, (it.screen as FolderScreen).dir)); (it.screen as SearchScreen).ask("zebra") }; settle(600); shot("search_nothing") }
+    @Test @Config(qualifiers = PHONE) fun searchPhoneKeys() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("me") }; settle(600); shot("search_phone_keys") }
     @Test fun search() { open(); on { it.open(SearchScreen(it, null)) }; on { (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search") }
     @Test @Config(qualifiers = PHONE) fun searchPhone() { open(s = { it.copy(controller = 0) }); on { it.touched = true; it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ha") }; settle(600); shot("search_phone") }
     @Test @Config(qualifiers = SQUARE) fun searchSquare() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search_43") }

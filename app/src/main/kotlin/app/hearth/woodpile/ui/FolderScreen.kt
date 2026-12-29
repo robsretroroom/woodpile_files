@@ -247,7 +247,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     @Composable
     private fun Fact(k: String, v: String, m: Modifier) = Column(m) { Txt(k, FireType.SMALL, app.pal.sub); Txt(v, FireType.BODY) }
     @Composable
-    private fun MarkedPanel() = Column(Modifier.fillMaxWidth().card(app).padding(20.dp), Arrangement.spacedBy(6.dp)) { Title("${marks.size} marked", 22.sp); Txt(Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }), FireType.BODY, app.pal.sub); marks.takeLast(6).forEach { FileName(it.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), app.pal.sub) } }
+    private fun MarkedPanel() = Column(Modifier.fillMaxWidth().card(app).padding(20.dp), Arrangement.spacedBy(6.dp)) { Title("${marks.size} marked"); Txt(Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }), FireType.BODY, app.pal.sub); marks.takeLast(6).forEach { FileName(it.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), app.pal.sub) } }
 
     @Composable
     private fun Phone() {

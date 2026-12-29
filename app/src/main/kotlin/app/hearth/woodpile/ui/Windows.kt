@@ -188,7 +188,7 @@ class OptionsMenu(app: App, private val what: List<File>, private val from: Fold
             Box(Modifier.fillMaxSize().padding(horizontal = app.side, vertical = 8.dp), contentAlignment = Alignment.BottomEnd) {
                 FirePopupMenu(pal) {
                     val name = one?.let { app.nameOf(it) } ?: if (what.isEmpty()) from?.dir?.let(app::nameOf).orEmpty() else "${what.size} marked"
-                    Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { Title(name, 20.sp); if (one != null) Txt((if (dir) "Folder" else Words.size(one.length())) + ", in " + app.nameOf(one.parentFile!!), FireType.SMALL, pal.sub) }
+                    Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { Title(name, FireType.MENU_TITLE); if (one != null) Txt((if (dir) "Folder" else Words.size(one.length())) + ", in " + app.nameOf(one.parentFile!!), FireType.SMALL, pal.sub) }
                     Entries(app, opts.size, focus.at.drop(2).toIntOrNull() ?: 0, 41.dp, 35.dp, 0.dp) { k, h -> val o = opts[k]; val lit = lit("o:$k")
                         Row(Modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, 14.dp, pal, app.animate).height(h).fireFocusFill(lit, pal, RoundedCornerShape(14.dp), app.animate).item(this@OptionsMenu, "o:$k", o.word).padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                             FireIcon(o.icon, fireInk(lit, pal.onFocusAccent, pal.text, app.animate), size = 19.dp); Txt(o.word, FireType.ROW, fireInk(lit, pal.onFocus, pal.text, app.animate)) } }

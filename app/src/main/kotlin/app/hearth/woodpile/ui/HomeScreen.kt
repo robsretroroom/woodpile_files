@@ -43,7 +43,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     }
     /** Without Android's permission there is nothing to show: one sentence and the button that changes it. */
     private val closed get() = !app.grants.files
-    override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow; else -> id in setOf("search", "addpin", "space", "trash") }
+    override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow && !app.square; else -> id in setOf("search", "addpin", "space", "trash") }
     override fun move(dir: Btn): Boolean { fresh = false; return super.move(dir) }
     override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"
     override fun back() = false.also { app.device.leave() }
@@ -62,8 +62,8 @@ class HomeScreen(app: App) : Layer(app, "last") {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
         if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
             FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireMark(FireApp.Woodpile, pal.copy(mark = pal.markDim), 64.dp, label = null) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
-        Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
-            left = { if (app.narrow) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { Pill(this@HomeScreen, "trash", "Trash") } }) {
+        Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow && !app.square) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
+            beside = !app.narrow || app.square, left = { if (app.narrow && !app.square) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) } }) {
             val gap = FireSpec.GAP; val p = pins
             Column(Modifier.weight(1f).fillMaxWidth().fireListFade(scroll).verticalScroll(scroll).padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
                 if (!app.narrow) {
@@ -76,15 +76,18 @@ class HomeScreen(app: App) : Layer(app, "last") {
                     }
                     app.volumes.drop(2).forEachIndexed { i, v -> Vol(i + 2, v, Modifier.height(76.dp)) }
                     p.drop(3).chunked(6).forEachIndexed { r, l -> Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(12.dp)) { l.forEachIndexed { i, x -> Pinned(3 + r * 6 + i, x, Modifier.weight(1f).fillMaxHeight()) }; repeat(6 - l.size) { Spacer(Modifier.weight(1f)) } } }
-                    Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space") }
+                    Actions()
                 } else {
                     Last(Modifier.fillMaxWidth()); app.volumes.forEachIndexed { i, v -> Vol(i, v, Modifier.height(78.dp)) }
                     p.chunked(2).forEachIndexed { r, l -> Row(Modifier.fillMaxWidth().height(92.dp), Arrangement.spacedBy(14.dp)) { l.forEachIndexed { i, x -> Pinned(r * 2 + i, x, Modifier.weight(1f).fillMaxHeight()) }; if (l.size == 1) Spacer(Modifier.weight(1f)) } }
+                    if (app.square) Actions()
                 }
             }
             if (app.narrow && app.player.song != null) Box(Modifier.padding(horizontal = 12.dp)) { SongStrip(this@HomeScreen) }
         }
     }
+
+    @Composable private fun ColumnScope.Actions() = Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { Pill(this@HomeScreen, "addpin", "Pin a folder", Modifier.follow(this@HomeScreen, "addpin")); Pill(this@HomeScreen, "space", "Free up space", Modifier.follow(this@HomeScreen, "space")) }
 
     /** A tile: glass that grows a little and turns cream with the focus. */
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -96,7 +99,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     @Composable private fun Last(m: Modifier) { val l = last; val pal = app.pal; val v = l?.dir?.let { app.volumeOf(it) }
         Tile("last", l?.dir?.let { "Last opened, " + app.nameOf(it) } ?: "", m) { lit -> if (l == null) return@Tile
             val fg = fireInk(lit, pal.onFocus, pal.text, app.animate); val sub = fireInk(lit, pal.onFocusSub, pal.sub, app.animate); val now = app.device.now()
-            Caps("Last opened" + if (v != null && v.root != l.dir) " · ${v.name}" else "", fireInk(lit, pal.onFocusAccent, pal.accent, app.animate)); Spacer(Modifier.height(6.dp)); Title(app.nameOf(l.dir), 28.sp, fg)
+            Caps("Last opened" + if (v != null && v.root != l.dir) " · ${v.name}" else "", fireInk(lit, pal.onFocusAccent, pal.accent, app.animate)); Spacer(Modifier.height(6.dp)); Title(app.nameOf(l.dir), color = fg)
             val new = l.entries.count { !it.folder && Words.daysAgo(it.time, now) == 0 }
             Txt((if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else if (l.ready) "Empty" else "") + if (new > 0) " · $new new today" else "", FireType.SMALL, sub)
             if (!app.narrow) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(10.dp))
@@ -105,9 +108,9 @@ class HomeScreen(app: App) : Layer(app, "last") {
         } }
     @Composable private fun Vol(i: Int, v: Volume, m: Modifier) { val pal = app.pal; val total = app.device.total(v); val free = app.device.free(v)
         Tile("vol:$i", v.name, m.fillMaxWidth()) { lit -> val sub = fireInk(lit, pal.onFocusSub, pal.sub, app.animate)
-            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { Title(v.name, 19.sp, fireInk(lit, pal.onFocus, pal.text, app.animate), Modifier.weight(1f)); Txt(free(free, total), FireType.SMALL, sub) }
+            Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) { Title(v.name, FireType.CARD_TITLE_NARROW, fireInk(lit, pal.onFocus, pal.text, app.animate), Modifier.weight(1f)); Txt(free(free, total), FireType.SMALL, sub) }
             FireBarTrack(if (total > 0) 1f - free.toFloat() / total else 0f, if (lit) pal.copy(accent = pal.onFocusAccent) else pal, (if (lit) pal.onFocus else pal.text).copy(alpha = 0.16f)) } }
     /** "41 GB free of 128", with the size the storage was sold with. */
     private fun free(f: Long, t: Long): String { val g = t / 1e9; val sold = listOf(16, 32, 64, 128, 256, 512, 1024, 2048).firstOrNull { it >= g * 0.98 && it <= g * 1.25 }; return "${Words.size(f)} free of ${sold ?: Math.round(g)}" + if (f < 1_000_000_000) " GB" else "" }
-    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, 17.sp, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
+    @Composable private fun Pinned(i: Int, p: Place, m: Modifier) { val pal = app.pal; Tile("pin:$i", p.name, m) { lit -> Title(p.name, FireType.CARD_TITLE_NARROW, fireInk(lit, pal.onFocus, pal.text, app.animate)); Spacer(Modifier.weight(1f)); Txt(counts[p.dir.path].orEmpty(), FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate)) } }
 }

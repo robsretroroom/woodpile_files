@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0-rc3
+- The search is the same as in the other Firelight apps: names that begin with what you typed come first, and there is always a box for the results.
+- L1 is Shift now, in the search and while typing a name.
+- Trash has its icon in the bar at the bottom, also on 4:3 screens.
+- The button hints stand in one order everywhere: L and R, A, X, Y, B, Select, Start.
+- The setup's buttons stand in the line of the hints on 4:3 screens too.
+- On a phone held upright the video player says "Subtitles" and "Sound", so nothing is cut off.
+- Text has the same sizes as in the other apps.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/0871756
+
 ## 0.3.0-rc2
 **Copying works:** in rc1 Android refused every copy. This is a test version: keep a copy of what matters to you while you try it.
 
