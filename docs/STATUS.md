@@ -14,16 +14,18 @@ Paul adds to it until he says "start". **It waits for kit 40** (Paul's decision)
 2. The locked accent colours can be selected too, like every row of a list. The one with the focus is at full strength, the others stay at 60 %, and A does nothing there. The heading stays "Accent colour · Set in Hearth" with the lock.
 3. "About this setting" says why the row is locked and where to change it, for example: "Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here."
 
-**The logo without its flame** (`Nothing` in `ui/Common.kt`, the video that can't be played in `ui/MediaScreens.kt`) isn't in the guide:
+**Empty and error pages** (Paul's decision; comes with kit 40): each shows an icon that fits it, else the app's logo, never a coal and never the logo without its flame. The kit's new part `FireDimIcon` draws the icon, as large and as dim as the logo; none of our own. The pages use `Nothing` in `ui/Common.kt`, the video `ui/MediaScreens.kt`. `docs/checklist.md`, point 15, changes with it, and the report names each page.
 
-4. Empty, password and loading pages show the whole logo, dimmed. `docs/checklist.md`, point 15, changes with it.
-5. The empty trash shows a trash can in place of the logo (Paul's wish; see "Open").
-6. Errors (an archive or a video that can't be opened, a storage that is not there) show the kit's coal, as the guide says. Paul found the coal confusing: ask him before building this one.
+4. The trash can (`trash`): "The trash is empty". The film (`video`): "This video can't be played".
+5. The folder (`folder`): "Nothing in here" in a folder and when picking files, "No folders in here". The archive (`archive`): "This archive can't be opened". The lock (`lock`): "It has a password". The storage (`save`, as storages have when copying): "This storage is not there".
+6. "Nothing left here" (Free up space) takes the icon of the row it was opened from: `copy`, `app` or `biggest`.
+7. The logo: "Woodpile can't see your files yet" (the whole app waits there), "Looking inside…" (loading), and the two pages of the search, which the kit draws itself.
+8. The coal stays where it means off, missing or still to come, and in the short message at the bottom when something failed.
+
+**Long names:** with kit 40 the title above a picture or a video is cut in the middle, so its ending stays. Look at it with a long name.
 
 ## Open
 
-- **For the guide chat:** may an empty page show the icon of its place instead of the logo? Paul wants a trash can on the empty trash; the guide knows only the dimmed logo.
-- **For the guide chat:** the title above a picture or a video still cuts a long name at its end, not in the middle as in the lists. That part belongs to the kit.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
 - **Known limits,** in the readme: "solid" RAR 4 archives can't be unpacked (libarchive can't), and with a wrong password some 7z archives look damaged.
 
