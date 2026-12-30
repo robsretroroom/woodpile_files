@@ -6,7 +6,13 @@ Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version
 
 ## List for the next version
 
-Empty. Paul adds to it until he says "start".
+Paul adds to it until he says "start".
+
+**Rows that Hearth sets** (theme, accent colour, sound volume; button layout and the two rows after it) don't follow the guide yet. Each point gets a test or a picture:
+
+1. On a locked row A does nothing, and "A Select" leaves the bar. It comes back on the next row that can be changed. A tap with the finger may still say that Hearth sets this.
+2. The locked accent colours can be selected too, like every row of a list. The one with the focus is at full strength, the others stay at 60 %, and A does nothing there. The heading stays "Accent colour · Set in Hearth" with the lock.
+3. "About this setting" says why the row is locked and where to change it, for example: "Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here."
 
 ## Open
 
