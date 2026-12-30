@@ -14,8 +14,15 @@ Paul adds to it until he says "start". **It waits for kit 40** (Paul's decision)
 2. The locked accent colours can be selected too, like every row of a list. The one with the focus is at full strength, the others stay at 60 %, and A does nothing there. The heading stays "Accent colour · Set in Hearth" with the lock.
 3. "About this setting" says why the row is locked and where to change it, for example: "Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here."
 
+**The logo without its flame** (`Nothing` in `ui/Common.kt`, the video that can't be played in `ui/MediaScreens.kt`) isn't in the guide:
+
+4. Empty, password and loading pages show the whole logo, dimmed. `docs/checklist.md`, point 15, changes with it.
+5. The empty trash shows a trash can in place of the logo (Paul's wish; see "Open").
+6. Errors (an archive or a video that can't be opened, a storage that is not there) show the kit's coal, as the guide says. Paul found the coal confusing: ask him before building this one.
+
 ## Open
 
+- **For the guide chat:** may an empty page show the icon of its place instead of the logo? Paul wants a trash can on the empty trash; the guide knows only the dimmed logo.
 - **For the guide chat:** the title above a picture or a video still cuts a long name at its end, not in the middle as in the lists. That part belongs to the kit.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
 - **Known limits,** in the readme: "solid" RAR 4 archives can't be unpacked (libarchive can't), and with a wrong password some 7z archives look damaged.
