@@ -83,11 +83,17 @@ class Updates(private val app: App, private val dir: File) {
                 if (d.digest().joinToString("") { "%02x".format(it) } != want) { f.delete(); throw IOException("checksum") }
                 f
             }
-        }) { x -> state = state.copy(download = null); x.onSuccess { if (!app.device.install(it)) app.say("Android didn’t open the installer", false) }.onFailure { app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
+        }) { x -> x.onSuccess(::ready).onFailure { state = state.copy(download = null); app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
     }
+    /** The download is there: first a backup, silent when it works, then Android's own window. Without one it asks. */
+    fun ready(apk: File) = app.backups.beforeUpdate { r -> state = state.copy(download = null); if (r == Backups.Before.SAFE || r == Backups.Before.NONE) install(apk) else { app.show(noBackup(app, r) { install(apk) }); app.sounds.message() } }
+    private fun install(apk: File) { if (!app.device.install(apk)) app.say("Android didn’t open the installer", false) }
     /** The installer is done or was cancelled long ago: the file is of no use any more. */
     fun clear() { dir.listFiles()?.forEach { if (app.device.now() - it.lastModified() > 24 * 3600_000L || app.device.installed(it) == true) it.delete() } }
 }
+
+/** The backup before an update didn't work. The focus starts on "Not now". */
+fun noBackup(app: App, r: Backups.Before, go: () -> Unit) = Question(app, "Update without a backup?", if (r == Backups.Before.OUT) "The Hearth folder is not there, so your settings could not be backed up. Its SD card may be out." else "Your settings could not be backed up into the Hearth folder. There may be no room on its storage.", listOf(Act("Not now"), Act("Update anyway", main = true, run = go)), 0)
 
 /** CHANGELOG.md, as it was when this version was built. */
 fun App.changesText(): String? = device.asset("licences/CHANGELOG.md")

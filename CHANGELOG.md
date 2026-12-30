@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0-rc6
+- Before every update Woodpile backs up its settings into the Hearth folder by itself. If that doesn't work, it asks before it goes on.
+- The settings stand in the same order as in the other Firelight apps. Everything you set stays.
+- The themes are rows on the page Look and sound, no window any more.
+- What Hearth sets says why it is locked and where to change it.
+- Empty pages and errors show an icon that fits, such as a trash can on the empty trash.
+- A long file name above a picture, a video or an archive is cut in the middle, so its ending stays.
+- System has a new part About, and on a narrow screen each licence opens on a page of its own.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/56e4fca
+
 ## 0.3.0-rc5
 - On a phone held upright the setup's buttons stand at the same place in every step, however narrow the screen is.
 

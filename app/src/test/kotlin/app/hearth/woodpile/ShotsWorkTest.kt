@@ -1,6 +1,7 @@
 package app.hearth.woodpile
 
 import app.hearth.woodpile.files.*
+import app.hearth.woodpile.firelight.FireIcons
 import app.hearth.woodpile.ui.*
 import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
@@ -29,6 +30,7 @@ class ShotsWorkTest : Shots() {
     @Test fun archive() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive") }
     @Test fun archiveMarked() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; press(Btn.Y, Btn.DOWN, Btn.A); shot("archive_marked") }
     @Test @Config(qualifiers = PHONE) fun archivePhone() { open(s = { it.copy(controller = 0) }); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive_phone") }
+    @Test fun archiveBroken() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"))) }; settle(500); shot("archive_broken") }
     @Test fun troubles() { folder(); on { it.show(Troubles(it, Outcome(12, 0, listOf(Failure("/a/Holiday.mkv", Why.TOO_BIG), Failure("/a/Old town.png", Why.NOT_ALLOWED)), false))) }; shot("troubles") }
     @Test fun details() { folder(); on { it.show(Details(it, shotFile)) }; shot("details") }
     @Test fun pack() { folder(); on { it.show(PackQuestion(it, listOf(song, shotFile)) {}) }; shot("pack") }
@@ -50,6 +52,8 @@ class ShotsWorkTest : Shots() {
     @Test fun space() { pile.file(File(downloads, "Old emulator.apk"), 41_000_000, 20.0); open(); on { it.open(SpaceScreen(it, pile.card)) }; shot("space") }
     @Test @Config(qualifiers = PHONE) fun spacePhone() { open(s = { it.copy(controller = 0) }); on { it.open(SpaceScreen(it, pile.card)) }; shot("space_phone") }
     @Test fun results() { open(); on { it.open(ResultScreen(it, "Old installers", listOf(File(downloads, "Emulator 1.19.apk") to "Already installed"))) }; shot("results") }
+    @Test fun resultsEmpty() { open(); on { it.open(ResultScreen(it, "Old installers", emptyList(), icon = FireIcons.app)) }; shot("results_empty") }
+    @Test fun copyEmpty() { File(pile.inner.root, "Empty").mkdirs(); open(); on { it.showFolder(downloads); it.open(TwoSides(it, listOf(song), false)) }; press(Btn.A, Btn.DOWN, Btn.A); shot("copy_empty") }
     @Test fun searchEmpty() { open(); on { it.open(SearchScreen(it, null)) }; shot("search_empty") }
     @Test fun searchResult() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("me") }; settle(600); press(Btn.R1); shot("search_result") }
     @Test fun searchNothing() { folder(); on { it.open(SearchScreen(it, (it.screen as FolderScreen).dir)); (it.screen as SearchScreen).ask("zebra") }; settle(600); shot("search_nothing") }

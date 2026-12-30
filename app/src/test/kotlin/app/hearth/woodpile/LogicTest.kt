@@ -52,6 +52,24 @@ class LogicTest {
         assertTrue(a.backups.due(s, now)); val done = s.copy(lastBackup = now, lastPrint = Backups.text(s)); assertFalse(a.backups.due(done.copy(accent = 2), now + Pile.DAY)); assertFalse("nothing changed", a.backups.due(done, now + 8 * Pile.DAY))
         assertTrue(a.backups.due(done.copy(accent = 2), now + 8 * Pile.DAY)); assertTrue("a backup in the future counts as due", a.backups.due(done.copy(accent = 2, lastBackup = now + 90 * Pile.DAY), now)) }
 
+    /** Before an update: only when something changed since the newest one, among the ten, and silent. */
+    private fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    private fun asked(p: Pile) = p.asked.count { it.startsWith("install") }
+    private val apk = File("Woodpile.apk")
+    @Test fun aBackupBeforeEveryUpdate() = pile { p -> val a = p.app(); val d = File(p.card.root, "Hearth/Backups"); fun mine() = d.listFiles()!!.filter { it.name.startsWith(Backups.PREFIX) }
+        a.updates.ready(apk); idle(); assertEquals("also with the weekly one switched off", 1, mine().size); assertEquals(Backups.text(a.s), mine()[0].readText()); assertEquals(Pile.NOW, a.s.lastBackup); assertEquals(Backups.text(a.s), a.s.lastPrint); assertEquals(1, asked(p)); assertNull("silent", a.note); assertTrue(a.overlays.isEmpty())
+        p.clock += Pile.DAY; a.updates.ready(apk); idle(); assertEquals("nothing changed", 1, mine().size); assertEquals(2, asked(p)); assertTrue(a.overlays.isEmpty())
+        a.change { it.copy(accent = 4) }; for (i in 1..11) { p.clock += Pile.DAY; a.change { it.copy(subtitleSize = 100 + i) }; a.updates.ready(apk); idle() }; assertEquals("the newest ten", 10, mine().size); assertEquals(13, asked(p)); assertEquals(Backups.text(a.s), a.backups.list().first().readText())
+        mine().forEach { it.delete() }; a.updates.ready(apk); idle(); assertEquals("the files are gone, so there is none any more", 1, mine().size) }
+    @Test fun withoutAHearthFolderTheUpdateGoesOn() = pile { p -> File(p.card.root, "Hearth").deleteRecursively(); val a = p.app(); a.updates.ready(apk); idle(); assertEquals(1, asked(p)); assertTrue(a.overlays.isEmpty()); assertTrue(p.top.walk().none { it.name.startsWith(Backups.PREFIX) }) }
+    /** The card is out: nothing is installed before someone says so, and the focus stands on "Not now". */
+    private fun asks(p: Pile, a: App, words: String) { a.updates.ready(apk); idle(); assertEquals("not yet", 0, asked(p)); val q = a.top as Question; assertEquals("Not now", "b:0", q.focus.at); assertEquals(words, q.text); a.press(Btn.A); idle(); assertEquals("not now", 0, asked(p)); assertTrue(a.overlays.isEmpty())
+        a.updates.ready(apk); idle(); (a.top as Question).press("b:1"); idle(); assertEquals("anyway", 1, asked(p)); assertTrue(a.overlays.isEmpty()) }
+    private val gone = "The Hearth folder is not there, so your settings could not be backed up. Its SD card may be out."
+    @Test fun withTheCardOutTheUpdateAsks() = pile { p -> val h = File(p.card.root, "Hearth").path; p.out = true; File(p.inner.root, "Hearth/Roms").mkdirs(); asks(p, p.app(s = { it.copy(hearthFolder = h) }), gone); assertTrue("nothing on another storage", p.inner.root.walk().none { it.name.startsWith(Backups.PREFIX) }) }
+    @Test fun withTheCardOutTheUpdateAsksWithoutHearthToo() = pile { p -> p.out = true; asks(p, p.app(s = { it.copy(lastBackup = Pile.NOW - Pile.DAY) }), gone) }
+    @Test fun whenTheBackupFailsTheUpdateAsks() = pile { p -> val d = File(p.card.root, "Hearth/Backups"); d.deleteRecursively(); d.writeText("no folder"); val a = p.app(); asks(p, a, "Your settings could not be backed up into the Hearth folder. There may be no room on its storage."); assertEquals("it doesn't count as made", 0L, a.s.lastBackup) }
+
     // ---- the trash ----
     @Test fun afterALeapOfTheClockTheTrashWaitsSevenDays() = pile { p -> val a = p.app(); a.trashNow(listOf(File(p.card.root, "Download/Notes.txt"))); fun lies() = a.trash.list(p.card).size
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); assertEquals(1, lies()); fun day(d: Long) { p.clock = Pile.NOW + d * Pile.DAY; a.daily(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }

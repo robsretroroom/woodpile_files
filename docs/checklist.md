@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc5
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc6
 
-Kit 39 (`243a43c`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 40 (`56e4fca`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -13,10 +13,10 @@ Kit 39 (`243a43c`), and the guide in it. What is still open stands in `STATUS.md
 9. **One sound for one press:** yes, the one that says most (`Sounds.once`); test `oneSoundForOnePress`.
 10. **With animations off** only what follows a finger moves. Videos, songs and moving pictures (GIF) play on: they are content.
 11. **Focus.** After a dialog: where it was. After a page change: the first row. Back from a folder: on that folder; from a picture: on the picture shown last; after deleting: on the next file (`Layer.settle`, `Layer.rescue`, `ui/Focus.kt`; `WalkTest`).
-12. **Locked rows** say "Set in Hearth", with the kit's lock: Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
+12. **Locked rows** say "Set in Hearth", with the kit's lock. The focus stops on each, also on the colours; A does nothing there and "A Select" leaves the bar, and "About this setting" says why and where to change it (`WalkTest.rowsThatHearthSets`): Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
 13. **Match Hearth** takes over theme, accent and sound volume. The buttons are a switch of their own.
 14. **Themes.** Dark, Light, AMOLED and Flare from the kit's palette, no colour of Woodpile's own. Over pictures and videos the look is always Dark.
-15. **Empty, error, download.** The logo without its flame, a title and a sentence (`Nothing`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; `FireDownloading` for copies and the update.
+15. **Empty, error, download.** An icon that fits the page (`FireDimIcon`), else the logo (`FireDimMark`), a title and a sentence (`Nothing`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; never a coal; `FireDownloading` for copies and the update.
 16. **Setup.** Welcome (Hearth's two switches when Hearth is there, then the confirm button), Files, Extras, Look (not with Match Hearth), Done. Without file access the last step says "Almost there" and where to allow it (`ui/SetupScreen.kt`).
 17. **Artwork words:** not in Woodpile.
 
@@ -57,3 +57,11 @@ Kit 39 (`243a43c`), and the guide in it. What is still open stands in `STATUS.md
 - **The setup on a phone held upright, 360, 411 and 412 wide:** Back, Skip and Next stand in the last line, at one place in every step, no word is cut, and nothing of the step touches them (`FitTest.theWaysThroughTheSetup…`). A controller's first press moves nothing and takes no focus away (`theFirstPress…`).
 - **Android's own bar** is hidden in the whole app; `DeviceAppTest` looks at that on both Androids.
 - **An open keyboard:** no step of the setup has a box for text, so none can open there.
+
+## Kit 40
+
+- **The backup before an update** (`Backups.beforeUpdate`, `Updates.ready`): after the download, before Android's window. Only when something changed since the newest, among the ten, silent. When it fails or the Hearth folder is not there, `noBackup` asks, with the focus on "Not now"; without a Hearth folder nothing is asked (`LogicTest.aBackupBeforeEveryUpdate`, `withoutAHearthFolder…`, `withTheCardOut…`, `whenTheBackupFails…`).
+- **The same order everywhere:** `WalkTest.theSettingsStandInTheGuidesOrder`.
+- **About and Licences:** `AboutWindow`, `LicencesScreen` and `LicencePage` with the kit's parts (`ui/SettingsScreens.kt`).
+- **Icons:** the trash can, the film, the folder, the archive, the lock and the storage; the results of "Free up space" take the icon of their row. The logo stays on "Woodpile can't see your files yet", "Looking inside…" and the search.
+- **Long file names as titles** are cut in the middle: pictures, videos and archives (`FireScreenTitle(fileName = true)`).

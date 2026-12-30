@@ -115,10 +115,10 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
 
 /** The round back arrow and the name of a page behind another one. The logo stands only on the start page and in a folder with its tabs. */
 @Composable
-fun Head(layer: Layer, title: String, sub: String? = null, right: @Composable RowScope.() -> Unit = {}) {
+fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal
     FireHeader(side = app.side, right = { right(); Clock() }) {
-        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); layer.back() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate)
+        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); layer.back() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, fileName = fileName)
     }
 }
 
@@ -174,12 +174,12 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
 fun MenuRow(layer: Layer, id: String, label: String, icon: List<String>? = null, sub: String? = null, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) =
     FireRow(label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), sub, icon, animate = layer.app.animate, trailing = trailing)
 
-/** Nothing here: what it means and what can be done. */
+/** Nothing here, or something went wrong: an icon that fits the page, else the logo; what it means and what can be done. */
 @Composable
-fun Nothing(title: String, text: String, modifier: Modifier = Modifier) {
+fun Nothing(title: String, text: String, modifier: Modifier = Modifier, icon: List<String>? = null) {
     val pal = LocalApp.current.pal
     Column(modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        FireMark(FireApp.Woodpile, pal, 56.dp, label = null, flame = 0f)
+        Box(Modifier.padding(bottom = 6.dp)) { if (icon != null) FireDimIcon(icon, pal) else FireDimMark(FireApp.Woodpile, pal) }
         Title(title)
         BasicText(text, style = fireText(FireType.BODY, pal.sub).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }

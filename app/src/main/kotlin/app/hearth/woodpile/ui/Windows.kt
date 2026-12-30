@@ -51,7 +51,7 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
 /** An answer to a question. [main]: the one with the accent; [safe]: the focus starts here. */
 class Act(val word: String, val main: Boolean = false, val danger: Boolean = false, val run: () -> Unit = {})
 
-open class Question(app: App, private val title: String, private val text: String?, private val acts: List<Act>, private val start: Int = acts.lastIndex, private val content: (@Composable ColumnScope.() -> Unit)? = null) : Window(app, "b:$start") {
+open class Question(app: App, private val title: String, val text: String?, private val acts: List<Act>, private val start: Int = acts.lastIndex, private val content: (@Composable ColumnScope.() -> Unit)? = null) : Window(app, "b:$start") {
     override fun exists(id: String) = id.startsWith("b:") && id.drop(2).toInt() in acts.indices
     override fun home() = "b:$start"
     override fun press(id: String) { val a = acts[id.drop(2).toInt()]; app.close(this); a.run() }

@@ -50,10 +50,10 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     val base = LocalDensity.current; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
     val per = unit(w, h, base.density)
     val uw = w / per; val uh = h / per
-    app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT
+    app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT; app.licencesNarrow = uw < FIRE_LICENCES_WIDE.value
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
+    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
         val pal = app.pal
         FireBackdrop(pal) {
             val s = app.screen

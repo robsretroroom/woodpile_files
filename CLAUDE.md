@@ -37,6 +37,7 @@ Before you change anything on screen, read `firelight_kit/FIRELIGHT.md`. Use the
 - A full release and any push to `main` need his word.
 - Ask only when data could get lost or something goes against one of his decisions. When it does, stop there and ask before changing it.
 - **The report has ten lines at most:** version, tests, changed pictures and why, what only he can try.
+- **Going back by going forward:** never offer or build an older version, because Android refuses it without root and older versions may not read the newer data. When a version is bad, the last good one is released again under a higher number, after checking that it reads what the bad one wrote. Everyone then gets it through "Update".
 - Never ask for a key or password. The signing key is his; its four secrets are in GitHub, and the workflow releases nothing signed with another key.
 - The repo is public: nothing private in it.
 - Change `docs/STATUS.md` with every version and every decision of his. What is done goes out, git keeps it. It stays one page and copies nothing from the guide.

@@ -74,6 +74,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Woodpile is on screen again: something may have changed while it was away. */
     fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); if (s.setupDone) { if (!had) tourWhenNew(); daily() }; top?.settle() }
     var narrow by mutableStateOf(false); var upright by mutableStateOf(false)
+    /** No room for a licence's text beside the list. */
+    var licencesNarrow by mutableStateOf(false)
     /** The last thing used was a finger. */
     var touched by mutableStateOf(false)
     /** While the confirm button is learned, the next press goes here: true for the button Android calls B. */
@@ -111,6 +113,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     }
     val accent: Int get() = if (following) Accents.names.indexOf(s.hearthAccent).coerceAtLeast(0) else s.accent.coerceIn(0, Accents.colors.lastIndex)
     val hearthSetsButtons get() = s.hearthButtons && s.hearthConfirm.isNotEmpty() && link.there
+    /** Which of [THEMES] is in use: the one chosen here, or what Hearth's looks like right now. */
+    val themeNow: String get() = if (following) when (fireModeOf(s.hearthTheme, systemDark)) { FireMode.Light -> "Light"; FireMode.Amoled -> "AMOLED"; else -> "Dark" } else s.theme
     val letters: FireLetters get() {
         val b = if (hearthSetsButtons) s.hearthConfirm == "right" else s.confirmIsB
         val l = if (hearthSetsButtons && s.hearthLetter.isNotEmpty()) s.hearthLetter else s.confirmLetter
@@ -143,7 +147,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return }
         sounds.once {
             when (b) {
-                Btn.A -> { t.settle(); if (!t.reading || t.exists(t.focus.at)) { sounds.select(); t.press(t.focus.at) } }
+                Btn.A -> { t.settle(); if ((!t.reading || t.exists(t.focus.at)) && !t.dead(t.focus.at)) { sounds.select(); t.press(t.focus.at) } }
                 Btn.B -> { sounds.back(); goBack() }
                 else -> if (t.button(b)) { if (b == Btn.L1 || b == Btn.R1) sounds.tab() else sounds.select() }
             }

@@ -32,13 +32,19 @@ class Backups(private val app: App) {
     fun day(f: File): String = runCatching { SimpleDateFormat("d MMMM yyyy", Locale.US).format(SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }.parse(f.name.removePrefix(PREFIX).take(8))!!) }.getOrDefault(f.name)
 
     /** Null: there is no Hearth folder. The one just written never goes, whatever the clock says. */
-    fun write(): File? {
+    fun write(text: String = text(app.s)): File? {
         val d = folder() ?: return null
         if (!d.isDirectory && !d.mkdirs()) throw java.io.IOException("no folder")
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(app.device.now())); val f = File(d, "$PREFIX$stamp.json")
-        writeSafely(f, text(app.s)); list().filter { it != f }.drop(KEEP - 1).forEach { it.delete() }
+        writeSafely(f, text); list().filter { it != f }.drop(KEEP - 1).forEach { it.delete() }
         return f
     }
+    /** What came of the backup before an update. [NONE]: there is no Hearth folder, so there are no backups at all. [OUT]: there was one, and it is not there now. */
+    enum class Before { SAFE, NONE, OUT, FAILED }
+    /** Before an update: a backup unless the newest one holds the same already. It counts among the ten. The weekly switch doesn't matter here. */
+    fun beforeUpdate(then: (Before) -> Unit) { val t = text(app.s); val had = app.s.hearthFolder.isNotEmpty() || app.s.lastBackup > 0
+        app.work({ runCatching { if (folder() == null) (if (had) Before.OUT else Before.NONE) to false else if (list().firstOrNull()?.let { f -> runCatching { f.readText() }.getOrNull() } == t) Before.SAFE to false else { write(t); Before.SAFE to true } }.getOrDefault(Before.FAILED to false) }) { (r, new) ->
+            if (new) app.change { it.copy(lastBackup = app.device.now(), lastPrint = t) }; then(r) } }
     fun due(s: Settings, now: Long): Boolean = s.weeklyBackup && s.setupDone && (s.lastBackup > now || now - s.lastBackup >= WEEK) && text(s) != s.lastPrint
     fun weekly() { val now = app.device.now(); if (due(app.s, now)) app.work({ runCatching { write() }.getOrNull() }) { f -> if (f != null) app.change { it.copy(lastBackup = now, lastPrint = text(it)) } } }
     fun now() = app.work({ runCatching { write() } }) { r -> r.onSuccess { f -> if (f == null) app.say("Hearth folder not found", false) else { app.change { it.copy(lastBackup = app.device.now(), lastPrint = text(it)) }; app.say("Backup saved in the Hearth folder") } }.onFailure { app.say("The backup could not be saved", false) } }

@@ -198,8 +198,8 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         val l = list; val now = app.device.now(); val h24 = app.device.h24()
         Follow(this, rows, app.animate)
         Box(m.card(app).padding(horizontal = 6.dp, vertical = 6.dp)) {
-            if (l.gone) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("This storage is not there", "The SD card may be out. Nothing was deleted.", Modifier.weight(1f)); Pill(this@FolderScreen, "again", "Look again", Modifier.padding(bottom = 16.dp)) }
-            else if (l.ready && l.entries.isEmpty()) Nothing("Nothing in here", "Options can make a new folder.")
+            if (l.gone) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("This storage is not there", "The SD card may be out. Nothing was deleted.", Modifier.weight(1f), FireIcons.save); Pill(this@FolderScreen, "again", "Look again", Modifier.padding(bottom = 16.dp)) }
+            else if (l.ready && l.entries.isEmpty()) Nothing("Nothing in here", "Options can make a new folder.", icon = FireIcons.folder)
             else LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(vertical = 2.dp)) {
                 items(l.entries.size, key = { l.entries[it].file.path }) { i -> val e = l.entries[i]; val id = rows.id(i)
                     if (e.folder) LaunchedEffect(e.file) { l.count(e) }

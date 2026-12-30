@@ -36,7 +36,8 @@ class WalkTest : Shots() {
         on { it.goHome(); it.open(TrashScreen(it)) }; reach("empty trash"); on { it.goHome(); it.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; on { it.open(TrashScreen(it)) }; reach("trash")
         on { it.goHome(); it.open(SpaceScreen(it, pile.inner)) }; reach("room"); on { it.goHome(); it.open(SettingsHome(it)) }; reach("settings")
         for (i in 0..5) { on { it.goHome(); it.open(SettingsPage(it, i)) }; reach("settings page $i") }
-        on { it.goHome(); it.open(LicencesScreen(it, it.licences())) }; if (phone) sound("licences") else reach("licences")
+        on { a -> a.goHome(); a.withHearth(); a.change { it.copy(matchHearth = true, hearthButtons = true) } }; for (i in 2..4) { on { it.goHome(); it.open(SettingsPage(it, i)) }; reach("settings page $i, set by Hearth") }; on { a -> a.change { it.copy(matchHearth = false, hearthButtons = false) }; a.link.take(null) }
+        on { it.goHome(); it.open(LicencesScreen(it, it.licences())) }; if (phone) { sound("licences"); on { it.press(Btn.A) }; assertTrue(app.top is LicencePage); reach("a licence"); press(Btn.DOWN, Btn.R1, Btn.B); assertTrue(app.top is LicencesScreen); assertEquals("back on its row", "l:0", at) } else reach("licences")
         on { it.goHome(); it.open(VideoScreen(it, File(pile.inner.root, "Movies/Holiday.mkv"), StillVideo())) }; reach("video")
         on { it.goHome(); it.open(SearchScreen(it, null)) }; sound("search")
         // windows
@@ -70,10 +71,29 @@ class WalkTest : Shots() {
 
     @Test fun theStartMenuIsCalledMenu() { for (folder in listOf(false, true)) { if (!folder) open() else { press(Btn.B); on { it.showFolder(downloads) } }; press(Btn.START); assertTrue(app.top is StartMenu); assertTrue("the title, above the bar with its hint", rule.onAllNodesWithText("Menu", useUnmergedTree = true).fetchSemanticsNodes().any { it.boundsInRoot.bottom < 600f }) } }
     /** Between the colour and the thin edge the circle with the focus shows the cream of the focus, all around; the others don't. */
-    @Test fun theColourWithTheFocusHasACreamRing() { open(); on { it.open(SettingsPage(it, 3)) }; press(Btn.DOWN, Btn.RIGHT); assertEquals("acc:1", at)
+    @Test fun theColourWithTheFocusHasACreamRing() { open(); on { it.open(SettingsPage(it, 3)) }; press(Btn.DOWN, Btn.DOWN, Btn.DOWN, Btn.DOWN, Btn.RIGHT); assertEquals("acc:1", at)
         val b = File("build/tmp/ring.png").let { f -> rule.onRoot().captureRoboImage(f.path); android.graphics.BitmapFactory.decodeFile(f.path) }; val cream = app.pal.focusFill.toArgb()
         fun ring(i: Int): List<Int> { val r = app.top!!.focus.places["acc:$i"]!!; val far = r.width / 2 * (19f + 3.5f) / 26f; return (0 until 8).map { k -> val w = Math.PI * k / 4; b.getPixel((r.center.x + far * kotlin.math.cos(w)).toInt(), (r.center.y + far * kotlin.math.sin(w)).toInt()) } }
         assertEquals(List(8) { cream }, ring(1)); assertTrue(ring(3).none { it == cream }); assertEquals("the colour itself stays", Accents.colors[1].toArgb(), app.top!!.focus.places["acc:1"]!!.center.let { b.getPixel(it.x.toInt(), it.y.toInt()) }) }
+
+    // ---- the settings ----
+    /** What Hearth sets: a stop for the focus, on which A does nothing, without a sound, and without its hint. A finger gets an answer. */
+    @Test fun rowsThatHearthSets() { open(before = { a -> a.withHearth(accent = "Blue"); a.change { it.copy(matchHearth = true, hearthButtons = true) } }); val q = app.sounds as Quiet; fun hint() = app.top!!.hints.any { it.btn == Btn.A }
+        fun still(id: String) { assertEquals(id, at); assertFalse("$id: no Select", hint()); val was = app.s; q.played.clear(); press(Btn.A); assertTrue("$id: ${q.played}", q.played.isEmpty()); assertSame(was, app.s); assertNull("$id says nothing", app.note); assertTrue("$id opens nothing", app.overlays.isEmpty())
+            val r = (app.top as SettingsPage).current!!; assertTrue("$id: ${r.about}", r.about.startsWith("Set in Hearth: ") && r.about.endsWith(" off on the Hearth page to choose here.")) }
+        on { it.open(SettingsPage(it, 3)) }; for (i in 0..3) { still("theme:$i"); press(Btn.DOWN) }; still("acc:2"); press(Btn.RIGHT); still("acc:3"); press(Btn.DOWN); still("acc:9"); press(Btn.DOWN); assertEquals("sounds", at); assertTrue("it is back", hint()); press(Btn.DOWN); still("volume"); press(Btn.DOWN); assertTrue(hint())
+        assertEquals("Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here.", app.settingsPages()[3].rows[0].about)
+        rule.runOnUiThread { app.touch { app.top!!.press("theme:0") } }; assertEquals("Hearth sets this. See Settings, Hearth", app.note?.text); assertEquals("Dark", app.s.theme); settle(4000)
+        press(Btn.R1); assertEquals("pad", at); assertTrue(hint()); for (id in listOf("buttons", "learn", "letter")) { press(Btn.DOWN); still(id) } }
+    /** Rows only moved or got another name: the guide's order, and every theme is a row of its own. */
+    @Test fun theSettingsStandInTheGuidesOrder() { open(before = { it.withHearth() }); val p = app.settingsPages().associateBy { it.name }
+        fun ids(n: String) = p[n]!!.rows.map { it.id }
+        fun heads(n: String) = p[n]!!.rows.mapNotNull { it.head }
+        assertEquals(listOf("Hearth"), heads("Hearth")); assertEquals(listOf("match", "layout", "folder"), ids("Hearth"))
+        assertEquals(listOf("Theme", "Sound and feel"), heads("Look and sound")); assertEquals(listOf("theme:0", "theme:1", "theme:2", "theme:3", "accent", "sounds", "volume", "vibration", "anim"), ids("Look and sound")); assertEquals(THEMES, p["Look and sound"]!!.rows.take(4).map { it.title })
+        assertEquals(listOf("Buttons"), heads("Controls")); assertEquals(listOf("pad", "buttons", "learn", "letter"), ids("Controls"))
+        assertEquals(listOf("Updates", "Backup", "Access", "Help", "About"), heads("System")); assertEquals(listOf("update", "auto", "tests", "changes", "save", "weekly", "restore", "access", "notes", "install", "tour", "setup", "about", "source", "licences"), ids("System")); assertEquals("Restore", p["System"]!!.rows.first { it.id == "restore" }.title)
+        on { it.open(SettingsPage(it, 3)) }; press(Btn.A); assertEquals("Light", app.s.theme); press(Btn.DOWN, Btn.DOWN, Btn.A); assertEquals("AMOLED", app.s.theme); assertEquals(listOf(false, false, true, false), app.settingsPages()[3].rows.take(4).map { it.ember }) }
 
     // ---- the setup ----
     @Test fun afterARestoredBackupTheSetupGoesOn() {

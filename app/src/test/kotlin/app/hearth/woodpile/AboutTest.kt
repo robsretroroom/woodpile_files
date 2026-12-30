@@ -34,7 +34,7 @@ class AboutTest : Shots() {
             Column(Modifier.verticalScroll(rememberScrollState())) { l.forEachIndexed { i, (_, r) -> Box(Modifier.onSizeChanged { high[i] = it.height }) { About(r, app) } } } } }
         settle(); val room = rule.onNodeWithTag("about", useUnmergedTree = true).fetchSemanticsNode().size.height; assertTrue("the panel shows on this screen", room > 100)
         // the longest title the update row can have, too: it comes from elsewhere
-        val l = all().map { (w, r) -> w to if (r.title.isEmpty()) SetRow(r.id, FireUpdate("Woodpile", "0.3.0-rc5", available = "0.10.10-rc10").title, r.about) {} else r }; assertTrue(l.size > 30)
+        val l = all().map { (w, r) -> w to if (r.title.isEmpty()) SetRow(r.id, FireUpdate("Woodpile", "0.3.0-rc6", available = "0.10.10-rc10").title, r.about) {} else r }; assertTrue(l.size > 30)
         rule.runOnUiThread { rows = l }; settle(); assertEquals(l.size, high.size)
         val bad = l.mapIndexedNotNull { i, (w, r) -> if (r.about.length > 170) "$w: ${r.about.length} characters" else if (high[i]!! > room) "$w: ${high[i]} high, room for $room" else null }
         assertTrue(bad.joinToString("\n"), bad.isEmpty()); println("ABOUT ${l.size} texts, the highest ${high.values.max()} of $room")
