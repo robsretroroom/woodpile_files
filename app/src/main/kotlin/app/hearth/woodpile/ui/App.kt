@@ -58,6 +58,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     var volumes by mutableStateOf(device.volumes()); private set
     var note by mutableStateOf<Note?>(null); private set
+    /** The tests put another version in here. It stands before the updates, which read it at once. */
+    var version: String = BuildConfig.VERSION_NAME.removeSuffix("-debug")
     var running by mutableStateOf<Running?>(null); internal set
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
@@ -235,8 +237,6 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     }
 
     fun reallyOpen(url: String) = device.openPage(url)
-    /** The tests put another version in here. */
-    var version: String = BuildConfig.VERSION_NAME.removeSuffix("-debug")
     /** "Include pre-releases": on at first while this is a test version itself, afterwards what was chosen. */
     val testVersions: Boolean get() = s.prerelease || !s.prereleaseSet && '-' in version
 }
