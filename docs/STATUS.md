@@ -6,7 +6,7 @@ Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version
 
 ## List for the next version
 
-Paul adds to it until he says "start".
+Paul adds to it until he says "start". **It waits for kit 40** (Paul's decision): no rc before that kit is there.
 
 **Rows that Hearth sets** (theme, accent colour, sound volume; button layout and the two rows after it) don't follow the guide yet. Each point gets a test or a picture:
 
