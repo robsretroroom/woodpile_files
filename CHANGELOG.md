@@ -8,6 +8,7 @@
 - Empty pages and errors show an icon that fits, such as a trash can on the empty trash.
 - A long file name above a picture, a video or an archive is cut in the middle, so its ending stays.
 - System has a new part About, and on a narrow screen each licence opens on a page of its own.
+- The texts of the licences fill the width of the screen.
 
 For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/56e4fca
 
