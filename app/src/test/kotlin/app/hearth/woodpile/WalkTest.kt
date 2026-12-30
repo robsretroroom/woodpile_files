@@ -110,7 +110,7 @@ class WalkTest : Shots() {
         on { a -> a.change { it.copy(animations = false) } }; through(false); assertTrue(app.top is HomeScreen) }
     /** Settings is the first row, with the focus on it; a copy that runs comes second. */
     @Test fun settingsIsTheFirstRowOfTheMenu() { open(); for (page in listOf<(App) -> Unit>({ it.goHome() }, { it.showFolder(downloads) })) for (busy in listOf(false, true)) { on { a -> a.closeAll(); page(a); a.running = if (busy) Running("Copying", 340, null) else null }; press(Btn.START); assertEquals("m:0", at)
-        val y = listOf("Settings", "Copying…", "Free up space").map { w -> rule.onAllNodesWithText(w, useUnmergedTree = true).fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.top } }; if (busy) assertTrue("$y", y[0]!! < y[1]!! && y[1]!! < y[2]!!)
+        val y = listOf("Settings", "Copying…", if (app.screen is FolderScreen) "New folder" else "Free up space").map { w -> rule.onAllNodesWithText(w, useUnmergedTree = true).fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.top } }; if (busy) assertTrue("$y", y[0]!! < y[1]!! && y[1]!! < y[2]!!)
         press(Btn.DOWN); if (busy) { press(Btn.A); assertTrue(app.top is JobWindow); on { it.closeAll() }; press(Btn.START) } else press(Btn.UP); press(Btn.A); assertTrue(app.top is SettingsHome) }; on { it.running = null } }
     /** Every page behind another one has the round arrow at the top left, also with a controller. */
     @Test fun theArrowStandsOnEveryPageBehindAnother() { open(); val zip = File(downloads, "Super Metroid.zip")
