@@ -51,3 +51,4 @@ Kit 38 (`86fb70b`), and the guide in it. Paths are under `app/src/main/kotlin/ap
 - **The setup on 4:3** keeps its buttons and the focus when the hints come (`FitTest.theFirstPressBringsTheHintsAndNextStays`).
 - **The tour** outlines no row of a list, so its holes stay 12.
 - **The icon** is `#2C8025`. Woodpile has no ready-made pictures of it: Android 12 and later draw it from its parts.
+- **On a phone held upright** the setup's buttons stand in the last line too, unlike the guide's sentence: kit 38 takes every screen from 440 units on as 4:3, and a phone has 444 to 467 in Woodpile. Paul released rc4 with it.
