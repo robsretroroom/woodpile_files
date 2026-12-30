@@ -1,10 +1,10 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc4
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc5
 
-Kit 38 (`86fb70b`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 39 (`243a43c`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
-3. **Pages.** Files, Player, Hearth | Look and sound, Controls, System (`settingsPages`, `ui/SettingsScreens.kt`). The first three wait for Paul's yes.
+3. **Pages.** Files, Player, Hearth | Look and sound, Controls, System (`settingsPages`, `ui/SettingsScreens.kt`). Paul said yes to the first three.
 4. **Hints** show from 640 wide on, or with a controller (`showsHints`, `ui/App.kt`).
 5. **Controller.** The kit's `FireController`; also a moved stick counts (`MainActivity.kt`). It is gone when Android says so.
 6. **Touch.** Every hint and L1/R1 can be tapped (`hintsOf`, `ui/Common.kt`). On a phone: three dots on each row, buttons in the lower bar, a long tap marks.
@@ -51,4 +51,9 @@ Kit 38 (`86fb70b`), and the guide in it. Paths are under `app/src/main/kotlin/ap
 - **The setup on 4:3** keeps its buttons and the focus when the hints come (`FitTest.theFirstPressBringsTheHintsAndNextStays`).
 - **The tour** outlines no row of a list, so its holes stay 12.
 - **The icon** is `#2C8025`. Woodpile has no ready-made pictures of it: Android 12 and later draw it from its parts.
-- **On a phone held upright** the setup's buttons stand in the last line too, unlike the guide's sentence: kit 38 takes every screen from 440 units on as 4:3, and a phone has 444 to 467 in Woodpile. Paul released rc4 with it.
+
+## Kit 39
+
+- **The setup on a phone held upright, 360, 411 and 412 wide:** Back, Skip and Next stand in the last line, at one place in every step, no word is cut, and nothing of the step touches them (`FitTest.theWaysThroughTheSetup…`). A controller's first press moves nothing and takes no focus away (`theFirstPress…`).
+- **Android's own bar** is hidden in the whole app; `DeviceAppTest` looks at that on both Androids.
+- **An open keyboard:** no step of the setup has a box for text, so none can open there.
