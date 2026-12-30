@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The icon's moss green, flat, whatever accent is chosen -->
-    <color name="icon">#4A6130</color>
+    <!-- The icon's green, flat, whatever accent is chosen -->
+    <color name="icon">#2C8025</color>
     <color name="bg">#140B08</color>
     <!-- Follow system: light by day, dark by night (values-night) -->
     <color name="start_bg">#F4EBE1</color>

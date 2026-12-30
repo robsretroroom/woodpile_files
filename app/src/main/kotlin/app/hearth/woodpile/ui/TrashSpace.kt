@@ -27,7 +27,7 @@ class TrashScreen(app: App) : Layer(app, "d:0") {
     override val rows = Rows.plain("d") { items.size }
     override val reading get() = !ready
     private fun read() = app.work({ app.volumes.flatMap { app.trash.list(it) }.sortedByDescending { it.at } }) { items = it; marks.retainAll(it.map { x -> x.id }.toSet()); ready = true; settle() }
-    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "back" && app.narrow || (id == "empty" || id == "put") && items.isNotEmpty() || id == "none" && items.isEmpty()
+    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "back" || (id == "empty" || id == "put") && items.isNotEmpty() || id == "none" && items.isEmpty()
     override fun home() = if (items.isNotEmpty()) "d:0" else "none"
     override val hints get() = if (items.isEmpty()) listOf(Hint(Btn.A, "Back")) else listOf(Hint(Btn.A, if (marks.isEmpty()) "Put back" else "Mark"), Hint(Btn.X, "Delete for good"), Hint(Btn.Y, "Mark"), Hint(Btn.B, if (marks.isEmpty()) "Back" else "Stop marking"), Hint(Btn.START, "Empty"))
     private fun chosen() = if (marks.isNotEmpty()) items.filter { it.id in marks } else listOfNotNull(items.getOrNull(rows.index(focus.at) ?: rows.last))
@@ -59,7 +59,7 @@ class SpaceScreen(app: App, first: Volume) : Layer(app, "u:0") {
     private var stop = Stopper()
     private val names = listOf("Games", "Videos", "Pictures", "Music", "Archives", "Other")
     private val opts = listOf("trash", "twins", "apps", "big")
-    override fun exists(id: String) = id == "back" && app.narrow || id.startsWith("vol:") && app.narrow && id.drop(4).toInt() in app.volumes.indices || id.startsWith("u:") && id.drop(2).toInt() in opts.indices
+    override fun exists(id: String) = id == "back" || id.startsWith("vol:") && app.narrow && id.drop(4).toInt() in app.volumes.indices || id.startsWith("u:") && id.drop(2).toInt() in opts.indices
     override fun home() = "u:0"
     override val hints get() = listOfNotNull(if (app.volumes.size > 1) Hint(Btn.L1, "Storage", Btn.R1) else null, Hint(Btn.A, "Open"), Hint(Btn.B, "Back"))
     init { read() }
@@ -100,7 +100,7 @@ class SpaceScreen(app: App, first: Volume) : Layer(app, "u:0") {
 class ResultScreen(app: App, private val title: String, found: List<Pair<File, String>>, pick: Boolean = true) : Layer(app, "r:0") {
     private var items by mutableStateOf(found); private val marks = mutableStateListOf<File>().apply { if (pick) addAll(found.map { it.first }) }
     override val rows = Rows.plain("r") { items.size }
-    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "go" && (items.isNotEmpty()) || id == "none" && items.isEmpty() || id == "back" && app.narrow
+    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "go" && (items.isNotEmpty()) || id == "none" && items.isEmpty() || id == "back"
     override fun home() = if (items.isEmpty()) "none" else "r:0"
     override val hints get() = if (items.isEmpty()) listOf(Hint(Btn.A, "Back")) else listOf(Hint(Btn.A, "Mark"), Hint(Btn.X, "Options"), Hint(Btn.B, "Back"), Hint(Btn.START, "To the trash"))
     override fun press(id: String) { val i = rows.index(id); when { i != null -> items[i].first.let { if (!marks.remove(it)) marks += it }; id == "go" -> go(); else -> { app.sounds.back(); app.close(this) } } }

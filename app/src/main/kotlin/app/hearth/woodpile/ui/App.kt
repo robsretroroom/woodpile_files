@@ -58,7 +58,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     var volumes by mutableStateOf(device.volumes()); private set
     var note by mutableStateOf<Note?>(null); private set
-    var running by mutableStateOf<Running?>(null); private set
+    var running by mutableStateOf<Running?>(null); internal set
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
     var splash by mutableStateOf(false)
@@ -235,7 +235,10 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     }
 
     fun reallyOpen(url: String) = device.openPage(url)
-    val version: String get() = BuildConfig.VERSION_NAME.removeSuffix("-debug")
+    /** The tests put another version in here. */
+    var version: String = BuildConfig.VERSION_NAME.removeSuffix("-debug")
+    /** "Include pre-releases": on at first while this is a test version itself, afterwards what was chosen. */
+    val testVersions: Boolean get() = s.prerelease || !s.prereleaseSet && '-' in version
 }
 
 /** The twelve accents every app of the family has, in the family's order. */

@@ -60,9 +60,22 @@ class LogicTest {
     // ---- updates ----
     @Test fun versions() {
         assertTrue(Updates.newer("0.3.0", "0.3.0-rc9")); assertTrue(Updates.newer("0.3.0-rc10", "0.3.0-rc9")); assertTrue(Updates.newer("0.10.0", "0.9.9")); assertFalse(Updates.newer("0.3.0-rc1", "0.3.0-rc1")); assertFalse(Updates.newer("0.2.9", "0.3.0-rc1"))
-        val j = """[{"tag_name":"v0.3.1-rc1","prerelease":true,"assets":[]},{"tag_name":"v0.3.0","body":"x","assets":[{"name":"Woodpile-0.3.0.apk","browser_download_url":"https://a"}]},{"tag_name":"latest-debug","assets":[]},{"tag_name":"v9.0.0","draft":true}]"""
+        val j = """[{"tag_name":"v0.3.1-rc1","prerelease":true,"assets":[{"name":"Woodpile-0.3.1-rc1.apk","browser_download_url":"https://b"}]},{"tag_name":"v0.3.0","body":"x","assets":[{"name":"Woodpile-0.3.0.apk","browser_download_url":"https://a"}]},{"tag_name":"latest-debug","assets":[]},{"tag_name":"v9.0.0","draft":true}]"""
         assertEquals("0.3.0", Updates.pick(j, false)!!.version); assertEquals("0.3.1-rc1", Updates.pick(j, true)!!.version); assertNull(Updates.pick(j, false)!!.sha)
     }
+    private fun releases(vararg v: String) = v.joinToString(",", "[", "]") { x -> val t = x.removePrefix("-"); """{"tag_name":"v$t","prerelease":${'-' in t},"body":"","assets":[${if (x.startsWith("-")) "" else """{"name":"Woodpile-$t.apk","browser_download_url":"https://x/$t.apk"},{"name":"Woodpile-$t.apk.sha256","browser_download_url":"https://x/$t.apk.sha256"}"""}]}""" }
+    /** What [have] is offered when GitHub answers with [json], through the same way as in the app. */
+    private fun offered(have: String, json: String, s: (Settings) -> Settings = { it }): String? { var r: String? = null; pile { p -> val a = p.app(s = s); a.version = have; a.updates.fetch = { json }; a.updates.check(true); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); assertTrue(a.s.lastCheck > 0); r = a.updates.release?.version }; return r }
+    /** GitHub's real order: of several versions from one day rc9 stands before rc10. A "-" before a version: it has no APK. */
+    @Test fun updatesTakeTheHighestVersion() {
+        val day = releases("0.3.0-rc9", "0.3.0-rc8", "0.3.0-rc7", "0.3.0-rc10", "0.2.0")
+        assertEquals("0.3.0-rc10", offered("0.3.0-rc9", day)); assertEquals("0.3.0-rc10", offered("0.3.0-rc7", day)); assertNull("nothing newer", offered("0.3.0-rc10", day)); assertNull("never an older one", offered("0.3.0", day)); assertNull(offered("0.4.0-rc1", day))
+        val full = releases("0.3.0-rc9", "0.3.0", "0.3.0-rc10"); assertEquals("a test version finds the full one", "0.3.0", offered("0.3.0-rc10", full)); assertEquals("also without test versions", "0.3.0", offered("0.3.0-rc10", full) { it.copy(prereleaseSet = true) })
+        assertEquals("one without an APK is passed over", "0.3.0-rc10", offered("0.3.0-rc9", releases("-0.3.0-rc11", "0.3.0-rc9", "0.3.0-rc10"))); assertNull(offered("0.3.0-rc9", releases("-0.3.0-rc10", "0.3.0-rc9")))
+    }
+    @Test fun testVersionsAreIncludedInATestVersionUntilSomeoneChooses() { val l = releases("0.4.0-rc1", "0.3.0"); fun on(v: String, s: (Settings) -> Settings = { it }): Boolean { var r = false; pile { p -> val a = p.app(s = s); a.version = v; r = a.testVersions }; return r }
+        assertTrue(on("0.3.0-rc4")); assertFalse(on("0.3.0")); assertFalse("switched off", on("0.3.0-rc4") { it.copy(prereleaseSet = true) }); assertTrue("switched on", on("0.3.0") { it.copy(prerelease = true, prereleaseSet = true) }); assertTrue("switched on before there was a note of it", on("0.3.0") { it.copy(prerelease = true) })
+        assertEquals("0.4.0-rc1", offered("0.3.0-rc4", l)); assertNull(offered("0.3.0", l)); assertEquals("0.3.0", offered("0.3.0-rc4", l) { it.copy(prereleaseSet = true) }) }
     @Test fun whatChangedNamesThisVersion() = pile { p -> val a = p.app(); val t = Updates.changes(a.changesText()!!, a.version); assertNotNull("CHANGELOG.md has no part for ${a.version}", t); assertTrue(t!!.contains("- ")) }
     @Test fun everyLicenceHasItsText() = pile { p -> val l = p.app().licences(); assertTrue(l.size > 20); l.forEach { assertTrue(it.name, it.licence.isNotEmpty() && it.owner.isNotEmpty() && it.text.length > 200) } }
 

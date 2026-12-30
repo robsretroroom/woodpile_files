@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-rc4
+- Settings is the first row of the Start menu.
+- A round arrow leads back from every page behind another one, also with a controller.
+- A test version finds newer test versions by itself, until you choose otherwise in Settings, System.
+- The splash plays each time you finish the setup, also when you run it again.
+- On 4:3 screens the setup's buttons stay where they are when a controller is noticed.
+- The icon has a stronger green.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/86fb70b
+
 ## 0.3.0-rc3
 - The search is the same as in the other Firelight apps: names that begin with what you typed come first, and there is always a box for the results.
 - L1 is Shift now, in the search and while typing a name.

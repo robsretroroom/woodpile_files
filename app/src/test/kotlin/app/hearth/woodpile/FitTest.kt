@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import app.hearth.woodpile.files.*
+import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.ui.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -89,9 +90,17 @@ class FitTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun theWaysThroughTheSetupOnAPhone() = ways(false)
     @Test @Config(qualifiers = SQUARE) fun theWaysThroughTheSetupOnASquareScreen() = ways(true)
 
+    /** On 4:3 the buttons stand in the last line without hints too, so the first press on a controller moves nothing and takes no focus away. */
+    @Test @Config(qualifiers = SQUARE) fun theFirstPressBringsTheHintsAndNextStays() { val was = noticed(false); try { open(s = { it.copy(setupDone = false, controller = 0) }) { it.withHearth() }; val s = app.screen as SetupScreen; val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        for (step in SetupScreen.Step.entries) { noticed(false); settle(); assertEquals(step, s.step); val b = if (step == SetupScreen.Step.DONE) "open" else "next"; on { s.focus.at = b }; settle(); assertFalse(app.showsHints); val before = s.focus.places[b]!!; assertEquals("$step: in the last line without hints", screen.bottom - 28 * u, before.center.y, 2f)
+            noticed(true); press(Btn.R1); settle(); assertTrue("$step: the hints are there", app.showsHints); assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(", Select", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            assertEquals("$step: keeps the focus", b, at); assertEquals("$step: stays in place", before, s.focus.places[b]!!); if (b == "next") press(Btn.A) } } finally { noticed(was) } }
+    /** Whether the kit has noticed a controller; only a real press sets it otherwise. */
+    @Suppress("UNCHECKED_CAST") private fun noticed(on: Boolean): Boolean { val f = FireController::class.java.declaredFields.first { it.name.startsWith("inUse") }.apply { isAccessible = true }; val m = f.get(FireController) as androidx.compose.runtime.MutableState<Boolean>; val was = m.value; rule.runOnUiThread { m.value = on }; return was }
+
     // ---- the sizes of text ----
     /** Sizes the kit has no name for: the file, how many, and why. */
-    private val ownSizes = mapOf("Common.kt" to (1 to "a file's name with the focus, in the serif"), "SetupScreen.kt" to (1 to "a row that looks like the kit's option card"))
+    private val ownSizes = mapOf<String, Pair<Int, String>>()
     @Test fun textSizesComeFromTheKit() { val bad = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.mapNotNull { f -> val n = Regex("""\b[0-9.]+f?\.sp\b""").findAll(f.readText()).count(); if (n > (ownSizes[f.name]?.first ?: 0)) "${f.name}: $n sizes of its own" else null }
         assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
 }

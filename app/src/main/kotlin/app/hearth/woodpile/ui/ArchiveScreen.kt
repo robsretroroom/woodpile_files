@@ -37,8 +37,8 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
     private fun ask() = app.show(NameQuestion(app, if (password == null) "This archive has a password" else "That password is not right", "", "Password", done = "Open", secret = true) { password = it; look() }.also { asking = it })
     private var asking: NameQuestion? = null
     private val asksNow get() = app.overlays.any { it === asking }
-    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || when (id) { "all" -> inside != null; "add" -> canAdd; "back" -> app.narrow; "again" -> inside == null && trouble == null && !asksNow; "close" -> trouble != null; else -> false }
-    override fun home() = if (items.isNotEmpty()) "a:0" else if (trouble != null) "close" else if (inside != null) "all" else if (app.narrow) "back" else "again"
+    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || when (id) { "all" -> inside != null; "add" -> canAdd; "back" -> true; "again" -> inside == null && trouble == null && !asksNow; "close" -> trouble != null; else -> false }
+    override fun home() = if (items.isNotEmpty()) "a:0" else if (trouble != null) "close" else if (inside != null) "all" else "again"
     override val hints get() = if (inside == null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else if (marks.isNotEmpty()) listOf(Hint(Btn.A, "Mark"), Hint(Btn.X, "Options"), Hint(Btn.B, "Stop marking"), Hint(Btn.START, "Unpack")) else listOf(Hint(Btn.A, "Open"), Hint(Btn.X, "Options"), Hint(Btn.Y, "Mark"), Hint(Btn.B, "Back"), Hint(Btn.START, "Unpack"))
     override fun press(id: String) { val i = rows.index(id)?.let { items.getOrNull(it) }; when {
         i != null -> if (marks.isNotEmpty()) mark(i) else if (i.folder) { before += rows.index(focus.at)!!; folder = i.path; focus.at = "a:0"; rows.last = 0 } else openOne(i)
@@ -89,7 +89,7 @@ class PickFiles(app: App, start: File, private val title: String, private val wo
     override val rows = Rows.plain("p") { list.entries.size }
     override val reading get() = !list.ready
     init { list.read { settle() } }
-    override fun exists(id: String) = (rows.index(id) ?: -1) in list.entries.indices || id == "go" || id == "back" && app.narrow
+    override fun exists(id: String) = (rows.index(id) ?: -1) in list.entries.indices || id == "go" || id == "back"
     override fun home() = if (list.entries.isNotEmpty()) "p:0" else "go"
     override val hints get() = listOf(Hint(Btn.A, if (rows.index(focus.at)?.let { list.entries.getOrNull(it)?.folder } == true) "Open" else "Mark"), Hint(Btn.Y, "Mark"), Hint(Btn.B, "Back"), Hint(Btn.START, word))
     private fun open(d: File, on: File? = null) { val l = Listing(app, d); list = l; focus.at = "p:0"; l.read { on?.let { o -> l.entries.indexOfFirst { it.file == o }.takeIf { it >= 0 }?.let { focus.at = "p:$it" } }; settle() } }

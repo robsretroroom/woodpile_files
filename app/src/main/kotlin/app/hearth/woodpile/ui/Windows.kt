@@ -212,13 +212,14 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override val light = true
     private class Opt(val word: String, val icon: List<String>, val value: String? = null, val run: () -> Unit)
     private val opts: List<Opt> = buildList {
+        add(Opt("Settings", FireIcons.settings) { app.open(SettingsHome(app)) }) // the first row in every Firelight app
         app.running?.let { r -> add(Opt(r.title, FireIcons.activity) { app.show(JobWindow(app, r)) }) }
         val f = from as? FolderScreen
         if (f != null) {
             add(Opt("Home", FireIcons.home) { app.goHome() }); add(Opt("Search here", FireIcons.search) { app.open(SearchScreen(app, f.dir)) }); add(Opt("New folder", FireIcons.folder) { f.newFolder() })
             add(Opt("Order", FireIcons.sliders, f.list.sort.words) { app.show(SortMenu(app, f.list)) }); add(Opt(if (f.grid) "Show as a list" else "Show as pictures", if (f.grid) FireIcons.list else FireIcons.grid) { f.turnView() })
         } else add(Opt("Search", FireIcons.search) { app.open(SearchScreen(app, null)) })
-        add(Opt("Free up space", FireIcons.biggest) { app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) } }); add(Opt("Trash", FireIcons.trash) { app.open(TrashScreen(app)) }); add(Opt("Settings", FireIcons.settings) { app.open(SettingsHome(app)) })
+        add(Opt("Free up space", FireIcons.biggest) { app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) } }); add(Opt("Trash", FireIcons.trash) { app.open(TrashScreen(app)) })
     }
     override fun exists(id: String) = id.startsWith("m:") && id.drop(2).toInt() in opts.indices
     override fun home() = "m:0"

@@ -101,4 +101,20 @@ class WalkTest : Shots() {
         on { it.copyOrMove(listOf(a), b.parentFile!!, false) }; until("the question") { app.top is ClashQuestion }; sound("the question"); assertEquals("keep", at); press(Btn.A); until("the copy") { app.running == null && app.top is FolderScreen }
         assertEquals("old", b.readText()); assertEquals(1, b.parentFile!!.listFiles()!!.count { it.name.startsWith("Notes (") && it.readText() == "new" }); sound("after copying")
     }
+    /** The splash plays after every finished setup, but not when it is left early and not without animations. The tour comes by itself only once. */
+    @Test fun theSplashAfterEveryFinishedSetup() { open(s = { it.copy(animations = true, controller = 1) }); fun again() { on { a -> a.goHome(); a.open(SetupScreen(a)) }; settle(300) }
+        again(); press(Btn.B); assertTrue("left early", app.top is HomeScreen); assertFalse(app.splash)
+        again(); on { it.top!!.focus.at = "next" }; press(Btn.A); on { it.goHome() }; assertFalse(app.splash)
+        fun through() { again(); val s = app.screen as SetupScreen; while (s.step != SetupScreen.Step.DONE) { on { it.top!!.focus.at = "next" }; press(Btn.A) }; on { it.top!!.focus.at = "open" }; press(Btn.A) }
+        through(); assertTrue("finished again", app.splash); press(Btn.A); assertFalse(app.splash); assertTrue("no tour by itself", app.top is HomeScreen)
+        on { a -> a.change { it.copy(animations = false) } }; through(); assertFalse("without animations", app.splash); assertTrue(app.top is HomeScreen) }
+    /** Settings is the first row, with the focus on it; a copy that runs comes second. */
+    @Test fun settingsIsTheFirstRowOfTheMenu() { open(); for (page in listOf<(App) -> Unit>({ it.goHome() }, { it.showFolder(downloads) })) for (busy in listOf(false, true)) { on { a -> a.closeAll(); page(a); a.running = if (busy) Running("Copying", 340, null) else null }; press(Btn.START); assertEquals("m:0", at)
+        val y = listOf("Settings", "Copying", "Free up space").map { w -> rule.onAllNodesWithText(w, useUnmergedTree = true).fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.top } }; if (busy) assertTrue("$y", y[0]!! < y[1]!! && y[1]!! < y[2]!!)
+        press(Btn.DOWN); if (busy) { press(Btn.A); assertTrue(app.top is JobWindow); on { it.closeAll() }; press(Btn.START) } else press(Btn.UP); press(Btn.A); assertTrue(app.top is SettingsHome) }; on { it.running = null } }
+    /** Every page behind another one has the round arrow at the top left, also with a controller. */
+    @Test fun theArrowStandsOnEveryPageBehindAnother() { open(); val zip = File(downloads, "Super Metroid.zip")
+        for ((n, make) in listOf<Pair<String, (App) -> Layer>>("trash" to { TrashScreen(it) }, "space" to { SpaceScreen(it, pile.card) }, "results" to { ResultScreen(it, "Old installers", listOf(zip to "x")) }, "archive" to { ArchiveScreen(it, zip) }, "files to add" to { PickFiles(it, downloads, "Add files", "Add") {} }, "copy" to { TwoSides(it, listOf(zip), false) }, "settings" to { SettingsHome(it) }, "search" to { SearchScreen(it, null) }, "a name" to { NameQuestion(it, "Rename", "x", "Name") {} })) {
+            on { a -> a.closeAll(); a.goHome(); val l = make(a); if (l is Window) a.show(l) else a.open(l) }; settle(); val l = app.top!!; assertTrue("$n has no arrow", l.exists("back")); val r = l.focus.places["back"]!!; assertTrue("$n: $r", r.left < 60 * (r.width / 42) && r.top < r.height)
+            var k = 0; while (at != "back" && k++ < 14) press(if (k % 7 == 6) Btn.LEFT else Btn.UP); assertEquals("$n: the arrow can be reached", "back", at); press(Btn.A); assertTrue("$n: and leads back, not to ${app.top}", app.top is HomeScreen) } }
 }

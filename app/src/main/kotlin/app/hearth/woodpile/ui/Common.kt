@@ -58,7 +58,7 @@ fun Clock() {
     val c = LocalClock.current ?: now()
     FireStatus(c.first, c.second, app.pal)
 }
-/** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the first entry of the Start menu. */
+/** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
 @Composable
 private fun JobSign(app: App) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
     Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireEmberDot(true, app.pal); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL) } }
@@ -113,13 +113,12 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
     }
 }
 
-/** The logo and the name of a screen, or a back button for a finger on a phone. */
+/** The round back arrow and the name of a page behind another one. The logo stands only on the start page and in a folder with its tabs. */
 @Composable
-fun Head(layer: Layer, title: String, sub: String? = null, logo: Boolean = !layer.app.narrow, right: @Composable RowScope.() -> Unit = {}) {
+fun Head(layer: Layer, title: String, sub: String? = null, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal
     FireHeader(side = app.side, right = { right(); Clock() }) {
-        if (logo) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null) }
-        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = if (logo) null else ({ app.touch { app.sounds.back(); layer.back() } }), backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate)
+        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); layer.back() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate)
     }
 }
 
@@ -146,9 +145,6 @@ fun FileName(name: String, style: TextStyle, color: Color, modifier: Modifier = 
     }.drawBehind { kept[0]?.let { drawText(it, color) } })
 }
 
-/** The name of a file with the focus, in the serif. The kit has a name only for that of a game (21). */
-private val FILE_LIT = 18.sp
-
 /** One file or folder in a list. The one with the focus stands in the serif. [picked]: while something can be marked, an ember stands in place of the icon, lit when this is marked; the names of the others step back. */
 @Composable
 fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier: Modifier = Modifier, sub: String? = null, middle: String? = null, right: String? = null, picked: Boolean? = null, tall: Boolean = layer.app.narrow, playing: Boolean = false, lit: Boolean = layer.lit(id), trailing: (@Composable () -> Unit)? = null) {
@@ -163,8 +159,8 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
         Column(Modifier.weight(1f)) {
             val ink = if (picked == false) fireInk(lit, pal.onFocus, pal.sub, a) else fg; val serif = lit && !tall
             // with the focus the whole name scrolls by; standing still it is cut in the middle
-            if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(FILE_LIT, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else FileName(name, if (serif) fireTitle(FILE_LIT, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
+            if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(FireType.FILE_NAME_FOCUSED, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else FileName(name, if (serif) fireTitle(FireType.FILE_NAME_FOCUSED, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
             if (tall && sub != null) Txt(sub, FireType.SMALL, fgSub)
         }
         if (!tall && middle != null) Txt(middle, FireType.SMALL, fgSub)

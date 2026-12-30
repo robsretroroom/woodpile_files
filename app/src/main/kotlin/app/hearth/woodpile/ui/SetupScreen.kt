@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.Settings
 import app.hearth.woodpile.Words
 import app.hearth.woodpile.firelight.*
@@ -68,12 +67,12 @@ class SetupScreen(app: App) : Layer(app, "") {
         id.startsWith("acc:") -> app.change { it.copy(accent = id.drop(4).toInt()) }
         id == "open" -> finish()
     } }
-    /** The splash once, and then the tour by itself, as in the other apps. */
+    /** The splash after every finished setup, also after "Run the setup again"; the tour by itself only the first time. */
     private fun finish() {
         app.change { it.copy(setupDone = true, setupStep = 0, setupByHand = emptyList()) }
         app.refresh(); app.firstPins(); app.goHome(); app.stack.removeAll { it is SetupScreen }; (app.screen as? HomeScreen)?.let { it.read(); it.focus.at = it.home() }
         val after = { app.tourWhenNew(); app.daily() }
-        if (!again && app.animate) { app.afterSplash = after; app.splash = true; app.sounds.splash() } else after()
+        if (app.animate) { app.afterSplash = after; app.splash = true; app.sounds.splash() } else after()
     }
     companion object {
         /** A restored backup [n], with what the player set by hand in this setup as it is in [now]. */
@@ -118,7 +117,7 @@ class SetupScreen(app: App) : Layer(app, "") {
     }
     @Composable private fun Row(id: String, title: String, sub: String, on: Boolean?) { val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.CARD_RADIUS)
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().follow(this, id).fireFocus(lit, FireFocusKind.Grow, FireSpec.CARD_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, title).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(title, 17.sp, fireInk(lit, pal.onFocus, pal.text, app.animate), weight = FontWeight.SemiBold); Txt(sub, FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate), lines = 2) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(title, FireType.SETUP_CHOICE, fireInk(lit, pal.onFocus, pal.text, app.animate), weight = FontWeight.SemiBold); Txt(sub, FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate), lines = 2) }
             if (on != null) FireSwitch(on, pal, onFocusFill = lit) } }
     /** Two cards beside each other and equally high; under each other on a phone. One alone is as wide as half the row. */
     @Composable private fun Cards(content: @Composable (Modifier) -> Unit) {

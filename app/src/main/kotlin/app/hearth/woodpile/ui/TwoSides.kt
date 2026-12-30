@@ -37,7 +37,7 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
     init { from?.read { if (what.size > 0) from.entries.indexOfFirst { it.file == what[0] }.takeIf { it > 3 }?.let { fromRows.last = it } } }
 
     private val buttons get() = app.narrow || !app.showsHints || app.touched
-    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || inTo.isEmpty()); "back" -> app.narrow; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
+    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || inTo.isEmpty()); "back" -> true; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
     override val reading get() = to?.ready == false && !focus.at.startsWith("x:")
     override fun home() = if (toRows.size > 0) "t:0" else "go"
     override val hints get() = if (fromRows.index(focus.at) != null) listOf(Hint(Btn.L1, "Side", Btn.R1), Hint(Btn.A, "Mark"), Hint(Btn.B, "Back"), Hint(Btn.START, "$verb here"))

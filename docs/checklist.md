@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc3
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc4
 
-Kit 37 (`0871756`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 38 (`86fb70b`), and the guide in it. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -38,6 +38,16 @@ Kit 37 (`0871756`), and the guide in it. Paths are under `app/src/main/kotlin/ap
 - **The bar:** "Trash" is a `FireBarButton`, on 4:3 with a controller too; every bar goes through `fireInOrder` in `hintsOf`, by the role of the button (`LookTest.theHintsStandInOneOrder…`, also with swapped letters).
 - **The search** is `FireSearchScreen` with `fireSearchHints` and `fireSearchOrder` (`LookTest.theSearchIsTheSameAsInTheOtherApps`). Woodpile keeps its button for the place and its own words.
 - **Shift is L1** on every page for typing.
-- **Sizes of text** come from `FireType` (`FitTest.textSizesComeFromTheKit`). Two have no name there: a file's name with the focus (18, serif) and a row of the setup that looks like the kit's option card (17).
+- **Sizes of text** come from `FireType` (`FitTest.textSizesComeFromTheKit`).
 - **The setup on 4:3** has its buttons in the line of the hints (`FitTest.theWaysThroughTheSetupOnASquareScreen`).
 - **The picture check** names every changed picture with its number of changed pixels; only a colour that moves by 2 of 255 or less counts as noise.
+
+## Kit 38
+
+- **Settings is the first row** of the Start menu, a running copy the second (`WalkTest.settingsIsTheFirstRowOfTheMenu`).
+- **The round arrow** stands on every page behind another one (`WalkTest.theArrowStandsOnEveryPageBehindAnother`). The logo stands on the start page and in a folder with its tabs.
+- **The splash** plays after every finished setup, not when it is left early (`WalkTest.theSplashAfterEveryFinishedSetup`).
+- **Updates** take the highest version with an APK, whatever GitHub's order (`LogicTest.updatesTakeTheHighestVersion`). "Include pre-releases" is on in a test version until someone chooses (`testVersionsAreIncluded…`).
+- **The setup on 4:3** keeps its buttons and the focus when the hints come (`FitTest.theFirstPressBringsTheHintsAndNextStays`).
+- **The tour** outlines no row of a list, so its holes stay 12.
+- **The icon** is `#2C8025`. Woodpile has no ready-made pictures of it: Android 12 and later draw it from its parts.

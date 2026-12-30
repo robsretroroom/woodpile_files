@@ -71,7 +71,7 @@ fun App.settingsPages(): List<SetPage> {
     val system = SetPage("System", null, listOf(
         SetRow("update", "", "Woodpile looks on GitHub for a newer version. Nothing is installed without asking you.", head = "Updates") { val u = updates; if (u.state.available != null) show(UpdateQuestion(this)) else u.check(true) },
         flip("auto", FireUpdateWords.AUTOMATIC, FireUpdateWords.AUTOMATIC_SUB, "When Woodpile starts and has not looked for a day. A message says when there is something new.", s.autoUpdate) { v -> change { it.copy(autoUpdate = v) } },
-        flip("tests", FireUpdateWords.TEST_VERSIONS, FireUpdateWords.TEST_VERSIONS_SUB, "Test versions come earlier and may still have faults. Make a backup before you use one.", s.prerelease) { v -> change { it.copy(prerelease = v) } },
+        flip("tests", FireUpdateWords.TEST_VERSIONS, FireUpdateWords.TEST_VERSIONS_SUB, "Test versions come earlier and may still have faults. Make a backup before you use one.", testVersions) { v -> change { it.copy(prerelease = v, prereleaseSet = true) } },
         SetRow("changes", "What changed", "What is new in the version that is installed.") { changesText()?.let { show(ChangesWindow(this, it)) } },
         SetRow("access", "File access", "Without it Woodpile can’t show anything. Android asks on its own page, and nothing is uploaded.", value = if (grants.files) "Allowed" else "Not allowed", head = "Access") { device.askFiles() },
         SetRow("notes", "Notifications", "Shows how far long copies are while you are in another app, and buttons for your music.", value = if (grants.notes) "Allowed" else "Not allowed") { device.askNotifications() },
@@ -138,7 +138,7 @@ class LicencesScreen(app: App, private val l: List<FireLicence>) : Layer(app, "l
     override fun button(b: Btn) = if (app.narrow) false else when (b) { Btn.L1 -> text.by(-500f); Btn.R1 -> text.by(500f); else -> false }
     private fun row(i: Int): Modifier = Modifier.follow(this, "l:$i").item(this, "l:$i", l[i].name)
     @Composable override fun Draw() { val pal = app.pal
-        if (app.narrow) Frame(this, header = { Head(this@LicencesScreen, "Licences", "Settings", logo = false) }) { val sc = remember { ScrollState(0) }
+        if (app.narrow) Frame(this, header = { Head(this@LicencesScreen, "Licences", "Settings") }) { val sc = remember { ScrollState(0) }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp).padding(bottom = 12.dp).fillMaxWidth().card(app).padding(8.dp).fireListFade(sc).verticalScroll(sc), Arrangement.spacedBy(2.dp)) { l.forEachIndexed { i, x -> FireSettingRow(x.name, pal, lit("l:$i"), row(i), sub = x.licence, animate = app.animate) { FireSettingValue("", pal, lit("l:$i")) } } } }
         else Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
             FireLicences(FireApp.Woodpile, l, shown, pal, Modifier.weight(1f), app.side, app.animate, { Clock() }, { row(it) }, hintsOf(this@LicencesScreen), "Settings", text, { app.touch { app.sounds.back(); app.close(this@LicencesScreen) } }, lit("back"), Modifier.item(this@LicencesScreen, "back"), bar = app.showsHints) } }

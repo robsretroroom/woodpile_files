@@ -49,9 +49,9 @@ class NameQuestion(app: App, private val title: String, start: String, private v
     val page get() = own
     private var seen by mutableStateOf(false)
     override val hints get() = if (own) listOf(Hint(Btn.A, "Type"), Hint(Btn.X, "Delete"), Hint(Btn.Y, "Space"), Hint(Btn.L1, "Shift"), Hint(Btn.START, done), Hint(Btn.B, "Cancel")) else emptyList()
-    override fun exists(id: String) = id == "done" || id == "no" || id == "see" && secret || own && keys.exists(id)
+    override fun exists(id: String) = id == "done" || id == "no" || id == "back" && own || id == "see" && secret || own && keys.exists(id)
     override fun home() = if (own) "k:1:0" else "done"
-    override fun press(id: String) { when (id) { "done" -> finish(); "no" -> app.close(this); "see" -> seen = !seen; else -> text = keys.press(id, text) } }
+    override fun press(id: String) { when (id) { "done" -> finish(); "no" -> app.close(this); "back" -> { app.sounds.back(); app.close(this) }; "see" -> seen = !seen; else -> text = keys.press(id, text) } }
     private fun finish() { app.close(this); then(text) }
     override fun button(b: Btn): Boolean { if (!own) return false; when (b) { Btn.X -> text = keys.type("Delete", text); Btn.Y -> text = keys.type("Space", text); Btn.L1 -> keys.type("Shift", text); Btn.START -> finish(); else -> return false }; return true }
     /** A letter from a real keyboard. */
@@ -65,9 +65,10 @@ class NameQuestion(app: App, private val title: String, start: String, private v
             FireBackdrop(pal) {
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
                     if (app.upright) { val c = LocalClock.current; if (c != null) FireCameraStrip(c.first, c.second, pal) else Spacer(Modifier.height(32.dp)) }
-                    FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null)
-                        val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = size.width - app.side * 2 - 34.dp - (if (app.upright) 28.dp else 130.dp)
-                        FireScreenTitle(title, pal, size = if (with(LocalDensity.current) { m.measure(title, big).size.width.toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE) }
+                    FireHeader(side = app.side, right = { Clock() }) {
+                        val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp)
+                        FireScreenTitle(title, pal, size = if (with(LocalDensity.current) { m.measure(title, big).size.width.toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
+                            onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
                     val field: @Composable (Modifier) -> Unit = { m -> Column(m, Arrangement.spacedBy(12.dp)) {
                         FireField(shown(), hint, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)
