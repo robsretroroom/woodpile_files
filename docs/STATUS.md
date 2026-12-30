@@ -2,7 +2,7 @@
 
 Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc5** (`v0.3.0-rc5`), kit 39 (`243a43c`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest test version: 0.3.0-rc5** (`f6cce9e`), kit 39 (`243a43c`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
