@@ -2,9 +2,7 @@
 
 Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest released test version: 0.3.0-rc5** (`f6cce9e`), kit 39 (`243a43c`). There is no full release.
-
-**0.3.0-rc6 is built and waits for Paul's word:** kit 40 (`56e4fca`), on `firelight-kit`, not released, because it changes backups. On his yes the newest commit of `firelight-kit` goes to `release-0.3.0`.
+**Newest test version: 0.3.0-rc6** (`4e42cc6`), kit 40 (`56e4fca`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
@@ -12,7 +10,7 @@ Paul adds to it until he says "start". It is empty.
 
 ## Open
 
-- **For Paul:** the backup before an update is also made when "Weekly backup" is off, because the guide says "every update". And if a Hearth folder was there once and is gone for good, Woodpile asks at each update, because it can't tell that from a card that is out.
+- **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
 - **Known limits,** in the readme: "solid" RAR 4 archives can't be unpacked (libarchive can't), and with a wrong password some 7z archives look damaged.
 
@@ -32,6 +30,7 @@ He hasn't said yet which of these he has tried.
 
 - One app for files and media, not two. It opens media from their folders and is no library by artist or cover.
 - The names, the 30 days in the trash, and the green icon, an exception to the guide's warm colours.
+- The backup before an update is also made when "Weekly backup" is off. When a Hearth folder was there once and is gone, Woodpile asks at every update.
 - Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
 - The words, order and timing of the setup, the tour and the splash are decided.
