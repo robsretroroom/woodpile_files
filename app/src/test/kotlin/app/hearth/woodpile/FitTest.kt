@@ -91,7 +91,7 @@ class FitTest : Shots() {
     private fun whole(step: Any) { val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot; val s = app.screen!!; val p = s.focus.places.filterKeys { it in setOf("next", "back", "open") }; val top = p.values.minOf { it.top }
         p.forEach { (id, b) -> assertTrue("$step: $id is on the screen: $b", b.left >= 0 && b.right <= screen.right && b.bottom <= screen.bottom) }; p.values.sortedBy { it.left }.zipWithNext().forEach { (a, b) -> assertTrue("$step: beside each other", a.right < b.left) }; var words = 0
         texts().forEach { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(l); val b = n.boundsInRoot; val t = l[0].layoutInput.text.text
-            if (p.values.any { it.contains(b.center) }) { words++; assertFalse("$step: \"$t\" is cut", l[0].hasVisualOverflow || (0 until l[0].lineCount).any(l[0]::isLineEllipsized)) }
+            if (p.values.any { it.contains(b.center) }) { words++; assertFalse("$step: \"$t\" is cut", l[0].lineCount != 1 || l[0].isLineEllipsized(0) || l[0].multiParagraph.maxIntrinsicWidth > l[0].size.width + 1 || b.width + 1 < l[0].size.width) }
             else if (b.height > 0 && b.center.y < top) assertTrue("$step: \"$t\" ends above the buttons", b.bottom <= top) }
         assertEquals("$step: every button has its word", p.size, words) }
     @Test fun theWaysThroughTheSetup() = ways()
