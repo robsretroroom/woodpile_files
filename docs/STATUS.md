@@ -2,30 +2,17 @@
 
 Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc5** (`f6cce9e`), kit 39 (`243a43c`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest released test version: 0.3.0-rc5** (`f6cce9e`), kit 39 (`243a43c`). There is no full release.
+
+**0.3.0-rc6 is built and waits for Paul's word:** kit 40 (`56e4fca`), on `firelight-kit`, not released, because it changes backups. On his yes the newest commit of `firelight-kit` goes to `release-0.3.0`.
 
 ## List for the next version
 
-Paul adds to it until he says "start". **It waits for kit 40** (Paul's decision): no rc before that kit is there.
-
-**Rows that Hearth sets** (theme, accent colour, sound volume; button layout and the two rows after it) don't follow the guide yet. Each point gets a test or a picture:
-
-1. On a locked row A does nothing, and "A Select" leaves the bar. It comes back on the next row that can be changed. A tap with the finger may still say that Hearth sets this.
-2. The locked accent colours can be selected too, like every row of a list. The one with the focus is at full strength, the others stay at 60 %, and A does nothing there. The heading stays "Accent colour · Set in Hearth" with the lock.
-3. "About this setting" says why the row is locked and where to change it, for example: "Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here."
-
-**Empty and error pages** (Paul's decision; comes with kit 40): each shows an icon that fits it, else the app's logo, never a coal and never the logo without its flame. The kit's new part `FireDimIcon` draws the icon, as large and as dim as the logo; none of our own. The pages use `Nothing` in `ui/Common.kt`, the video `ui/MediaScreens.kt`. `docs/checklist.md`, point 15, changes with it, and the report names each page.
-
-4. The trash can (`trash`): "The trash is empty". The film (`video`): "This video can't be played".
-5. The folder (`folder`): "Nothing in here" in a folder and when picking files, "No folders in here". The archive (`archive`): "This archive can't be opened". The lock (`lock`): "It has a password". The storage (`save`, as storages have when copying): "This storage is not there".
-6. "Nothing left here" (Free up space) takes the icon of the row it was opened from: `copy`, `app` or `biggest`.
-7. The logo: "Woodpile can't see your files yet" (the whole app waits there), "Looking inside…" (loading), and the two pages of the search, which the kit draws itself.
-8. The coal stays where it means off, missing or still to come, and in the short message at the bottom when something failed.
-
-**Long names:** with kit 40 the title above a picture or a video is cut in the middle, so its ending stays. Look at it with a long name.
+Paul adds to it until he says "start". It is empty.
 
 ## Open
 
+- **For Paul:** the backup before an update is also made when "Weekly backup" is off, because the guide says "every update". And if a Hearth folder was there once and is gone for good, Woodpile asks at each update, because it can't tell that from a card that is out.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
 - **Known limits,** in the readme: "solid" RAR 4 archives can't be unpacked (libarchive can't), and with a wrong password some 7z archives look damaged.
 
@@ -36,6 +23,7 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried from rc6 to the version after it, because the installed version makes the backup.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
 - The setup on a real phone held upright.
@@ -44,6 +32,7 @@ He hasn't said yet which of these he has tried.
 
 - One app for files and media, not two. It opens media from their folders and is no library by artist or cover.
 - The names, the 30 days in the trash, and the green icon, an exception to the guide's warm colours.
+- Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
 - The words, order and timing of the setup, the tour and the splash are decided.
 - Versions carry the family's number, 0.3.0, not one of their own.
