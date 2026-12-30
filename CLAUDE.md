@@ -18,7 +18,7 @@ Before you change anything on screen, read `firelight_kit/FIRELIGHT.md`. Use the
 ## Building and testing
 
 - **On GitHub, about 5 minutes** (`.github/workflows/build.yml`): the app, the screens with their pictures, files and archives, and a real Android 12 and the newest one. `tools/check.sh` waits for the newest run, says what passed, and puts the pictures into `build/pics`. `[only WalkTest]` in a commit message runs just that class. Look at all changed pictures together, on one sheet.
-- **In the chat:** JDK 17, Gradle 8.11 and Android's SDK (platform 36), outside the repo; ask Paul once to accept Google's licence for it. `gradle :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin` before each push. The library server often says "429": `--max-workers=1`, wait, and after 15 minutes leave it to GitHub. The screens' tests run only there.
+- **In the chat:** JDK 17, Gradle 8.11 and Android's SDK (platform 36). Paul accepts Google's licence for it: this chat and every later one for Woodpile may download it into its own workspace, outside the repo, without asking again. If Google's servers can't be reached, don't look for a way around it: GitHub builds. `gradle :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin` before each push. The library server often says "429": `--max-workers=1`, wait, and after 15 minutes leave it to GitHub. The screens' tests run only there.
 - **Files and archives in the chat:** `tools/host-libarchive.sh build/host` builds the app's libarchive for the computer the archive tests run on. Then `WOODPILE_SMALL_STORAGE=/mnt/small gradle :core:test`, with a tmpfs of 24 MB there.
 - `gh api` works, `gh` commands that need GraphQL don't. Commits: `Claude <noreply@anthropic.com>`.
 

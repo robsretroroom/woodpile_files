@@ -41,14 +41,11 @@ He hasn't said yet which of these he has tried.
 - **mpv:** a second player engine beside Media3. Next Player and nextlib are the pattern instead, under the GPL like Woodpile.
 - **An older nextlib, to keep Hearth's Kotlin:** it has no AV1 and no styled or picture subtitles. The newer one adds about 13 MB.
 - **`Files.getFileStore` and calls newer than Android 12 in `core`:** rc1 couldn't copy at all because of the first. `tools/too-new.py` stops the build at both.
+- **Not in 0.3.0:** files on a network or in a cloud, editing texts and pictures, and hiding files behind a password (Paul's decision).
 
 ## Later, each only on Paul's word
 
 - **Root access.** Planned: libsu, so no file name ever goes into a shell command; read only until the person allows changes, and again after leaving; the old file is copied before a change; its switch joins the setup's step Extras. There is no root code yet. Its three screens are drawn on Paul's canvas "File app in firelight".
-- **The full 0.3.0.** Merging to `main`: keep the readme of `main`, it is the newer one, and change its lines about the branch and "six apps" (with Roost there are seven).
+- **The full 0.3.0.** The order of the apps: Ember, Wildfire and Woodpile first, then Cauldron and Skewer, then Hearth, and Roost last. Each one only when Paul says so. Merging to `main`: keep the readme of `main`, it is the newer one, and change its lines about the branch and "six apps" (with Roost there are seven).
+- **Google's check of developers from 2027 on** concerns all seven apps. The guide chat takes care of it; there is nothing to do here.
 - **For all apps together,** such as Android's text size or the branch's new name: the kit's own `docs/STATUS.md`. Woodpile ignores Android's text size today (`ui/Root.kt`).
-
-## Questions for Paul
-
-1. The first plan left out files on a network or in a cloud, editing texts and pictures, and hiding files behind a password. Does that still count?
-2. From 2027 on, Google wants to block apps from developers it hasn't checked, also from GitHub. That concerns all apps, and nothing is decided. Does the guide chat take care of it?
