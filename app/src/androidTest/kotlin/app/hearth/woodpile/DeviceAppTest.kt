@@ -35,6 +35,8 @@ class DeviceAppTest {
             until("the setup") { app.screen is SetupScreen }; assertTrue("access is allowed", main { app.grants.files })
             main { app.change { it.copy(setupStep = 4, animations = false) }; app.goHome(); app.stack.removeAll { it is SetupScreen }; app.change { it.copy(setupDone = true, tourDone = true) }; app.firstPins(); app.showFolder(dir) }
             until("the window") { DeviceTest.shell("dumpsys window").let { w -> Regex("mCurrentFocus=.*MainActivity").containsMatchIn(w) } }
+            // the setup's last line, and every bar, stand at the bottom of the screen: Android's own bar has to be away
+            until("Android's bars are away") { androidx.core.view.ViewCompat.getRootWindowInsets(window!!.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.systemBars()) == false }
             until("the folder") { (app.screen as? FolderScreen)?.list?.entries?.size == 2 }
             // down to the file, X, "Copy" is the third after "Open with": the menu, then the two sides
             until("the first entry") { app.top!!.focus.at == "f:0" };  key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("Notes.txt", main { (app.screen as FolderScreen).entry()?.name }); key(KeyEvent.KEYCODE_BUTTON_X); until("the menu") { app.top is OptionsMenu }; key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); until("the two sides") { app.top is TwoSides }

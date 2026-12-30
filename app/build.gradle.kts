@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// The Firelight kit, shared with the other five apps: the submodule firelight_kit, at a fixed version
+// The Firelight kit, shared with the other six apps: the submodule firelight_kit, at a fixed version
 extra["firelightPackage"] = "app.hearth.woodpile.firelight"
 apply(from = rootProject.file("firelight_kit/firelight.gradle"))
 
@@ -51,8 +51,8 @@ android {
         applicationId = "app.hearth.woodpile"
         minSdk = 31
         targetSdk = 35
-        versionCode = (System.getenv("VERSION_CODE") ?: "4").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "0.3.0-rc4"
+        versionCode = (System.getenv("VERSION_CODE") ?: "5").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.0-rc5"
         buildConfigField("String", "UPDATE_NAME", "\"$updateName\"")
         buildConfigField("String", "GITHUB_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: "robsretroroom/woodpile_files"}\"")
         // whose theme and folder Woodpile follows

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-rc5
+- On a phone held upright the setup's buttons stand at the same place in every step, however narrow the screen is.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/243a43c
+
 ## 0.3.0-rc4
 - Settings is the first row of the Start menu.
 - A round arrow leads back from every page behind another one, also with a controller.

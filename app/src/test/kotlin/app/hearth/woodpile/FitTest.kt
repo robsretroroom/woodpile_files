@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
+const val PHONE_411 = "w411dp-h891dp-port-420dpi"
 
 /** The guide's two tests (every window with its buttons, every list with its fade), and the setup's buttons in the line of the hints. */
 class FitTest : Shots() {
@@ -77,24 +78,37 @@ class FitTest : Shots() {
     @Test fun allThreeCardsAreInView() { open(s = { it.copy(setupDone = false, confirmLetter = "") }) { it.withHearth() }; val p = app.top!!.focus.places; assertTrue("nothing to scroll", scrolls().isEmpty())
         val l = listOf("match", "layout", "confirm").map { p[it]!! }; l.zipWithNext().forEach { (a, b) -> assertTrue(a.bottom < b.top) }; assertTrue("above the buttons", l.last().bottom + 8 * u < p["next"]!!.top) }
     /** Down from the step leads to the buttons, up from them back to the step; the buttons stand at the same place in every step. */
-    private fun ways(beside: Boolean) { pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, confirmLetter = "") }) { it.withHearth() }; val s = app.screen as SetupScreen; val starts = ArrayList<Float>(); val lines = ArrayList<Float>(); fun low() = at == "next" || at == "back" || at == "open"
+    private fun ways() { pile.files = false; pile.notes = false; pile.installs = false; open(s = { it.copy(setupDone = false, confirmLetter = "") }) { it.withHearth() }; val s = app.screen as SetupScreen; val starts = ArrayList<Float>(); val lines = ArrayList<Float>(); fun low() = at == "next" || at == "back" || at == "open"
         for (step in SetupScreen.Step.entries) { assertEquals(step, s.step); val p = s.focus.places; settle()
             if (step != SetupScreen.Step.DONE) { on { s.focus.at = if (step == SetupScreen.Step.LOOK) "theme:0" else p.keys.first { it != "next" && it != "back" } }; var n = 0; while (!low()) { press(Btn.DOWN); assertTrue("$step: down never comes to the buttons, but to $at", n++ < 8) }
                 val here = at; press(Btn.UP); assertFalse("$step: up leads back to the step", low()); press(Btn.DOWN); assertTrue("$step: and down again", low())
                 for (b in listOf("next", "back").filter(s::exists)) { on { s.focus.at = b }; press(Btn.UP); assertFalse("$step: up from $b (first $here)", low()) } }
+            whole(step)
             val first = if (step == SetupScreen.Step.WELCOME) "next" else "back"; starts += p[first]!!.left; lines += p[first]!!.center.y; if (step != SetupScreen.Step.DONE) { on { s.focus.at = "next" }; press(Btn.A) } }
-        if (beside) { assertEquals("they begin at one place: $starts", 1, starts.map { Math.round(it) }.toSet().size); assertEquals("in one line: $lines", 1, lines.map { Math.round(it) }.toSet().size)
-            val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot; assertEquals("the line of the hints", screen.bottom - 28 * u, lines[0], 2f) } }
-    @Test fun theWaysThroughTheSetup() = ways(true)
-    @Test @Config(qualifiers = SMALL) fun theWaysThroughTheSetupOnASmallScreen() = ways(true)
-    @Test @Config(qualifiers = PHONE) fun theWaysThroughTheSetupOnAPhone() = ways(false)
-    @Test @Config(qualifiers = SQUARE) fun theWaysThroughTheSetupOnASquareScreen() = ways(true)
+        assertEquals("they begin at one place: $starts", 1, starts.map { Math.round(it) }.toSet().size); assertEquals("in one line: $lines", 1, lines.map { Math.round(it) }.toSet().size)
+        val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot; assertEquals("the line of the hints", screen.bottom - 28 * u, lines[0], 2f) }
+    /** The buttons of a step are whole and on the screen, their words aren't cut, and nothing of the step comes near them. */
+    private fun whole(step: Any) { val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot; val s = app.screen!!; val p = s.focus.places.filterKeys { it in setOf("next", "back", "open") }; val top = p.values.minOf { it.top }
+        p.forEach { (id, b) -> assertTrue("$step: $id is on the screen: $b", b.left >= 0 && b.right <= screen.right && b.bottom <= screen.bottom) }; p.values.sortedBy { it.left }.zipWithNext().forEach { (a, b) -> assertTrue("$step: beside each other", a.right < b.left) }; var words = 0
+        texts().forEach { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(l); val b = n.boundsInRoot; val t = l[0].layoutInput.text.text
+            if (p.values.any { it.contains(b.center) }) { words++; assertFalse("$step: \"$t\" is cut", l[0].hasVisualOverflow || (0 until l[0].lineCount).any(l[0]::isLineEllipsized)) }
+            else if (b.height > 0 && b.center.y < top) assertTrue("$step: \"$t\" ends above the buttons", b.bottom <= top) }
+        assertEquals("$step: every button has its word", p.size, words) }
+    @Test fun theWaysThroughTheSetup() = ways()
+    @Test @Config(qualifiers = SMALL) fun theWaysThroughTheSetupOnASmallScreen() = ways()
+    @Test @Config(qualifiers = PHONE) fun theWaysThroughTheSetupOnAPhone() = ways()
+    @Test @Config(qualifiers = SMALL_PHONE) fun theWaysThroughTheSetupOnAPhone360Wide() = ways()
+    @Test @Config(qualifiers = PHONE_411) fun theWaysThroughTheSetupOnAPhone411Wide() = ways()
+    @Test @Config(qualifiers = SQUARE) fun theWaysThroughTheSetupOnASquareScreen() = ways()
 
-    /** On 4:3 the buttons stand in the last line without hints too, so the first press on a controller moves nothing and takes no focus away. */
-    @Test @Config(qualifiers = SQUARE) fun theFirstPressBringsTheHintsAndNextStays() { val was = noticed(false); try { open(s = { it.copy(setupDone = false, controller = 0) }) { it.withHearth() }; val s = app.screen as SetupScreen; val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
+    /** On 4:3 and on a phone held upright the buttons stand in the last line without hints too, so the first press on a controller moves nothing and takes no focus away. */
+    @Test @Config(qualifiers = SQUARE) fun theFirstPressBringsTheHintsAndNextStays() = firstPress()
+    @Test @Config(qualifiers = SMALL_PHONE) fun theFirstPressOnAPhone360Wide() = firstPress()
+    @Test @Config(qualifiers = PHONE_411) fun theFirstPressOnAPhone411Wide() = firstPress()
+    private fun firstPress() { val was = noticed(false); try { open(s = { it.copy(setupDone = false, controller = 0) }) { it.withHearth() }; val s = app.screen as SetupScreen; val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
         for (step in SetupScreen.Step.entries) { noticed(false); settle(); assertEquals(step, s.step); val b = if (step == SetupScreen.Step.DONE) "open" else "next"; on { s.focus.at = b }; settle(); assertFalse(app.showsHints); val before = s.focus.places[b]!!; assertEquals("$step: in the last line without hints", screen.bottom - 28 * u, before.center.y, 2f)
             noticed(true); press(Btn.R1); settle(); assertTrue("$step: the hints are there", app.showsHints); assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(", Select", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-            assertEquals("$step: keeps the focus", b, at); assertEquals("$step: stays in place", before, s.focus.places[b]!!); if (b == "next") press(Btn.A) } } finally { noticed(was) } }
+            assertEquals("$step: keeps the focus", b, at); assertEquals("$step: stays in place", before, s.focus.places[b]!!); whole(step); if (b == "next") press(Btn.A) } } finally { noticed(was) } }
     /** Whether the kit has noticed a controller; only a real press sets it otherwise. */
     @Suppress("UNCHECKED_CAST") private fun noticed(on: Boolean): Boolean { val f = FireController::class.java.declaredFields.first { it.name.startsWith("inUse") }.apply { isAccessible = true }; val m = f.get(FireController) as androidx.compose.runtime.MutableState<Boolean>; val was = m.value; rule.runOnUiThread { m.value = on }; return was }
 

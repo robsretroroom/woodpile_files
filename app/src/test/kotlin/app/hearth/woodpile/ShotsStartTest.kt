@@ -24,6 +24,7 @@ class ShotsStartTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun setupPhone1() = setup(0, "setup_1_phone", { it.copy(controller = 0) })
     @Test @Config(qualifiers = PHONE) fun setupPhone3() { bare(); setup(2, "setup_3_phone", { it.copy(controller = 0) }) }
     @Test @Config(qualifiers = PHONE) fun setupPhone4() = setup(3, "setup_4_phone", { it.copy(controller = 0) })
+    @Test @Config(qualifiers = SMALL_PHONE) fun setupPhone360() { bare(); pile.files = true; setup(2, "setup_3_phone_360") }
     @Test @Config(qualifiers = SQUARE) fun setupSquare() = setup(0, "setup_1_43", before = { it.withHearth() })
     @Test @Config(qualifiers = SMALL) fun setupSmall() = setup(0, "setup_1_small", before = { it.withHearth() })
     private fun tour(n: Int, name: String, s: (Settings) -> Settings = { it }) { open(s = s); on { it.startTour() }; repeat(n - 1) { press(Btn.A) }; shot(name) }
