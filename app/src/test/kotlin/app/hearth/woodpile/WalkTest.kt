@@ -91,8 +91,8 @@ class WalkTest : Shots() {
         press(Btn.A); assertEquals("note", at); reach("setup 3"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("acc:0", at); reach("setup 4"); on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals("open", at); reach("setup 5"); assertFalse("only Back and Open my files", app.top!!.exists("tour")); on { a -> a.top!!.focus.at = "open" }; press(Btn.A)
         assertTrue(app.s.setupDone); assertTrue("the tour starts by itself", app.top is Tour); press(Btn.START); assertTrue(app.top is HomeScreen); sound("home after the setup"); assertTrue(app.s.pins!!.isNotEmpty())
     }
-    @Test fun theSplashComesOnceAndAnyButtonSkipsIt() { open(s = { it.copy(setupDone = false, setupStep = 4, animations = true) }); rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(Btn.A) }; assertTrue(app.splash); rule.runOnUiThread { app.press(Btn.B) }; assertFalse(app.splash); assertTrue(app.top is HomeScreen) // the tour was seen before
-        rule.runOnUiThread { app.open(SetupScreen(app)); (app.screen as SetupScreen).let { s -> repeat(4) { s.press("next") }; s.press("open") } }; assertFalse("only after the first setup", app.splash) }
+    @Test fun anyButtonSkipsTheSplash() { open(s = { it.copy(setupDone = false, setupStep = 4, animations = true) }); rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(Btn.A) }; assertTrue(app.splash); rule.runOnUiThread { app.press(Btn.B) }; assertFalse(app.splash); assertTrue(app.top is HomeScreen) // the tour was seen before
+        rule.runOnUiThread { app.open(SetupScreen(app)); (app.screen as SetupScreen).let { s -> repeat(4) { s.press("next") }; s.press("open") } }; assertTrue("after every finished setup", app.splash); rule.runOnUiThread { app.press(Btn.A) }; assertFalse(app.splash); assertTrue("no tour by itself", app.top is HomeScreen) }
 
     // ---- real work, beside the screen ----
     @Test fun copyingAsksForATakenNameAndFinishes() {
@@ -105,12 +105,12 @@ class WalkTest : Shots() {
     @Test fun theSplashAfterEveryFinishedSetup() { open(s = { it.copy(animations = true, controller = 1) }); fun again() { on { a -> a.goHome(); a.open(SetupScreen(a)) }; settle(300) }
         again(); press(Btn.B); assertTrue("left early", app.top is HomeScreen); assertFalse(app.splash)
         again(); on { it.top!!.focus.at = "next" }; press(Btn.A); on { it.goHome() }; assertFalse(app.splash)
-        fun through() { again(); val s = app.screen as SetupScreen; while (s.step != SetupScreen.Step.DONE) { on { it.top!!.focus.at = "next" }; press(Btn.A) }; on { it.top!!.focus.at = "open" }; press(Btn.A) }
-        through(); assertTrue("finished again", app.splash); press(Btn.A); assertFalse(app.splash); assertTrue("no tour by itself", app.top is HomeScreen)
-        on { a -> a.change { it.copy(animations = false) } }; through(); assertFalse("without animations", app.splash); assertTrue(app.top is HomeScreen) }
+        fun through(splash: Boolean) { rule.mainClock.autoAdvance = true; again(); val s = app.screen as SetupScreen; while (s.step != SetupScreen.Step.DONE) { on { it.top!!.focus.at = "next" }; press(Btn.A) }; on { it.top!!.focus.at = "open" }; rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(Btn.A) }; assertEquals("after a finished setup", splash, app.splash) }
+        through(true); rule.runOnUiThread { app.press(Btn.A) }; assertFalse(app.splash); assertTrue("no tour by itself", app.top is HomeScreen)
+        on { a -> a.change { it.copy(animations = false) } }; through(false); assertTrue(app.top is HomeScreen) }
     /** Settings is the first row, with the focus on it; a copy that runs comes second. */
     @Test fun settingsIsTheFirstRowOfTheMenu() { open(); for (page in listOf<(App) -> Unit>({ it.goHome() }, { it.showFolder(downloads) })) for (busy in listOf(false, true)) { on { a -> a.closeAll(); page(a); a.running = if (busy) Running("Copying", 340, null) else null }; press(Btn.START); assertEquals("m:0", at)
-        val y = listOf("Settings", "Copying", "Free up space").map { w -> rule.onAllNodesWithText(w, useUnmergedTree = true).fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.top } }; if (busy) assertTrue("$y", y[0]!! < y[1]!! && y[1]!! < y[2]!!)
+        val y = listOf("Settings", "Copying…", "Free up space").map { w -> rule.onAllNodesWithText(w, useUnmergedTree = true).fetchSemanticsNodes().maxOfOrNull { it.boundsInRoot.top } }; if (busy) assertTrue("$y", y[0]!! < y[1]!! && y[1]!! < y[2]!!)
         press(Btn.DOWN); if (busy) { press(Btn.A); assertTrue(app.top is JobWindow); on { it.closeAll() }; press(Btn.START) } else press(Btn.UP); press(Btn.A); assertTrue(app.top is SettingsHome) }; on { it.running = null } }
     /** Every page behind another one has the round arrow at the top left, also with a controller. */
     @Test fun theArrowStandsOnEveryPageBehindAnother() { open(); val zip = File(downloads, "Super Metroid.zip")
