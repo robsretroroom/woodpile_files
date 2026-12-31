@@ -17,6 +17,7 @@ import app.hearth.woodpile.files.Outcome
 import app.hearth.woodpile.firelight.FireAboutWords
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.firelight.FireMessageSpec
+import app.hearth.woodpile.firelight.FireType
 import app.hearth.woodpile.firelight.fireSearchBelow
 import app.hearth.woodpile.ui.*
 import kotlinx.coroutines.Dispatchers
@@ -214,13 +215,13 @@ class StepsTest : Shots() {
     @Test @Config(qualifiers = EVEN) fun aFullHeaderEven() = fullHeader()
 
     // ---- the line beside a folder's name ----
-    private fun words(): List<androidx.compose.ui.text.TextLayoutResult> { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { it.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l) }; return l }
+    private fun laidOut(): List<androidx.compose.ui.text.TextLayoutResult> { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { it.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l) }; return l }
     /** What stands beside [name] in the header, and where; and where the name ends. */
     private fun beside(name: String): Triple<String, Rect?, Float> { val b = app.top!!.focus.places["back"]!!; val l = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().filter { it.boundsInRoot.width > 0 && it.boundsInRoot.center.y in b.top..b.bottom && it.boundsInRoot.left > b.right && it.boundsInRoot.right <= (app.top!!.focus.places["all"]?.left ?: Float.MAX_VALUE) }.map { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") to it.boundsInRoot }
         val n = l.single { it.first == name }.second; val rest = l.filter { it.first != name && it.second.left > n.left }; assertTrue("$rest", rest.size <= 1); return Triple(rest.firstOrNull()?.first ?: "", rest.firstOrNull()?.second, n.right) }
     /** The first of [lines] that fits whole is there, and nothing else. Gives it back. */
-    private fun fits(name: String, vararg lines: String): String { val (t, r, end) = beside(name); val view = app.top!!.focus.places["view"]!!; val sans = words().first { it.layoutInput.text.text == "New folder" }.layoutInput
-        val ask = androidx.compose.ui.text.TextMeasurer(sans.fontFamilyResolver, sans.density, sans.layoutDirection); val style = androidx.compose.ui.text.TextStyle(fontFamily = sans.style.fontFamily, fontSize = app.hearth.woodpile.firelight.FireType.BODY, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+    private fun fits(name: String, vararg lines: String): String { val (t, r, end) = beside(name); val view = app.top!!.focus.places["view"]!!; val sans = laidOut().first { it.layoutInput.text.text == "New folder" }.layoutInput
+        val ask = androidx.compose.ui.text.TextMeasurer(sans.fontFamilyResolver, sans.density, sans.layoutDirection); val style = androidx.compose.ui.text.TextStyle(fontFamily = sans.style.fontFamily, fontSize = FireType.BODY, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
         val room = view.left - 12 * u - end - 14 * u; val wide = lines.map { ask.measure(it, style, softWrap = false).size.width }; val i = wide.indexOfFirst { it <= room - 3 }.let { if (it < 0) lines.size else it }; val may = wide.indexOfFirst { it <= room + 3 }.let { if (it < 0) lines.size else it }
         println("BESIDE $name: '$t', room $room, $wide"); assertTrue("$name: '$t' in $room for ${lines.toList()} $wide", t == lines.getOrElse(i) { "" } || t == lines.getOrElse(may) { "" }); if (r != null) assertTrue("$r whole before $view", r.right <= view.left - 11 * u && r.left >= end + 13 * u); return t }
     /** On a narrow screen without a controller the line gets shorter instead of going away, and never says the order. */
