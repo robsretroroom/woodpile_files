@@ -6,7 +6,9 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 
 ## List for the next version
 
-Paul adds to it until he says "start". It is empty.
+Paul adds to it until he says "start".
+
+- **The next version waits for kit 42** and brings the new menus, together with the other apps. The instructions for them haven't come to this chat yet.
 
 ## Open
 
