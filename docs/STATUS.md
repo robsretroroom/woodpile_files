@@ -9,6 +9,7 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 Paul adds to it until he says "start".
 
 - With a controller on a narrow screen the line beside a folder's name reads "SD card, " with a loose comma for the first moment, until the files are counted. It was like that before rc10.
+- **Paul, 31 December:** on the first screen the page moves a little when the focus goes to "Pin a folder" or "Free up space". Cause: held sideways the page is 356 high, and on 1920 x 1080 there is room for 354.67, so it can scroll by 1.33 (3 pixels) and `follow` does it. The tests' 1280 x 720 has room for 358.6 and never showed it. Proposed, not decided: where the page is too long by 12 or less, the row of tiles (272) gets lower by exactly that, and nothing scrolls. With a test on 1920 x 1080 and on a phone held sideways.
 
 ## Open
 
