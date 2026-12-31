@@ -256,11 +256,14 @@ class StepsTest : Shots() {
     /** Where the page is too long by only a little, the tiles are lower by that, and no step moves it. [less]: by how much, in units. */
     private fun still(less: Float) { val many = (1..11).map { File(pile.inner.root, "Pinned $it").apply { mkdirs() }.path }; open(); val h = app.screen as HomeScreen
         for (cards in listOf(2, 1)) for (pins in listOf(0, 1, 3)) { pile.out = cards == 1; on { a -> a.change { it.copy(pins = many.take(pins)) }; a.refresh() }; on { h.focus.at = "last" }; val where = "$cards storages, $pins pinned"
-            assertEquals("$where: nothing to scroll", 0, h.scroll.maxValue); val tile = h.focus.places["last"]!!; assertEquals("$where: how high the tiles are", 272 - less, tile.height / u, 0.6f); val pill = h.focus.places["addpin"]!!; assertTrue("$where: $pill whole in ${h.view}", pill.bottom <= h.view.bottom - 11 * u && pill.height > 43 * u)
+            assertEquals("$where: nothing to scroll", 0, h.scroll.maxValue); val tile = h.focus.places["last"]!!; val pill = h.focus.places["addpin"]!!
+            // every part of the page is rounded to whole pixels: together that is less than 1. What is given up is no more than needed: the page ends exactly where its place does
+            assertEquals("$where: how high the tiles are", 272 - less, tile.height / u, if (less > 0) 1f else 0.5f); if (less > 0) assertEquals("$where: no more than needed", h.view.bottom, pill.bottom + 12 * u, 1.5f)
+             assertTrue("$where: $pill whole in ${h.view}", pill.bottom <= h.view.bottom - 11 * u && pill.height > 43 * u)
             val seen = HashSet<String>(); for (b in List(6) { Btn.DOWN } + Btn.UP + Btn.RIGHT + List(6) { Btn.UP } + List(6) { Btn.DOWN }) { press(b); seen += at; assertEquals("$where: at $at", 0, h.scroll.value); assertEquals("$where: at $at", tile.top, h.focus.places["last"]!!.top, 0.01f) }
             for (id in listOf("addpin", "space")) { on { h.focus.at = id }; assertEquals("$where: $id", tile.top, h.focus.places["last"]!!.top, 0.01f) }; assertTrue("$seen", "addpin" in seen) }
         // with many pinned folders the page is really longer: there it scrolls, and the buttons are whole
-        pile.out = false; on { a -> a.change { it.copy(pins = many) }; a.refresh() }; on { h.focus.at = "space" }; assertTrue(h.scroll.value > 0); assertEquals(272f, h.focus.places["last"]!!.height / u, 0.6f); assertTrue(h.focus.places["space"]!!.bottom <= h.view.bottom - 11 * u) }
+        pile.out = false; on { a -> a.change { it.copy(pins = many) }; a.refresh() }; on { h.focus.at = "last" }; on { h.focus.at = "space" }; assertTrue("${h.scroll.value} of ${h.scroll.maxValue}", h.scroll.value > 0); assertEquals(272f, h.focus.places["last"]!!.height / u, 0.6f); assertTrue(h.focus.places["space"]!!.bottom <= h.view.bottom - 11 * u) }
     @Test @Config(qualifiers = FULL) fun theFirstScreenKeepsStill1080() = still(1.33f)
     @Test @Config(qualifiers = SIDE) fun theFirstScreenKeepsStillSideways() = still(1.33f)
     @Test fun theFirstScreenKeepsStill() = still(0f)
