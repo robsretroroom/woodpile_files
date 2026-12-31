@@ -52,7 +52,7 @@ class DeviceAppTest {
             key(KeyEvent.KEYCODE_BUTTON_START); until("the Start menu") { app.top is StartMenu }; key(KeyEvent.KEYCODE_BUTTON_B); until("back") { app.top is FolderScreen }
             // Android's back, pressed and released, asks before it closes; then it only leaves, and what is being copied goes on to its end
             main { app.goHome(); app.run("Copying", 1, null, { st, _, rep -> repeat(60) { st.check(); rep(Progress(0, 1, it * 10L, 600, "x")); Thread.sleep(100) }; Outcome(1, 0, emptyList(), false) }, quiet = true) { o -> left = o } }; val w = window!!
-            back(); assertNotNull("it asks first", main { app.closing }); assertFalse(main { w.isFinishing }); back(); until("Woodpile is away") { !w.hasWindowFocus() && it.state == androidx.lifecycle.Lifecycle.State.CREATED }
+            back(); assertNotNull("it asks first", main { app.closing }); assertFalse(main { w.isFinishing }); back(); until("Woodpile is away") { !w.hasWindowFocus() && w.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED }
             assertFalse("left, not ended", main { w.isFinishing || w.isDestroyed }); assertNotNull("it still runs", main { app.running }); until("the copy, while Woodpile is away") { app.running == null }; assertEquals("to its end", 1, main { left?.done }); assertFalse(main { left!!.stopped })
         }
         dir.deleteRecursively()
