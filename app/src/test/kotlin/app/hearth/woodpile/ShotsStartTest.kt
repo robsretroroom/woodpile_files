@@ -53,6 +53,8 @@ class ShotsStartTest : Shots() {
     @Test @Config(qualifiers = SQUARE) fun tour1On43() = tour(1, "tour_1_43")
     @Test @Config(qualifiers = SQUARE) fun tour2On43() = tour(2, "tour_2_43")
     @Test @Config(qualifiers = EVEN) fun tour2On11() = tour(2, "tour_2_11")
+    @Test @Config(qualifiers = EVEN) fun tour4On11() = tour(4, "tour_4_11")
+    @Test @Config(qualifiers = EVEN) fun tour5On11() = tour(5, "tour_5_11")
     @Test @Config(qualifiers = PHONE) fun tourPhone2() = tour(2, "tour_2_phone") { it.copy(controller = 0) }
     @Test @Config(qualifiers = PHONE) fun tourPhone5() = tour(5, "tour_5_phone") { it.copy(controller = 0) }
     @Test fun splashLogs() { open(splash = 15.4f); shot("splash_logs") }

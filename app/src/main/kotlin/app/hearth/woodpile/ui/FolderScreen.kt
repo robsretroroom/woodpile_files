@@ -184,7 +184,17 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
 
     @Composable private fun ViewButton() = Round(this, "view", if (grid) FireIcons.list else FireIcons.grid, "View: $viewWord")
 
-    private fun summary(): String { val l = list; if (marking) return "${marks.size} marked, ${Words.size(l.entries.filter { it.file in marks }.sumOf { it.size })}"; if (!l.ready || l.gone) return ""; val n = if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else return ""; return n + if (l.entries.size > 1) ", " + l.sort.words.replaceFirstChar { it.lowercase() } else "" }
+    /** Beside the folder's [name], in a header [wide] pixels wide: the place with the number of files, else the place, else nothing. */
+    @Composable private fun longest(name: String, wide: Int): String? { val place = app.wayTo(dir).dropLast(1).lastOrNull()?.first; val ask = androidx.compose.ui.text.rememberTextMeasurer(); val serif = fireTitle(FireType.SCREEN_TITLE, app.pal.text); val sans = fireText(FireType.BODY, app.pal.sub)
+        fun long(t: String, s: androidx.compose.ui.text.TextStyle) = ask.measure(t, s, softWrap = false, maxLines = 1).size.width
+        // as FireScreenTitle stands: the arrow (44), 12, the name, 14, and this; 2 pixels for what is rounded
+        val room = wide - with(androidx.compose.ui.platform.LocalDensity.current) { (44.dp + 12.dp + 14.dp).toPx() } - 2 - long(name, serif)
+        return listOf(listOfNotNull(place, amount()).joinToString(", "), place ?: "").firstOrNull { it.isNotEmpty() && long(it, sans) <= room } }
+
+    /** "23 files", or null before they are counted. */
+    private fun amount(): String? { val l = list; return if (!l.ready || l.gone) null else if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else null }
+
+    private fun summary(): String { val l = list; if (marking) return "${marks.size} marked, ${Words.size(l.entries.filter { it.file in marks }.sumOf { it.size })}"; val n = amount() ?: return ""; return n + if (l.entries.size > 1) ", " + l.sort.words.replaceFirstChar { it.lowercase() } else "" }
 
     @Composable
     private fun Way(m: Modifier) {
@@ -260,7 +270,12 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             FireHeader(side = app.side, right = { if (marking) Pill(this@FolderScreen, "all", if (marks.size == list.entries.size) "None" else "All")
                 // without a controller there is no X and no Start: a finger finds here what only they lead to
                 if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() } }) {
-                FireScreenTitle(if (marking) "${marks.size} marked" else app.nameOf(dir), pal, sub = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else (app.wayTo(dir).dropLast(1).lastOrNull()?.first?.plus(", ") ?: "") + summary(), onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate)
+                val name = if (marking) "${marks.size} marked" else app.nameOf(dir)
+                val title: @Composable (String?) -> Unit = { sub -> FireScreenTitle(name, pal, sub = sub, onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate) }
+                val size = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else null
+                if (!app.wideRow) title(size ?: ((app.wayTo(dir).dropLast(1).lastOrNull()?.first?.plus(", ") ?: "") + summary()))
+                // beside "View" there is less room, and the order stands on its button below: the longest that fits whole
+                else BoxWithConstraints { title(size ?: longest(name, constraints.maxWidth)) }
             }
         }, left = {
             if (marking) listOf(Triple("copy", "Copy", FireIcons.copy), Triple("move", "Move", FireIcons.move), Triple("share", "Share", FireIcons.share), Triple("delete", "Delete", FireIcons.trash)).forEach { (id, w, ic) -> BigKey(this@FolderScreen, id, w, ic, Modifier.weight(1f)) }

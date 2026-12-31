@@ -38,11 +38,13 @@ class Tour(app: App) : Layer(app, "next") {
     private var whole: Rect? = null; private var wholeMost = 0
     private var framed: List<Pair<Rect, Float>> = emptyList()
     internal fun items(@Suppress("UNUSED_PARAMETER") density: Float): List<Pair<Rect, Float>> = framed
+    /** The light around each of them. */
+    internal var holes: List<Rect> = emptyList(); private set
 
     /** One way to show a step: what the frame goes round, with its corners. [moves]: it scrolls with the page. */
     private class Way(val items: List<Pair<Rect, Float>>, val moves: Boolean, val newest: Int = NEWEST, /** How far the page can be scrolled then, when that isn't what it is now. */ val most: Int? = null)
     /** Where everything goes: how far the page is scrolled, the frames, and the card's corner and width. */
-    private class Plan(val scroll: Int, val items: List<Pair<Rect, Float>>, val x: Int, val y: Int, val wide: Int, val newest: Int = NEWEST)
+    private class Plan(val scroll: Int, val items: List<Pair<Rect, Float>>, val x: Int, val y: Int, val wide: Int, val newest: Int = NEWEST, /** The light ends here: nothing of the header shines. */ val top: Float = 0f)
 
     /** What this step explains: one item, or several side by side. When not all of it fits beside the card, the next way has less. What scrolls stands where it is with the page at its beginning. */
     private fun ways(density: Float): List<Way> { val h = app.screen as? HomeScreen ?: return emptyList(); val p = h.focus.places; val tile = FireSpec.TILE_RADIUS.value * density; val at = h.view.top - h.begins
@@ -76,7 +78,9 @@ class Tour(app: App) : Layer(app, "next") {
                 // as little as possible, then everything as far down as it goes, then as far up
                 val from = kotlin.math.ceil(o.bottom - v.bottom - 1f).toInt().coerceAtLeast(0); val to = kotlin.math.floor(o.top + air - v.top + 1f).toInt().coerceAtMost(most); if (from > to) return null
                 listOf(was.coerceIn(from, to), from, to) }
-            for (s in stands) { val m = o.translate(0f, -s.toFloat()); val (x, y) = card(m) ?: continue; return Plan(if (w.moves) s else h?.scroll?.value ?: 0, w.items.map { it.first.translate(0f, if (w.moves) -s.toFloat() else 0f) to it.second }, Math.round(x), Math.round(y), cw, w.newest) }
+            for (s in stands) { val m = o.translate(0f, -s.toFloat()); val (x, y) = card(m) ?: continue; return Plan(if (w.moves) s else h?.scroll?.value ?: 0, w.items.map { it.first.translate(0f, if (w.moves) -s.toFloat() else 0f) to it.second }, Math.round(x), Math.round(y), cw, w.newest,
+                // at its beginning the page has 10 of air above the first tile; scrolled, a tile stands right below the header
+                if (w.moves && h != null && s > 0) h.view.top else 0f) }
         return null }
 
     @Composable override fun Draw() { val pal = app.pal; val h = app.screen as? HomeScreen; val d = LocalDensity.current.density
@@ -89,8 +93,8 @@ class Tour(app: App) : Layer(app, "next") {
             // whenever something on the start screen moves, the frame goes along
             h?.focus?.stamp; app.hintStamp; val full = minOf(FireTourSpec.CARD_WIDTH.roundToPx(), c.maxWidth - 24.dp.roundToPx())
             val plan = plan(ways(d), listOf(full, minOf(full, 360.dp.roundToPx())).distinct(), card::maxIntrinsicHeight, c.maxWidth, c.maxHeight, d); framed = plan.items; val shown = card.measure(androidx.compose.ui.unit.Constraints(minWidth = plan.wide, maxWidth = plan.wide))
-            val veil = subcompose("veil") { LaunchedEffect(plan.scroll, h?.scroll?.value, plan.newest) { h?.newest = plan.newest; h?.scroll?.scrollTo(plan.scroll) }; val m = FireTourSpec.HOLE.value * d
-                FireTourVeil(pal, plan.items.map { it.first }, plan.items.map { (r, _) -> r.inflate(m) }, plan.items.map { it.second }) }.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, c.maxHeight)) }
+            val veil = subcompose("veil") { LaunchedEffect(plan.scroll, h?.scroll?.value, plan.newest) { h?.newest = plan.newest; h?.scroll?.scrollTo(plan.scroll) }; val m = FireTourSpec.HOLE.value * d; holes = plan.items.map { (r, _) -> r.inflate(m).let { it.copy(top = maxOf(it.top, plan.top)) } }
+                FireTourVeil(pal, plan.items.map { it.first }, holes, plan.items.map { it.second }) }.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, c.maxHeight)) }
             layout(c.maxWidth, c.maxHeight) { veil.forEach { it.place(0, 0) }; shown.place(plan.x, plan.y) } }
     }
 }

@@ -212,4 +212,35 @@ class StepsTest : Shots() {
     @Test @Config(qualifiers = SMALL_PHONE) fun aFullHeader360() = fullHeader()
     @Test @Config(qualifiers = SQUARE) fun aFullHeader43() = fullHeader()
     @Test @Config(qualifiers = EVEN) fun aFullHeaderEven() = fullHeader()
+
+    // ---- the line beside a folder's name ----
+    private fun words(): List<androidx.compose.ui.text.TextLayoutResult> { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { it.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l) }; return l }
+    /** What stands beside [name] in the header, and where; and where the name ends. */
+    private fun beside(name: String): Triple<String, Rect?, Float> { val b = app.top!!.focus.places["back"]!!; val l = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().filter { it.boundsInRoot.width > 0 && it.boundsInRoot.center.y in b.top..b.bottom && it.boundsInRoot.left > b.right && it.boundsInRoot.right <= (app.top!!.focus.places["all"]?.left ?: Float.MAX_VALUE) }.map { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") to it.boundsInRoot }
+        val n = l.single { it.first == name }.second; val rest = l.filter { it.first != name && it.second.left > n.left }; assertTrue("$rest", rest.size <= 1); return Triple(rest.firstOrNull()?.first ?: "", rest.firstOrNull()?.second, n.right) }
+    /** The first of [lines] that fits whole is there, and nothing else. Gives it back. */
+    private fun fits(name: String, vararg lines: String): String { val (t, r, end) = beside(name); val view = app.top!!.focus.places["view"]!!; val sans = words().first { it.layoutInput.text.text == "New folder" }.layoutInput
+        val ask = androidx.compose.ui.text.TextMeasurer(sans.fontFamilyResolver, sans.density, sans.layoutDirection); val style = androidx.compose.ui.text.TextStyle(fontFamily = sans.style.fontFamily, fontSize = app.hearth.woodpile.firelight.FireType.BODY, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+        val room = view.left - 12 * u - end - 14 * u; val wide = lines.map { ask.measure(it, style, softWrap = false).size.width }; val i = wide.indexOfFirst { it <= room - 3 }.let { if (it < 0) lines.size else it }; val may = wide.indexOfFirst { it <= room + 3 }.let { if (it < 0) lines.size else it }
+        println("BESIDE $name: '$t', room $room, $wide"); assertTrue("$name: '$t' in $room for ${lines.toList()} $wide", t == lines.getOrElse(i) { "" } || t == lines.getOrElse(may) { "" }); if (r != null) assertTrue("$r whole before $view", r.right <= view.left - 11 * u && r.left >= end + 13 * u); return t }
+    /** On a narrow screen without a controller the line gets shorter instead of going away, and never says the order. */
+    private fun shorter(downloadsSay: String?) = without { val late = object : kotlinx.coroutines.CoroutineDispatcher() { var hold = false; val wait = ArrayList<Runnable>(); override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (hold) wait += block else block.run() }; fun go() { hold = false; while (wait.isNotEmpty()) wait.removeAt(0).run() } }
+        val short = File(pile.inner.root, "Ab"); for (i in 1..3) pile.file(File(short, "$i.txt"), 10, 1.0); val long = File(pile.inner.root, "A folder with a name so long that no phone in the world could ever show the whole of it"); pile.file(File(long, "Inside/1.txt"), 10, 1.0); val empty = File(pile.inner.root, "None").apply { mkdirs() }
+        open(late, s = { it.copy(controller = 0) }); fun go(d: File) { on { it.showFolder(d) }; settle() }
+        go(downloads); val d = fits("Downloads", "SD card, 23 files", "SD card"); if (downloadsSay != null) assertEquals(downloadsSay, d)
+        on { (it.screen as FolderScreen).press("view") }; assertEquals("the same with pictures", d, fits("Downloads", "SD card, 23 files", "SD card")); on { (it.screen as FolderScreen).press("view") }
+        go(short); assertEquals("This device, 3 files", fits("Ab", "This device, 3 files", "This device")); go(empty); assertEquals("This device", fits("None", "This device"))
+        go(long); assertEquals("", beside(long.name).first)
+        go(File(downloads, "Wallpapers")); fits("Wallpapers", "Download, 12 files", "Download"); go(File(long, "Inside")); assertEquals("its place is too long", "", fits("Inside", "${long.name}, 1 file", long.name))
+        go(pile.card.root); fits("SD card", "2 folders")
+        // the first moment: the place alone, without a comma, then the number too
+        for ((f, n, all) in listOf(Triple(short, "Ab", "This device, 3 files"), Triple(downloads, "Downloads", "SD card, 23 files"))) { on { it.goHome() }; late.hold = true; go(f); assertFalse((app.screen as FolderScreen).list.ready); fits(n, all.substringBefore(',')); rule.runOnUiThread { late.go() }; settle(); assertTrue((app.screen as FolderScreen).list.ready); fits(n, all, all.substringBefore(',')) }
+        // while marking it is the size, as before
+        on { (it.screen as FolderScreen).marks += File(downloads, "Notes.txt") }; assertEquals("2 KB", beside("1 marked").first) }
+    @Test @Config(qualifiers = PHONE) fun theLineGetsShorter() = shorter("SD card, 23 files")
+    @Test @Config(qualifiers = SMALL_PHONE) fun theLineGetsShorter360() = shorter(null)
+    @Test @Config(qualifiers = EVEN) fun theLineGetsShorterEven() = shorter("SD card, 23 files")
+    @Test @Config(qualifiers = SQUARE) fun theLineGetsShorter43() = shorter("SD card, 23 files")
+    @Test @Config(qualifiers = PHONE) fun withAControllerTheLineStays() { open(); on { it.showFolder(downloads) }; assertEquals("SD card, 23 files, newest first", beside("Downloads").first) }
+    @Test @Config(qualifiers = SQUARE) fun withAControllerTheLineStays43() { open(); on { it.showFolder(downloads) }; assertEquals("SD card, 23 files, newest first", beside("Downloads").first) }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +44,10 @@ class HomeScreen(app: App) : Layer(app, "last") {
     internal var begins = 0f
     /** How many of the newest files the folder opened last shows. Fewer only while the tour explains it on a low screen. */
     internal var newest by mutableIntStateOf(NEWEST); internal val newestAll get() = minOf(NEWEST, last?.entries?.count { !it.folder } ?: 0)
+    /** Whether "Trash" in the bar makes room: only under a card of the tour whose hints need its place, never under the last one, which explains it. */
+    internal fun trashGives(density: Float): Boolean { val t = app.overlays.lastOrNull() as? Tour ?: return false; app.hintStamp; focus.stamp; if (t.step == 4 || !app.showsHints) return false; val r = focus.places["trash"] ?: return false
+        // 20 is the least between the app's button and the hints in the kit's bar
+        return t.hints.any { h -> app.hintPlaces[h.btn.name]?.let { it.left < r.right + 20 * density && it.right > r.left && it.top < r.bottom && it.bottom > r.top } == true } }
     val pins get() = app.places().filter { !it.storage }
     fun read() {
         val d = app.s.lastFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { app.device.there(it) && it.isDirectory } ?: app.volumes.map { File(it.root, "Download") }.firstOrNull { it.isDirectory } ?: pins.firstOrNull()?.dir ?: app.volumes.firstOrNull()?.root ?: return
@@ -76,7 +81,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
         if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
             FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireDimMark(FireApp.Woodpile, pal) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
         Frame(this, header = { FireHeader(side = app.side, right = { if (app.narrow && !app.square) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
-            beside = !app.narrow || app.square, left = { if (app.narrow && !app.square) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) } },
+            beside = !app.narrow || app.square, left = { if (app.narrow && !app.square) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.drawWithContent { if (!trashGives(density)) drawContent() }.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) } },
             wide = { Wide(this@HomeScreen, "addpin", "Pin a folder"); Wide(this@HomeScreen, "space", "Free up space") }, end = { WideSearch(this@HomeScreen) }) {
             val gap = FireSpec.GAP; val p = pins
             Column(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { view = placeOf(it) }.fireListFade(scroll).verticalScroll(scroll).onGloballyPositioned { begins = placeOf(it).top }.padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {

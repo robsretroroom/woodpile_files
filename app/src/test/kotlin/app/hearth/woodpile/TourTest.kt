@@ -1,10 +1,12 @@
 package app.hearth.woodpile
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.ui.*
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.*
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -48,4 +50,42 @@ class TourTest : Shots() {
     @Test @Config(qualifiers = SMALL_PHONE) fun upright360ByTouch() = all(0)
     @Test @Config(qualifiers = SIDE) fun phoneSideways() = all(1)
     @Test @Config(qualifiers = SIDE) fun phoneSidewaysByTouch() = all(0)
+
+    // ---- the header and "Trash" beside the card ----
+    /** Nothing in the header shines beside the light: its title is as dark on every card as the rest behind the veil. */
+    private fun dark(controller: Int) = without { val many = (1..11).map { File(pile.inner.root, "Pinned $it").apply { mkdirs() }.path }; open(s = { it.copy(controller = controller) }); val bad = ArrayList<String>(); var seen = 0; var scrolled = 0
+        fun blue(): Int { val f = File("build/tmp/header.png"); rule.onRoot().captureRoboImage(f.path); val p = android.graphics.BitmapFactory.decodeFile(f.path); val r = rule.onNodeWithText("Woodpile", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            return (r.top.toInt() until r.bottom.toInt()).maxOf { y -> (r.left.toInt() until r.right.toInt()).maxOf { x -> android.graphics.Color.blue(p.getPixel(x, y)) } } }
+        val bright = blue(); assertTrue("without the tour it is bright: $bright", bright > 200)
+        for (pins in listOf(3, 11)) { on { a -> a.change { it.copy(pins = many.take(pins)) } }; on { it.startTour() }; for (i in 0..4) { settle(); val t = app.top as Tour; val h = app.screen as HomeScreen; val title = rule.onNodeWithText("Woodpile", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            if (i < 3 && h.scroll.value > 0) { scrolled++; for (o in t.holes) if (o.top < h.view.top - 0.5f) bad += "$pins pinned, card ${i + 1}: the light begins at ${o.top}, the page at ${h.view.top}" }
+            for ((o, r) in t.holes.zip(t.items(u).map { it.first })) if (o.top > r.top + 1.5f || o.left > r.left || o.right < r.right || o.bottom < r.bottom) bad += "card ${i + 1}: $r isn't whole in $o"
+            // a card that lies over the title has bright words of its own
+            val card = rule.onNodeWithText("${i + 1} OF 5", useUnmergedTree = true).fetchSemanticsNode().positionInRoot; if (card.y - 22 * u > title.bottom || card.x - 22 * u > title.right) { seen++; val b = blue(); if (b > 150) bad += "$pins pinned, card ${i + 1}: the title shines, $b" }
+            if (i < 4) press(Btn.A) }; press(Btn.START) }
+        assertEquals("", bad.joinToString("\n")); assertTrue("$seen seen", seen >= 4); println("TOURDARK $seen seen, $scrolled scrolled") }
+    @Test @Config(qualifiers = SQUARE) fun theHeaderStaysDark43() = dark(1)
+    @Test @Config(qualifiers = SQUARE) fun theHeaderStaysDark43ByTouch() = dark(0)
+    @Test @Config(qualifiers = EVEN) fun theHeaderStaysDarkEven() = dark(1)
+    @Test @Config(qualifiers = EVEN) fun theHeaderStaysDarkEvenByTouch() = dark(0)
+    @Test fun theHeaderStaysDark() = dark(1)
+
+    /** The hints that lie on "Trash". A and Start always stand there. */
+    private fun onTrash(): List<String> { val r = app.screen!!.focus.places["trash"]!!; val l = app.top!!.hints.mapNotNull { h -> val w = "${app.letter(h.btn)}, ${h.word}"; rule.onAllNodesWithContentDescription(w, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.let { w to it.boundsInRoot } }
+        assertTrue("$l", l.any { it.first.startsWith("${app.letter(Btn.A)}, ") }); return l.filter { it.second.overlaps(r) }.map { "${it.first} ${it.second} on $r" } }
+    /** "Trash" is left out only under a card whose hints need its place. */
+    private fun trash(gives: Set<Int>) { val many = (1..11).map { File(pile.inner.root, "Pinned $it").apply { mkdirs() }.path }; open(); val h = app.screen as HomeScreen
+        for (pins in listOf(0, 3, 11)) { on { a -> a.change { it.copy(pins = many.take(pins)) } }; val ids = h.focus.places.keys.filter { h.exists(it) }; assertTrue("$ids", ids.containsAll(listOf("last", "vol:0", "vol:1", "addpin", "space", "trash")) && ids.count { it.startsWith("pin:") } == pins)
+            for (id in ids) { on { h.focus.at = id }; assertEquals("the focus on $id", emptyList<String>(), onTrash()); assertFalse("it always stays", h.trashGives(u)) }; on { h.focus.at = "last" }
+            on { it.startTour() }; for (i in listOf(0, 1, 2, 3, 4, 3, 4)) { while ((app.top as Tour).step != i) press(if ((app.top as Tour).step < i) Btn.A else Btn.B); settle(); assertEquals("card ${i + 1}", i in gives, h.trashGives(u)); assertEquals("card ${i + 1}", i in gives, onTrash().isNotEmpty()) }
+            on { it.closeAll() }; assertFalse(h.trashGives(u)); assertEquals(emptyList<String>(), onTrash()) } }
+    @Test @Config(qualifiers = SQUARE) fun trashOn43() = trash(emptySet())
+    @Test @Config(qualifiers = EVEN) fun trashOnEven() = trash(setOf(3))
+    @Test @Config(qualifiers = SMALL) fun trashSmall() = trash(emptySet())
+    /** Its left edge is drawn on card 3 and not on card 4, and on the last card its words are bright. */
+    @Test @Config(qualifiers = EVEN) fun trashIsDrawnOrNot() { open(); on { it.startTour() }
+        fun shown(): android.graphics.Bitmap { val f = File("build/tmp/trash.png"); rule.onRoot().captureRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path) }
+        val r = app.screen!!.focus.places["trash"]!!; fun edge(): Int { val p = shown(); val l = ((r.left - 4 * u).toInt()..(r.left + 6 * u).toInt()).map { android.graphics.Color.red(p.getPixel(it, r.center.y.toInt())) }; return l.max() - l.min() }
+        press(Btn.A, Btn.A); val there = edge(); press(Btn.A); val gone = edge(); assertTrue("$there with it, $gone without", there > gone + 3)
+        press(Btn.A); val p = shown(); assertTrue("it is lit", (r.left.toInt() until r.right.toInt()).maxOf { android.graphics.Color.blue(p.getPixel(it, r.center.y.toInt())) } > 180) }
 }
