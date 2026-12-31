@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         WindowInsetsControllerCompat(window, window.decorView).let { it.hide(WindowInsetsCompat.Type.systemBars()); it.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
         FireController.start(this); FireSounds.init(applicationContext)
         getSystemService(StorageManager::class.java).registerStorageVolumeCallback(mainExecutor, cards)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (app.splash) app.endSplash() else app.touch { app.sounds.back(); app.goBack() } } })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (app.splash) app.endSplash() else app.touch { app.sounds.back(); app.goBack(android = true) } } })
         if (app.stack.isEmpty()) { app.start(); Crash.take(application)?.let { app.show(CrashScreen(app, it)) } }
         app.link.applySound()
         if (b == null) received(intent)
@@ -55,15 +55,17 @@ class MainActivity : ComponentActivity() {
         }
     }
     public override fun onNewIntent(i: Intent) { super.onNewIntent(i); received(i) }
-    private fun received(i: Intent?) { if (i?.action != Intent.ACTION_VIEW) return; val u: Uri = i.data ?: return; val t = i.type
-        app.work({ device.received(u, t) }) { f -> if (f == null) app.say("The file can’t be read", false) else openFile(app, f, if (Kind.of(f.name) == Kind.PICTURE) f.parentFile?.listFiles()?.filter { it.isFile && Kind.of(it.name) == Kind.PICTURE }?.sortedBy { it.name.lowercase() }.orEmpty() else listOf(f)) } }
+    private fun received(i: Intent?) { if (i?.action != Intent.ACTION_VIEW) { app.startedAlone(); return }; val u: Uri = i.data ?: return; val t = i.type
+        app.work({ device.received(u, t) }) { f -> if (f == null) app.say("The file can’t be read", false) else app.openFor(f, if (Kind.of(f.name) == Kind.PICTURE) f.parentFile?.listFiles()?.filter { it.isFile && Kind.of(it.name) == Kind.PICTURE }?.sortedBy { it.name.lowercase() }.orEmpty() else listOf(f)) } }
 
     override fun onResume() { super.onResume(); app.stillAndroid = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; app.link.ask(applicationContext); app.back() }
     override fun onPause() { super.onPause(); let(); (app.screen as? VideoScreen)?.let { it.engine.pause(); it.keepPlace() } }
     override fun onStop() { super.onStop(); if (!app.s.background && app.player.playing) app.player.toggle() }
     override fun onDestroy() { getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(cards); app.link.quiet(applicationContext); if (device.window === this) { device.window = null; device.askNotes = null }; super.onDestroy() }
 
-    override fun dispatchTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_DOWN) app.touched = true; return super.dispatchTouchEvent(e) }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_DOWN) app.touched = true
+        // a tap anywhere takes the message for closing away. The gesture for "back" begins as a touch too, but Android cancels that: it is no tap
+        return if (e.actionMasked == MotionEvent.ACTION_UP) app.other { super.dispatchTouchEvent(e) } else super.dispatchTouchEvent(e) }
 
     // ---- keys ----
 

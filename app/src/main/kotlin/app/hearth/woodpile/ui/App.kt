@@ -40,6 +40,9 @@ class Running(val verb: String, val files: Int, /** The name when it is a single
 /** File access, notifications, installing apps. */
 data class Grants(val files: Boolean, val notes: Boolean, val install: Boolean)
 
+/** The message before Woodpile closes. [letter]: it came from B, else from Android's back. */
+class Closing(val letter: Boolean)
+
 /** One message at the bottom. [ok]: a lit ember, a coal, or neither. */
 data class Note(val text: String, val ok: Boolean?, val long: Boolean = false)
 
@@ -60,6 +63,14 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     var note by mutableStateOf<Note?>(null); private set
     /** The tests put another version in here. It stands before the updates, which read it at once. */
     var version: String = BuildConfig.VERSION_NAME.removeSuffix("-debug")
+    /** The first of the two presses that close Woodpile was just made. */
+    var closing by mutableStateOf<Closing?>(null); private set
+    private var byAndroid = false
+    /** The page of the settings that was open last. It lives as long as Woodpile runs. */
+    var settingsPage = 0
+    /** The page of a file that another app opened, and its song: B leads back to that app. */
+    var handed: Layer? = null; private set
+    private var handedSong: File? = null
     var running by mutableStateOf<Running?>(null); internal set
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
@@ -132,7 +143,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun goHome() { overlays.clear(); while (stack.size > 1) stack.removeAt(stack.lastIndex); top?.settle() }
 
     fun say(text: String, ok: Boolean? = true, long: Boolean = false) {
-        val n = Note(text, ok, long); note = n; if (ok != null) sounds.message()
+        closing = null; val n = Note(text, ok, long); note = n; if (ok != null) sounds.message()
         later(if (long) 5000 else 3000) { if (note === n) note = null }
     }
 
@@ -140,11 +151,11 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     /** One press of [b]: what it does, and the one sound for it. */
     private var atEdge = false
-    fun press(b: Btn, again: Boolean = false) {
+    fun press(b: Btn, again: Boolean = false) = other {
         touched = false
-        if (splash) { if (!again) endSplash(); return }
-        val t = top ?: return
-        if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return }
+        if (splash) { if (!again) endSplash(); return@other }
+        val t = top ?: return@other
+        if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return@other }
         sounds.once {
             when (b) {
                 Btn.A -> { t.settle(); if ((!t.reading || t.exists(t.focus.at)) && !t.dead(t.focus.at)) { sounds.select(); t.press(t.focus.at) } }
@@ -155,10 +166,27 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         }
     }
     fun canHold(): Boolean { val t = top ?: return false; if (splash) return false; t.settle(); return t.holds(t.focus.at) && (!t.reading || t.exists(t.focus.at)) }
-    fun hold() { val t = top ?: return; t.settle(); if (t.holds(t.focus.at)) sounds.once { sounds.select(); t.hold(t.focus.at) } }
+    fun hold() = other { val t = top ?: return@other; t.settle(); if (t.holds(t.focus.at)) sounds.once { sounds.select(); t.hold(t.focus.at) } }
     /** A finger did something: the same answer as from the controller. */
-    fun touch(f: () -> Unit) { touched = true; sounds.once { sounds.select(); f(); top?.settle() } }
-    fun goBack(): Boolean { val t = top ?: return false; return t.back() }
+    fun touch(f: () -> Unit) = other { touched = true; sounds.once { sounds.select(); f(); top?.settle() } }
+    /** One step back, from B or from Android ([android]). From the page of a file that another app opened, the last step leads to that app. */
+    fun goBack(android: Boolean = false): Boolean { val t = top ?: return false; byAndroid = android; val r = t.back()
+        if (t === handed && t !in stack) { handed = null; device.leave() }; return r }
+
+    // ---- closing ----
+
+    /** No step is left: the first press says so for 3 seconds, the second one leaves. Everything that runs goes on, as with Home. */
+    fun askClose() {
+        val s = handedSong; handedSong = null
+        if (closing != null || s != null && player.song == s) { closing = null; device.leave(); return }
+        note = null; val c = Closing(!byAndroid); closing = c; later(3000) { if (closing === c) closing = null }
+    }
+    /** Any press or tap takes that message away, unless it brought it. */
+    fun <T> other(f: () -> T): T { val c = closing; return f().also { if (closing === c) closing = null } }
+    /** Opens [f] for another app. */
+    fun openFor(f: File, around: List<File>) { val was = screen; openFile(this, f, around); handed = screen.takeIf { it !== was }; handedSong = f.takeIf { app.hearth.woodpile.Kind.of(it.name) == app.hearth.woodpile.Kind.MUSIC } }
+    /** Woodpile was started by itself, from Hearth or the home screen. */
+    fun startedAlone() { handed = null; handedSong = null }
 
     // ---- files ----
 

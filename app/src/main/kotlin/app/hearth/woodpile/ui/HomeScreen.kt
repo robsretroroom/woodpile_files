@@ -46,7 +46,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.narrow && !app.square; else -> id in setOf("search", "addpin", "space", "trash") }
     override fun move(dir: Btn): Boolean { fresh = false; return super.move(dir) }
     override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"
-    override fun back() = false.also { app.device.leave() }
+    override fun back(): Boolean { app.askClose(); return true }
     override val hints get() = if (closed) listOf(Hint(Btn.A, "Select")) else listOfNotNull(Hint(Btn.A, "Open"), if (focus.at == "last" || focus.at.startsWith("pin:") || focus.at.startsWith("vol:")) Hint(Btn.X, "Options") else null, Hint(Btn.Y, "Search"), Hint(Btn.START, "Menu"))
     private fun at(id: String): File? = when { id == "last" -> last?.dir; id.startsWith("vol:") -> app.volumes.getOrNull(id.drop(4).toInt())?.root; id.startsWith("pin:") -> pins.getOrNull(id.drop(4).toInt())?.dir; else -> null }
     override fun press(id: String) { if (!closed) at(id)?.let { app.showFolder(it); return }; when (id) {

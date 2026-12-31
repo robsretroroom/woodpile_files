@@ -72,7 +72,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                     val field: @Composable (Modifier) -> Unit = { m -> Column(m, Arrangement.spacedBy(12.dp)) {
                         FireField(shown(), hint, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)
                         if (secret) FireSettingRow("Show the password", pal, lit("see"), Modifier.item(this@NameQuestion, "see"), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill(this@NameQuestion, "no", "Cancel"); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill(this@NameQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
                     } }
                     if (app.upright) Column(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(20.dp)) { field(Modifier); keys.Draw(this@NameQuestion, key) }
                     else Row(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(24.dp)) { keys.Draw(this@NameQuestion, key); field(Modifier.weight(1f)) }
@@ -90,7 +90,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onDone = { finish() }),
                     decorationBox = { inner -> Box(Modifier.card(app, 16.dp).padding(horizontal = 16.dp, vertical = 12.dp)) { if (v.text.isEmpty()) Txt(hint, FireType.ROW, pal.sub); inner() } })
                 if (secret) FireSettingRow("Show the password", pal, lit("see"), Modifier.padding(top = 8.dp).item(this@NameQuestion, "see"), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
-            } }) { Pill(this@NameQuestion, "no", "Cancel"); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
+            } }) { Pill(this@NameQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
         } }
     }
 }
@@ -104,28 +104,41 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
     private val keys = Keys(app); private val own = app.ownKeys
     override val rows = Rows.plain("s") { hits.size }
     /** The hints of every Firelight search, from the kit. */
-    override val hints get() = if (!own) emptyList() else fireSearchHints(query.isNotEmpty(), hits.isNotEmpty(), rows.index(focus.at) != null).map { Hint(Btn.valueOf(it.key.uppercase()), it.label) }
-    override fun exists(id: String) = id == "where" && dir != null || id == "field" && !own || id == "back" || own && keys.exists(id) || (rows.index(id) ?: -1) in hits.indices
+    override val hints get() = if (!own) emptyList() else if (focus.at == "wider") listOf(Hint(Btn.L1, "Keys"), Hint(Btn.A, "Select"), Hint(Btn.B, "Back"))
+        else fireSearchHints(query.isNotEmpty(), hits.isNotEmpty() || wider, rows.index(focus.at) != null).map { Hint(Btn.valueOf(it.key.uppercase()), if (it.key == "R1" && wider) "Everywhere" else it.label) }
+    /** Nothing found in this folder: the button that searches everywhere stands in the box. */
+    private val wider get() = dir != null && !everywhere && !busy && hits.isEmpty() && query.isNotBlank()
+    /** That button was just pressed: the first result gets the focus, unless something else is pressed meanwhile. */
+    private var goThere = false
+    override fun exists(id: String) = id == "where" && dir != null || id == "wider" && wider || id == "field" && !own || id == "back" || own && keys.exists(id) || (rows.index(id) ?: -1) in hits.indices
     override fun home() = if (own) "k:1:0" else "back"
     private var stop = Stopper(); private var job: kotlinx.coroutines.Job? = null
     fun ask(q: String) {
         query = q; stop.stop(); val st = Stopper(); stop = st; job?.cancel()
         if (q.isBlank()) { hits = emptyList(); busy = false; settle(); return }
         busy = true; val roots = if (everywhere || dir == null) app.volumes.map { it.root } else listOf(dir); val hidden = app.s.hidden
-        job = app.later(if (app.animate) 250 else 0) { app.work({ runCatching { Finder.find(roots, q, hidden, st) }.getOrNull() }) { l -> if (st === stop && l != null) { hits = fireSearchOrder(l.sortedBy { it.path }, q) { it.name }.map { Entry(it, it.name, it.isDirectory, if (it.isDirectory) 0 else it.length(), it.lastModified()) }; busy = false; settle() } } }
+        job = app.later(if (app.animate) 250 else 0) { app.work({ runCatching { Finder.find(roots, q, hidden, st) }.getOrNull() }) { l -> if (st === stop && l != null) { hits = fireSearchOrder(l.sortedBy { it.path }, q) { it.name }.map { Entry(it, it.name, it.isDirectory, if (it.isDirectory) 0 else it.length(), it.lastModified()) }; busy = false; if (goThere) { goThere = false; if (hits.isNotEmpty() && focus.at == back) focus.at = rows.id(0) }; settle() } } }
     }
     override fun press(id: String) { val i = rows.index(id); when {
         i != null -> { val e = hits[i]; app.close(this); if (e.folder) app.showFolder(e.file) else { app.showFolder(e.file.parentFile!!, e.file); if (e.kind != Kind.ARCHIVE) openFile(app, e.file, listOf(e.file)) else openFile(app, e.file, emptyList()) } }
+        id == "wider" -> { everywhere = true; focus.at = back; goThere = true; ask(query) }
         id == "where" -> { everywhere = !everywhere; ask(query) }; id == "back" -> { app.sounds.back(); back() }; id == "field" -> Unit
-        else -> put(keys.press(id, query)) } }
+        else -> { key = id; put(keys.press(id, query)) } } }
     /** What was typed now. A space only counts after a letter. */
-    private fun put(q: String) { if (q == query || q == "$query " && (query.isEmpty() || query.endsWith(' '))) return; ask(q) }
+    private fun put(q: String) { if (q == query || q == "$query " && (query.isEmpty() || query.endsWith(' '))) return; goThere = false; ask(q) }
     /** The key that had the focus last: L1 goes back to it from a result. */
     private var key = "k:1:0"
-    override fun move(dir: Btn): Boolean { if (keys.at(focus.at) != null) key = focus.at; return super.move(dir) }
+    private val back get() = if (own) key else home()
+    /** The results stand below the keys, not beside them. */
+    private var below = false
+    /** The button stands in the middle of the box: from every key at that side the way leads to it, as to a result, and back. */
+    override fun move(dir: Btn): Boolean { val from = focus.at; val onKey = keys.at(from) != null; if (onKey) key = from; if (super.move(dir)) return true
+        if (from == "wider" && own && dir == Btn.LEFT && !below) { focus.at = key; return true }
+        if (!onKey || !wider || dir != if (below) Btn.DOWN else Btn.RIGHT) return false; focus.at = "wider"; return true }
     override fun button(b: Btn): Boolean { val i = rows.index(focus.at)
         if (i != null) when (b) { Btn.X -> app.show(OptionsMenu(app, listOf(hits[i].file), null)); Btn.L1 -> { if (!own) return false; focus.at = key }; else -> return false }
-        else if (b == Btn.R1) { if (hits.isEmpty()) return false; if (keys.at(focus.at) != null) key = focus.at; focus.at = rows.id(rows.last.coerceIn(hits.indices)) }
+        else if (focus.at == "wider") { if (b != Btn.L1 || !own) return false; focus.at = key }
+        else if (b == Btn.R1) { if (hits.isEmpty() && !wider) return false; if (keys.at(focus.at) != null) key = focus.at; focus.at = if (wider) "wider" else rows.id(rows.last.coerceIn(hits.indices)) }
         else if (!own) return false
         else when (b) { Btn.L1 -> keys.type("Shift", query); Btn.X, Btn.Y, Btn.SELECT -> { if (query.isEmpty()) return false; put(keys.type(when (b) { Btn.X -> "Delete"; Btn.Y -> "Space"; else -> "Clear" }, query)) }; else -> return false }
         return true }
@@ -143,15 +156,15 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
     private val place get() = if (everywhere || dir == null) "Search everywhere" else "Search in ${app.nameOf(dir)}"
     @Composable private fun Where() { if (dir != null) Pill(this, "where", if (everywhere) "Everywhere" else app.nameOf(dir)) }
     /** What stands in the box while there are no results. */
-    private val empty get() = if (hits.isNotEmpty() || busy) null else if (query.isBlank()) FireSearchEmpty("Search your files", (if (!own) "Type a name." else if (app.upright) "Pick letters above." else "Pick letters on the left.") + " Results show up here.")
-        else FireSearchEmpty("Nothing found", if (everywhere || dir == null) "No file or folder has “${query.trim()}” in its name." else "Not in ${app.nameOf(dir)}. Try everywhere.")
+    @Composable private fun empty(under: Boolean) = if (hits.isNotEmpty() || busy) null else if (query.isBlank()) FireSearchEmpty("Search your files", (if (!own) "Type a name." else if (under) "Pick letters above." else "Pick letters on the left.") + " Results show up here.")
+        else FireSearchEmpty("Nothing found", if (everywhere || dir == null) "No file or folder has “${query.trim()}” in its name." else "Not in ${app.nameOf(dir)}.", if (wider) FireSearchButton("Search everywhere", "Everywhere", lit("wider"), Modifier.item(this, "wider", "Search everywhere")) else null)
     @Composable override fun Draw() {
-        val pal = app.pal; val size = LocalSize.current; val hints = hintsOf(this)
-        val key = minOf(fireSearchKey(size.width), (size.width - app.side * 2 - 27.dp) / 10, if (app.upright) 46.dp else (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6)
+        val pal = app.pal; val size = LocalSize.current; val hints = hintsOf(this); val under = fireSearchBelow(size.width, size.height); below = under
+        val key = minOf(fireSearchKey(size.width), (size.width - app.side * 2 - 27.dp) / 10, if (under) 46.dp else (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6)
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSearchScreen(FireApp.Woodpile, query, place, count(), pal, Modifier.weight(1f), keys = own, upright = app.upright, headerRight = { Where(); Clock() }, keyGrid = { keys.Draw(this@SearchScreen, key) },
+            FireSearchScreen(FireApp.Woodpile, query, place, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock() }, keyGrid = { keys.Draw(this@SearchScreen, key) },
                 onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m) }),
-                empty = empty, side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }) }
+                empty = empty(under), side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }) }
     }
     /** The field for Android's keyboard, with the look of the kit's. */
     @Composable private fun Field(m: Modifier) { val pal = app.pal; val f = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { f.requestFocus() } }

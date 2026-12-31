@@ -94,7 +94,7 @@ fun hintsOf(layer: Layer): List<FireHint> {
     if (app.top !== layer && app.top !is StartMenu) return emptyList()
     // the order of every bar goes by the button's role, not by the letter printed on it
     val roles = java.util.IdentityHashMap<FireHint, String>()
-    return fireInOrder(layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onClick = { app.press(h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it]!! }
+    return fireInOrder(layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onFirst = h.with?.let { { app.press(h.btn); app.touched = true } }, onClick = { app.press(h.with ?: h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it]!! }
 }
 private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 

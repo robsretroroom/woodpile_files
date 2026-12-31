@@ -19,6 +19,8 @@ class ShotsFilesTest : Shots() {
     @Test fun homeOneStorage() { pile.out = true; open(s = { it.copy(lastFolder = "") }); shot("home_one_storage") }
     @Test fun homeNoAccess() { pile.files = false; open(); shot("home_no_access") }
     @Test fun homeMessage() { open(); on { it.say("Moved 3 files to SD card") }; shot("home_message") }
+    @Test fun homeClosing() { open(); press(Btn.B); shot("home_closing") }
+    @Test @Config(qualifiers = PHONE) fun homeClosingPhone() { open(s = { it.copy(controller = 0) }); on { it.goBack(android = true) }; shot("home_closing_phone") }
     @Test fun folder() { open(); on { it.showFolder(downloads) }; shot("folder") }
     @Test fun folderLight() { open(s = { it.copy(theme = "Light", accent = 2) }); on { it.showFolder(downloads) }; press(Btn.DOWN, Btn.DOWN, Btn.DOWN, Btn.DOWN); shot("folder_light") }
     @Test fun folderMarked() { open(); on { it.showFolder(downloads) }; press(Btn.Y, Btn.DOWN, Btn.A, Btn.DOWN, Btn.A); shot("folder_marked") }

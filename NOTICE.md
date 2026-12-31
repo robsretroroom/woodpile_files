@@ -4,7 +4,7 @@ What Woodpile is built with, and under which licences. The app shows this under 
 
 ## Woodpile
 Licence: GPL 3.0
-By: Copyright (c) 2026 Paul Ghimboasa
+By: Copyright © 2026 Paul Ghimboasa (Rob’s Retro Room)
 Text: LICENSE
 Woodpile is free software under the GNU General Public License, version 3. Source code: https://github.com/robsretroroom/woodpile_files
 

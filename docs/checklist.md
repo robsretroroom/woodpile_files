@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc9
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc10
 
-Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -17,7 +17,7 @@ Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md
 13. **Match Hearth** takes over theme, accent and sound volume. The buttons are a switch of their own.
 14. **Themes.** Dark, Light, AMOLED and Flare from the kit's palette, no colour of Woodpile's own. Over pictures and videos the look is always Dark.
 15. **Empty, error, download.** An icon that fits the page (`FireDimIcon`), else the logo (`FireDimMark`), a title and a sentence (`Nothing`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; never a coal; `FireDownloading` for copies and the update.
-16. **Setup.** Welcome (Hearth's two switches when Hearth is there, then the confirm button), Files, Extras, Look (not with Match Hearth), Done. Without file access the last step says "Almost there" and where to allow it (`ui/SetupScreen.kt`).
+16. **Setup.** Welcome (Hearth's two switches when Hearth is there, then the confirm button), Files, Extras, Look (not with Match Hearth), Done. Without file access the last step says "Almost ready" and where to allow it (`ui/SetupScreen.kt`).
 17. **Artwork words:** not in Woodpile.
 
 ## The three passages of 29 December
@@ -71,4 +71,16 @@ Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md
 - **The camera** held upright: the strip holds its room, the header follows directly, and windows begin below it (`ShotsCameraTest`, with a cutout as Android reports it).
 - **Hints:** each has its `onClick` (`hintsOf`), and a tap anywhere in the bar's height counts (`WalkTest.aTapAboveAHintCounts`).
 - **The tour:** A is "Next", on the last card "Open my files" (`WalkTest.theToursNext`). On the card that button stands at the right edge, "Back" and "Skip tour" at the left (`FitTest.theToursButtons…`).
-- **Licences:** the kit joins the lines, and lines made only of dashes or equals signs are left out (`withoutRules`, `ui/Updates.kt`); `LicenceTextTest` checks the words of every file and Fontconfig's comments.
+- **Licences:** the kit joins the lines, and lines made only of dashes or equals signs are left out, by the kit too; `LicenceTextTest` checks the words of every file and Fontconfig's comments.
+
+## Kit 42
+
+- **Every action can be reached:** `ReachTest` has every action of every menu by name and does each one, sideways, upright and on 4:3, with a controller and with a finger. It passed on the old menus first. Five actions can't be reached by finger where no controller is in use on a narrow screen; the test names them, and no other may join.
+- **The Start menu in a folder:** "View" with List or Pictures, then "Sort by" (`StartMenu`, `ui/Windows.kt`; `StepsTest.theStartMenuInAFolder`).
+- **The search:** "Search everywhere" (`wider` in `SearchScreen`, `ui/TextEntry.kt`) and `fireSearchBelow` (`StepsTest.searchEverywhere…`, `onASquareScreenTheResultsStandBelow`).
+- **Closing:** `App.askClose` and `App.goBack` (`ui/App.kt`), drawn in `ui/Root.kt` with `FireKeyMessage`. `moveTaskToBack`, never `finish` (`AndroidDevice.leave`). A tap counts when the finger leaves the screen, because Android's gesture begins as a touch and is then cancelled. `StepsTest`, `StartTest` and, during a copy on a real Android, `DeviceAppTest`.
+- **A file from another app:** `App.openFor`; a start by itself ends it (`StepsTest.aFileFromAnotherApp…`).
+- **The settings** open on the page opened last (`App.settingsPage`), and "About this setting" is 244 wide (`ABOUT_WIDTH`). No text had to be shortened (`AboutTest`).
+- **The tour and the windows:** Start ends the tour on every card, and hint and button never show together (`StepsTest.startOnlyEndsTheTour…`); buttons beside the main one and "Close" are `Quiet` (`buttonsBesideTheMainOneAreQuiet`).
+- **Two keys in one hint** have an action each: `onFirst` in `hintsOf` (`StepsTest.aTapOnEachOfTwoKeys`).
+- **Android's large letters** change nothing: Woodpile sizes its text by the screen (`StepsTest.largeLettersChangeNothing`).

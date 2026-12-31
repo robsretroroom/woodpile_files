@@ -116,6 +116,8 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             else -> entry(id)?.let { e -> if (marking) mark(e) else openEntry(e) }
         }
     }
+    /** What the folder shows now, as the Start menu and a screen reader say it. */
+    val viewWord get() = if (grid) "Pictures" else "List"
     fun turnView() { val g = !grid; val e = entry()?.file; app.change { it.copy(grids = it.grids + (dir.path to g)) }; e?.let { wanted = it; reread() } }
     fun newFolder() = app.show(NameQuestion(app, "New folder", "", "Name of the folder") { n -> app.work({ runCatching { app.mover.newFolder(dir, n) } }) { r -> r.onSuccess { wanted = it; app.refresh() }.onFailure { app.say(nameTrouble(it, n), false) } } })
     fun share(l: List<File>) { if (l.any { it.isDirectory }) app.say("Folders can’t be shared. Pack them first", null) else if (!app.device.share(l)) app.say("No app takes this", null) }
@@ -171,7 +173,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
                 FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), maxWidth = null, keys = keys, animate = app.animate,
                     onL1 = { app.press(Btn.L1) }, onR1 = { app.press(Btn.R1) }) { i, tab, on -> FireScrollTabLabel(tab, on, lit("tab:$i"), pal, app.animate, Modifier.item(this@FolderScreen, "tab:$i", tab.label)) }
             }
-        }, left = { Round(this@FolderScreen, "view", if (grid) FireIcons.list else FireIcons.grid, if (grid) "Show as a list" else "Show as pictures") }) {
+        }, left = { Round(this@FolderScreen, "view", if (grid) FireIcons.list else FireIcons.grid, "View: $viewWord") }) {
             if (!grid || panel.not()) Row(Modifier.fillMaxWidth().padding(horizontal = app.side + 6.dp).height(26.dp), verticalAlignment = Alignment.CenterVertically) { Way(Modifier.weight(1f)); Txt(summary(), FireType.SMALL, pal.sub) }
             if (grid) Grid(Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(horizontal = app.side).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Rowss(Modifier.weight(1f).fillMaxHeight())

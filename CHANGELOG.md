@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0-rc10
+- Before it closes, Woodpile asks for a second press. Copying, unpacking and music go on afterwards.
+- A file that another app opened leads back to that app with the first press.
+- In a folder's menu "View" switches between List and Pictures, and "Sort by" stands below it.
+- When a search in a folder finds nothing, a button searches everywhere. On a square screen the results stand below the keys.
+- The settings open on the page you opened last, and each theme says what it does.
+- In a window the buttons beside the main one are quieter. "Skip tour" stands only once.
+- The setup says "Almost ready" when Woodpile can't see your files yet.
+- With a finger each of two keys in a hint, such as L1 and R1, does its own thing.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/cbb11ad
+
 ## 0.3.0-rc9
 - Windows in the setup no longer show button hints on top of "Next".
 - In the tour "Next" stands at the right edge of the card.

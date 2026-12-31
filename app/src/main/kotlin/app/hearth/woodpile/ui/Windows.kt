@@ -59,7 +59,7 @@ open class Question(app: App, private val title: String, val text: String?, priv
         // too many for one row on a narrow screen: the row wraps
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            acts.forEachIndexed { i, a -> Pill(this@Question, "b:$i", a.word, style = if (a.danger) FireButtonStyle.Danger else if (a.main) FireButtonStyle.Accent else FireButtonStyle.Glass) }
+            acts.forEachIndexed { i, a -> Pill(this@Question, "b:$i", a.word, style = if (a.danger) FireButtonStyle.Danger else if (a.main) FireButtonStyle.Accent else if (acts.any { it.main || it.danger }) FireButtonStyle.Quiet else FireButtonStyle.Glass) }
         }
     }
 }
@@ -141,7 +141,7 @@ class Choose(app: App, private val title: String, private val words: List<String
         }) {} }
     }
 }
-fun SortMenu(app: App, l: Listing) = Choose(app, "Order of ${app.nameOf(l.dir)}", Sort.entries.map { it.words }, l.sort.ordinal) { i -> app.change { it.copy(sorts = it.sorts + (l.dir.path to Sort.entries[i])) }; l.resort() }
+fun SortMenu(app: App, l: Listing) = Choose(app, "Sort ${app.nameOf(l.dir)} by", Sort.entries.map { it.words }, l.sort.ordinal) { i -> app.change { it.copy(sorts = it.sorts + (l.dir.path to Sort.entries[i])) }; l.resort() }
 
 /**
  * The entries of a menu, each [high] with [gap] between them. When only a little room is missing, the gaps go and the entries get as low
@@ -217,7 +217,7 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
         val f = from as? FolderScreen
         if (f != null) {
             add(Opt("Home", FireIcons.home) { app.goHome() }); add(Opt("Search here", FireIcons.search) { app.open(SearchScreen(app, f.dir)) }); add(Opt("New folder", FireIcons.folder) { f.newFolder() })
-            add(Opt("Order", FireIcons.sliders, f.list.sort.words) { app.show(SortMenu(app, f.list)) }); add(Opt(if (f.grid) "Show as a list" else "Show as pictures", if (f.grid) FireIcons.list else FireIcons.grid) { f.turnView() })
+            add(Opt("View", if (f.grid) FireIcons.grid else FireIcons.list, f.viewWord) { f.turnView() }); add(Opt("Sort by", FireIcons.sortBy, f.list.sort.words) { app.show(SortMenu(app, f.list)) })
         } else add(Opt("Search", FireIcons.search) { app.open(SearchScreen(app, null)) })
         add(Opt("Free up space", FireIcons.biggest) { app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) } }); add(Opt("Trash", FireIcons.trash) { app.open(TrashScreen(app)) })
     }
@@ -242,7 +242,7 @@ class Details(app: App, private val f: File) : Window(app, "ok") {
         Card(f.name, null, content = {
             val l = listOfNotNull("Kind" to if (f.isDirectory) "Folder" else Kind.words(f.name), "Size" to (s?.let { Words.size(it.bytes) + if (f.isDirectory) ", ${Words.files(it.files)}" else "" } ?: "Counting…"), facts, "Changed" to Words.moment(f.lastModified(), app.device.h24()), "Where" to app.wayTo(f.parentFile ?: f).joinToString(" › ") { it.first })
             l.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(16.dp)) { Txt(k, FireType.BODY, app.pal.sub, Modifier.width(110.dp)); Txt(v, FireType.BODY, modifier = Modifier.weight(1f), lines = 3) } }
-        }) { Pill(this@Details, "ok", "Close") }
+        }) { Pill(this@Details, "ok", "Close", style = FireButtonStyle.Quiet) }
     }
 }
 
@@ -263,7 +263,7 @@ class PackQuestion(app: App, private val what: List<File>, private val then: () 
     @Composable override fun Draw() = Card("Pack ${app.things(what)}", null, content = {
         FireSettingRow("Kind", app.pal, lit("kind"), Modifier.follow(this@PackQuestion, "kind").item(this@PackQuestion, "kind"), animate = app.animate) { FireSettingValue(Packs.words[Packs.all.indexOf(kind)], app.pal, lit("kind"), animate = app.animate) }
         if (kind == Packs.ZIP) FireSettingRow("Password", app.pal, lit("lock"), Modifier.follow(this@PackQuestion, "lock").item(this@PackQuestion, "lock"), sub = "Without it nobody can open the archive, not even you", animate = app.animate) { FireSwitch(password != null, app.pal, onFocusFill = lit("lock")) }
-    }) { Pill(this@PackQuestion, "no", "Cancel"); Pill(this@PackQuestion, "go", "Next", style = FireButtonStyle.Accent) }
+    }) { Pill(this@PackQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@PackQuestion, "go", "Next", style = FireButtonStyle.Accent) }
 }
 
 /** Where to unpack to. [only]: what is marked in the archive, null for everything. */

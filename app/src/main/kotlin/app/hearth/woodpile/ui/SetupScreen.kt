@@ -52,7 +52,7 @@ class SetupScreen(app: App) : Layer(app, "") {
     /** A phone held upright: one card per row, and the logo at the top of every step. */
     private val tall get() = app.narrow && app.upright
     private fun go(d: Int) { val l = steps; step = l[(l.indexOf(step) + d).coerceIn(l.indices)]; app.change { it.copy(setupStep = step.ordinal) }; scroll.dispatchRawDelta(-100_000f); look(); focus.at = home() }
-    override fun back(): Boolean { if (step != Step.WELCOME) { go(-1); return true }; if (again) { app.close(this); return true }; return app.device.leave().let { true } }
+    override fun back(): Boolean { if (step != Step.WELCOME) { go(-1); return true }; if (again) { app.close(this); return true }; app.askClose(); return true }
 
     private fun byHand(what: String) = app.change { it.copy(setupByHand = (it.setupByHand - what) + what) }
     override fun press(id: String) { when {
@@ -85,7 +85,7 @@ class SetupScreen(app: App) : Layer(app, "") {
             return r }
     }
 
-    private fun title() = when (step) { Step.WELCOME -> "Welcome to Woodpile"; Step.FILES -> "Access to your files"; Step.EXTRAS -> "A few extras"; Step.LOOK -> "Make it yours"; Step.DONE -> if (app.grants.files) "The fire is lit" else "Almost there" }
+    private fun title() = when (step) { Step.WELCOME -> "Welcome to Woodpile"; Step.FILES -> "Access to your files"; Step.EXTRAS -> "A few extras"; Step.LOOK -> "Make it yours"; Step.DONE -> if (app.grants.files) "The fire is lit" else "Almost ready" }
     private fun text() = when (step) {
         Step.WELCOME -> "Copy, move and unpack files, look at pictures, play music and videos."; Step.FILES -> "Woodpile needs it to show your files. Nothing is uploaded."
         Step.EXTRAS -> "All optional. You find them in Settings too."; Step.LOOK -> "You find both in Settings too."

@@ -18,6 +18,10 @@ class ShotsWorkTest : Shots() {
     @Test fun startMenuHome() { open(); press(Btn.START); shot("menu_home") }
     @Test fun startMenu() { folder(); press(Btn.START); shot("menu_folder") }
     @Test fun startMenuLight() { folder { it.copy(theme = "Light") }; press(Btn.START); shot("menu_folder_light") }
+    @Test @Config(qualifiers = SQUARE) fun startMenuSquare() { folder(); press(Btn.START); shot("menu_folder_43") }
+    @Test @Config(qualifiers = EVEN) fun startMenuEven() { folder(); press(Btn.START); shot("menu_folder_11") }
+    @Test @Config(qualifiers = PHONE) fun startMenuPhone() { folder(); press(Btn.START); shot("menu_folder_phone") }
+    @Test fun startMenuAmoled() { folder { it.copy(theme = "AMOLED") }; press(Btn.START); shot("menu_folder_amoled") }
     @Test fun order() { folder(); on { it.show(SortMenu(it, (it.screen as FolderScreen).list)) }; shot("order") }
     @Test fun trashQuestion() { folder(); on { it.askTrash(listOf(shotFile)) }; shot("trash_question") }
     @Test fun savesQuestion() { open(); on { it.askTrash(listOf(File(pile.card.root, "Hearth/Saves/snes/Super Metroid.srm"))) }; shot("trash_question_saves") }
@@ -56,7 +60,15 @@ class ShotsWorkTest : Shots() {
     @Test fun copyEmpty() { File(pile.inner.root, "Empty").mkdirs(); open(); on { it.showFolder(downloads); it.open(TwoSides(it, listOf(song), false)) }; press(Btn.A, Btn.DOWN, Btn.A); shot("copy_empty") }
     @Test fun searchEmpty() { open(); on { it.open(SearchScreen(it, null)) }; shot("search_empty") }
     @Test fun searchResult() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("me") }; settle(600); press(Btn.R1); shot("search_result") }
-    @Test fun searchNothing() { folder(); on { it.open(SearchScreen(it, (it.screen as FolderScreen).dir)); (it.screen as SearchScreen).ask("zebra") }; settle(600); shot("search_nothing") }
+    private fun nothing(n: String, s: (Settings) -> Settings = { it }) { open(s = s); on { it.showFolder(downloads); it.touched = !it.showsHints; it.open(SearchScreen(it, downloads)); (it.screen as SearchScreen).ask("zebra") }; settle(600); shot(n) }
+    @Test fun searchNothing() = nothing("search_nothing")
+    @Test fun searchNothingLight() = nothing("search_nothing_light") { it.copy(theme = "Light") }
+    @Test fun searchNothingAmoled() = nothing("search_nothing_amoled") { it.copy(theme = "AMOLED") }
+    @Test @Config(qualifiers = SQUARE) fun searchNothing43() = nothing("search_nothing_43")
+    @Test @Config(qualifiers = EVEN) fun searchNothing11() = nothing("search_nothing_11")
+    @Test @Config(qualifiers = PHONE) fun searchNothingPhone() = nothing("search_nothing_phone") { it.copy(controller = 0) }
+    @Test @Config(qualifiers = PHONE) fun searchNothingPhoneKeys() = nothing("search_nothing_phone_keys")
+    @Test @Config(qualifiers = EVEN) fun search11() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search_11") }
     @Test @Config(qualifiers = PHONE) fun searchPhoneKeys() { open(); on { it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("me") }; settle(600); shot("search_phone_keys") }
     @Test fun search() { open(); on { it.open(SearchScreen(it, null)) }; on { (it.screen as SearchScreen).ask("ma") }; settle(600); shot("search") }
     @Test @Config(qualifiers = PHONE) fun searchPhone() { open(s = { it.copy(controller = 0) }); on { it.touched = true; it.open(SearchScreen(it, null)); (it.screen as SearchScreen).ask("ha") }; settle(600); shot("search_phone") }

@@ -61,13 +61,21 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
             // the newest thing over the page; those under it wait
             val t = app.overlays.lastOrNull()
             if (t != null) key(t) { Over(app, t) }
-            app.note?.let { n -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 12.dp + if (app.narrow && !app.showsHints || app.screen is SetupScreen) FireTouchSpec.HEIGHT else if (app.showsHints) FireSpec.BAR else 0.dp), contentAlignment = Alignment.BottomCenter) { FireMessage(n.text, pal, ok = n.ok) } }
+            val c = app.closing; val n = app.note
+            if (c != null || n != null) Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 12.dp + under(app, uh.dp, per)), contentAlignment = Alignment.BottomCenter) {
+                if (c == null) FireMessage(n!!.text, pal, ok = n.ok) else if (c.letter) FireKeyMessage("Press", pal, key = app.letter(Btn.B), after = "again to close Woodpile") else FireKeyMessage("Go back again to close Woodpile", pal) }
             if (app.splash || splashAt != null) Splash(app, splashAt)
         }
         // whatever a screen does: the focus never stands on something that isn't drawn
         val top = app.top; val at = top?.focus?.at
         LaunchedEffect(top, at, app.changes, app.narrow, app.upright) { if (top != null) { repeat(4) { withFrameNanos { } }; top.rescue() } }
     }
+}
+
+/** What a message at the bottom stands over: the bar with the hints, or the large buttons, in the setup wherever they begin. */
+private fun under(app: App, high: androidx.compose.ui.unit.Dp, per: Float): androidx.compose.ui.unit.Dp {
+    (app.screen as? SetupScreen)?.let { s -> s.focus.stamp; val top = s.focus.places.filterKeys { it == "next" || it == "open" || it == "back" }.values.minOfOrNull { it.top }; return if (top == null) FireTouchSpec.HEIGHT else high - (top / per).dp }
+    return if (app.narrow && !app.showsHints) FireTouchSpec.HEIGHT else if (app.showsHints) FireSpec.BAR else 0.dp
 }
 
 /** A window or a menu over the page: the page behind is dimmed, and the bar shows the window's own hints. The setup has none, and neither have the windows in it. */

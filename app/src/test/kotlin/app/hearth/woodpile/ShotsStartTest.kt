@@ -14,6 +14,8 @@ class ShotsStartTest : Shots() {
     @Test fun setup1HearthOff() = setup(0, "setup_1_hearth_off", before = { it.withHearth() })
     @Test fun setupLearn() = setup(0, "setup_learn", {it}, {}, Btn.A)
     @Test fun setupLetter() { setup(0, "setup_1b", { it }, {}, Btn.A); rule.runOnUiThread { app.learning!!.invoke(true) }; shot("setup_letter") }
+    @Test fun setupClosing() = setup(0, "setup_closing", { it }, {}, Btn.B)
+    @Test @Config(qualifiers = PHONE) fun setupClosingPhone() = setup(0, "setup_closing_phone", { it.copy(controller = 0) }, {}, Btn.B)
     @Test fun setup2() { bare(); setup(1, "setup_2") }
     @Test fun setup2Backup() { File(pile.card.root, "Hearth/Backups/woodpile-backup-20261220-101010.json").writeText(Backups.text(Settings(accent = 3))); setup(1, "setup_2_backup") }
     @Test fun setup3() { bare(); pile.files = true; setup(2, "setup_3") }

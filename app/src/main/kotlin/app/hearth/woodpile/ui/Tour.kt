@@ -25,9 +25,9 @@ class Tour(app: App) : Layer(app, "next") {
         2 -> if (keys) "Pin the folders you use often. Inside a folder, L1 and R1 switch between them." else "Pin the folders you use often."
         3 -> if (keys) "Press ${app.letter(Btn.X)} on a file to see what you can do with it. Hold ${app.letter(Btn.A)} to mark several." else "Tap the three dots on a file to see what you can do with it. Hold a file to mark several."
         else -> "Deleted files stay here for 30 days. Until then you can put them back." }
-    override fun exists(id: String) = id == "next" || id == "back" && step > 0 || id == "skip" && step < 4 && (step == 0 || !keys)
+    override fun exists(id: String) = id == "next" || id == "back" && step > 0 || id == "skip" && step < 4 && !keys
     override fun home() = "next"
-    override val hints get() = listOfNotNull(Hint(Btn.A, if (step < 4) "Next" else "Open my files"), if (step > 0) Hint(Btn.B, "Back") else null, if (step == 3) Hint(Btn.X, "Options") else null, Hint(Btn.START, "Skip tour"))
+    override val hints get() = listOfNotNull(Hint(Btn.A, if (step < 4) "Next" else "Open my files"), if (step > 0) Hint(Btn.B, "Back") else null, if (step == 3) Hint(Btn.X, "Options") else null, if (step < 4) Hint(Btn.START, "Skip tour") else null)
     private fun end() { app.close(this); (app.screen as? HomeScreen)?.let { it.focus.at = it.home() } }
     override fun press(id: String) { when (id) { "back" -> { app.sounds.back(); step-- }; "skip" -> end(); else -> if (step < 4) step++ else end() }; focus.at = "next" }
     override fun back(): Boolean { if (step > 0) { step--; focus.at = "next" } else end(); return true }
@@ -50,7 +50,7 @@ class Tour(app: App) : Layer(app, "next") {
         FireTourVeil(pal, l.map { it.first }, holes, l.map { it.second })
         val around = if (holes.isEmpty()) null else Rect(holes.minOf { it.left }, holes.minOf { it.top }, holes.maxOf { it.right }, holes.maxOf { it.bottom })
         Layout({ FireTourCard(names[step], text(step), step, 5, pal, Modifier.widthIn(max = FireTourSpec.CARD_WIDTH)) {
-            if (step > 0) Pill(this@Tour, "back", "Back"); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour"); Spacer(Modifier.weight(1f)); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }, Modifier.fillMaxSize()) { ms, c ->
+            if (step > 0) Pill(this@Tour, "back", "Back", style = FireButtonStyle.Quiet); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour", style = FireButtonStyle.Quiet); Spacer(Modifier.weight(1f)); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }, Modifier.fillMaxSize()) { ms, c ->
             val edge = 12.dp.roundToPx(); val low = c.maxHeight - (if (app.showsHints) FireSpec.BAR.roundToPx() else 0) - edge
             val p = ms.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth - 2 * edge, maxHeight = low - edge)); val w = p.width; val h = p.height
             layout(c.maxWidth, c.maxHeight) { val a = around; var x = (c.maxWidth - w) / 2; var y = (low - h) / 2

@@ -39,4 +39,15 @@ class StartTest {
         rule.activityRule.scenario.onActivity { it.onNewIntent(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://nobody/1"), "image/png")) }
         for (i in 1..100) { idle(); if (app.note != null) break; Thread.sleep(20) }; assertNotNull("it says so instead of falling over", app.note)
     }
+    /** Android's back as it really comes: the key pressed and released, through the window. */
+    private fun back() { rule.runOnUiThread { for (a in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) rule.activity.dispatchKeyEvent(KeyEvent(0, 0, a, KeyEvent.KEYCODE_BACK, 0)) }; idle() }
+    private fun finger(vararg what: Int) { rule.runOnUiThread { val t = android.os.SystemClock.uptimeMillis(); for (a in what) android.view.MotionEvent.obtain(t, t, a, 300f, 200f, 0).let { rule.activity.dispatchTouchEvent(it); it.recycle() } }; idle() }
+    @Test fun androidsBackAsksBeforeItCloses() { idle(); val down = android.view.MotionEvent.ACTION_DOWN
+        // the setup's first step
+        back(); assertEquals(false, app.closing?.letter); assertFalse(rule.activity.isFinishing)
+        // the gesture begins as a touch that Android takes away again: the message stays for the second one
+        finger(down, android.view.MotionEvent.ACTION_CANCEL); assertNotNull(app.closing); finger(down, android.view.MotionEvent.ACTION_UP); assertNull("a tap takes it away", app.closing)
+        rule.runOnUiThread { app.change { it.copy(setupDone = true, tourDone = true, confirmIsB = false, confirmLetter = "") }; app.goHome(); app.stack.removeAll { it is SetupScreen } }; idle()
+        key(KeyEvent.KEYCODE_BUTTON_B); assertEquals(true, app.closing?.letter); back(); assertNull("the second press leaves", app.closing); assertFalse("and never ends anything", rule.activity.isFinishing); back(); assertNotNull(app.closing); key(KeyEvent.KEYCODE_BUTTON_B); assertNull(app.closing); assertFalse(rule.activity.isFinishing)
+        rule.runOnUiThread { app.open(SettingsHome(app)) }; back(); assertTrue(app.top is HomeScreen); assertNull(app.closing) }
 }
