@@ -12,7 +12,7 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 **Done**
 
 - All of kit 42 (`cbb11ad`), pushed as `d837b57`: GitHub passed everything there (321 screen and logic tests, 78 for files and archives, 13 on each of the two Androids). `docs/checklist.md`, "Kit 42", says what is where.
-- Paul's two faults, written after that commit, so GitHub has not run them yet:
+- Paul's two faults, written after that commit. GitHub passed everything on `e1cee8f`: 350 screen and logic tests, 78 for files and archives, 13 on each of the two Androids.
   1. *The tour's card never covers what it explains* (`ui/Tour.kt`, `ui/HomeScreen.kt`, `TourTest`). The page scrolls first, then the card stands beside, above or below. Two storages that don't fit give a frame round the first only; many pinned folders give a frame round as many rows as fit.
   2. *Every action by finger without a controller* (`ui/FolderScreen.kt`, `ui/HomeScreen.kt`, `ui/ArchiveScreen.kt`, `RowDots` in `ui/Common.kt`). `ReachTest` has no list of gaps any more.
 - Nothing in `core/`, and nothing that copies, moves, packs, unpacks or deletes, was changed. The archive's main button hands the marked names to the question that was there already.
@@ -22,17 +22,18 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 - The tour's first card can't fit beside the folder opened last on 4:3 and square: the tile and the card together are higher than the screen. While that card shows, the tile lists fewer of the newest files (two or one, not three). Afterwards it is as before.
 - Where 12 from the screen's edge is too much, the card goes to 4; on the smallest 16:9 screen (640 x 360) it can be 360 wide, not 400.
 
-**Tests, run in the chat only:** passed: Tour (12), Reach (8), Steps (58), Walk, Fit, Look and all the picture tests. Not run again since the two faults: About, LicenceText, Logic and Start tests, the files and archives, and both Androids. No test is known to fail.
+**Looked at,** on `e1cee8f` and `bc0e908`: all changed pictures, and every changed screen on 16:9, the smallest 16:9, 4:3, square, and phones 412 and 360 wide, one of them also sideways, by touch and with a controller, with large letters, a very long folder name, 100 marked files and 11 pinned folders. Exactly the expected pictures changed (12, and 4 new). `docs/firelight-pictures/` still has the old ones.
 
-**Half done**
+**Stopped before the release, waiting for Paul's answer**
 
-- *Pictures:* drawn and compared by number, but nobody has looked at them yet, and `docs/firelight-pictures/` still has the old ones. Changed: `archive_phone`, `camera_folder_phone`, `camera_window_phone`, `folder_phone`, `folder_phone_marked`, `folder_phone_song`, `pictures_phone` (the new buttons), `tour_2` to `tour_5`, `tour_5_phone` (the card's new place). New: `archive_phone_marked`, `tour_1_43`, `tour_2_43`, `tour_2_11`. No other picture should change.
-- `CHANGELOG.md` and `docs/checklist.md` don't have the two faults yet; the checklist still speaks of five actions a finger can't reach.
+1. *The tour's light reaches into the header,* on 4:3 and square, when the page stands right below it: the hole is 12 larger than the item, and the foot of the "p" in "Woodpile" shines (`tour_1_43`). Proposed: the hole ends where the page begins (`HomeScreen.view`), as in Wildfire.
+2. *Card 4 of the tour, square with a controller:* the hint "A Next" lies on the dimmed "Trash". The hints are the same as in rc9. Proposed: no "Trash" there where the hints need its place.
+3. *A folder on a narrow screen without a controller:* beside the new "View" there is often no room for the line with place, number of files and order, and the kit leaves it out whole. Proposed: it stays so; the order still stands on its button.
 
 **Left**
 
-1. Look at those pictures on one sheet, and at every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, with large letters, also a header with a very long folder name and with 100 marked files (`StepsTest.aFullHeader...` measures it). If something is cut off, overlaps, or scrolls that didn't before: stop and show Paul. The tour's page that scrolls on purpose is fine.
-2. Bring `CHANGELOG.md` and `docs/checklist.md` up to date, push to `firelight-kit` without `[skip ci]`, read the log, save the pictures.
+1. Build what Paul says to the three points, each with a test, and look at the tour again on 4:3 and square.
+2. Push to `firelight-kit` without `[skip ci]`, read the log, save the pictures.
 3. When every test ran and passed and only the expected pictures changed, push the same commit to `release-0.3.0`, and check the release, its APK and its checksum. Stop and report first if code for copying, moving, packing, unpacking or deleting had to change after all.
 4. Take this section out, name rc10 as the newest version, and report: ten lines at most, with one sheet of the new pictures.
 
