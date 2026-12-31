@@ -2,7 +2,7 @@
 
 Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc8** (`f1d1dfa`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest test version: 0.3.0-rc9** (`b21eb47`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
@@ -22,7 +22,7 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6 or rc7 to rc8, because the installed version makes the backup.
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7 or rc8 to rc9, because the installed version makes the backup.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
 - The setup on a real phone held upright, by touch and with a controller. The top beside a real camera, also with a window open. The large buttons at the bottom of the pages, and the hints with a finger.
@@ -34,7 +34,7 @@ He hasn't said yet which of these he has tried.
 - The backup before an update is also made when "Weekly backup" is off. When a Hearth folder was there once and is gone, Woodpile asks at every update.
 - Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
-- In the setup only "Next" and the last step's "Open my files" have the accent; "Skip" is a glass button. "Confirm button" is a card when it stands alone and a row below Hearth's rows; the other apps follow it.
+- In the setup only "Next" and the last step's "Open my files" have the accent; "Skip" is a glass button. Windows in the setup show no hints. "Confirm button" is a card when it stands alone and a row below Hearth's rows; the other apps follow it.
 - Licences leave out lines made only of dashes or equals signs.
 - The words, order and timing of the setup, the tour and the splash are decided.
 - Versions carry the family's number, 0.3.0, not one of their own.
