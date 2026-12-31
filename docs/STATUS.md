@@ -2,58 +2,18 @@
 
 Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc9** (`b21eb47`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
-
-
-## Handover (31 December 2026, for the next chat)
-
-**0.3.0-rc10 is not released, and nothing is publishing.** Paul said "start" for finishing and releasing it: a pre-release, from here, once the steps under "Left" are done. `versionName` and `versionCode` (10) are set already. The newest release is still rc9.
-
-**Done**
-
-- All of kit 42 (`cbb11ad`), pushed as `d837b57`: GitHub passed everything there (321 screen and logic tests, 78 for files and archives, 13 on each of the two Androids). `docs/checklist.md`, "Kit 42", says what is where.
-- Paul's two faults, written after that commit. GitHub passed everything on `e1cee8f`: 350 screen and logic tests, 78 for files and archives, 13 on each of the two Androids.
-  1. *The tour's card never covers what it explains* (`ui/Tour.kt`, `ui/HomeScreen.kt`, `TourTest`). The page scrolls first, then the card stands beside, above or below. Two storages that don't fit give a frame round the first only; many pinned folders give a frame round as many rows as fit.
-  2. *Every action by finger without a controller* (`ui/FolderScreen.kt`, `ui/HomeScreen.kt`, `ui/ArchiveScreen.kt`, `RowDots` in `ui/Common.kt`). `ReachTest` has no list of gaps any more.
-- Nothing in `core/`, and nothing that copies, moves, packs, unpacks or deletes, was changed. The archive's main button hands the marked names to the question that was there already.
-
-**Our own choices, to tell Paul in the report**
-
-- The tour's first card can't fit beside the folder opened last on 4:3 and square: the tile and the card together are higher than the screen. While that card shows, the tile lists fewer of the newest files (two or one, not three). Afterwards it is as before.
-- Where 12 from the screen's edge is too much, the card goes to 4; on the smallest 16:9 screen (640 x 360) it can be 360 wide, not 400.
-
-**Looked at,** on `e1cee8f` and `bc0e908`: all changed pictures, and every changed screen on 16:9, the smallest 16:9, 4:3, square, and phones 412 and 360 wide, one of them also sideways, by touch and with a controller, with large letters, a very long folder name, 100 marked files and 11 pinned folders. Exactly the expected pictures changed (12, and 4 new). `docs/firelight-pictures/` still has the old ones.
-
-**Stopped before the release, waiting for Paul's answer**
-
-1. *The tour's light reaches into the header,* on 4:3 and square, when the page stands right below it: the hole is 12 larger than the item, and the foot of the "p" in "Woodpile" shines (`tour_1_43`). Proposed: the hole ends where the page begins (`HomeScreen.view`), as in Wildfire.
-2. *Card 4 of the tour, square with a controller:* the hint "A Next" lies on the dimmed "Trash". The hints are the same as in rc9. Proposed: no "Trash" there where the hints need its place.
-3. *A folder on a narrow screen without a controller:* beside the new "View" there is often no room for the line with place, number of files and order, and the kit leaves it out whole. Proposed: it stays so; the order still stands on its button.
-
-**Left**
-
-1. Build what Paul says to the three points, each with a test, and look at the tour again on 4:3 and square.
-2. Push to `firelight-kit` without `[skip ci]`, read the log, save the pictures.
-3. When every test ran and passed and only the expected pictures changed, push the same commit to `release-0.3.0`, and check the release, its APK and its checksum. Stop and report first if code for copying, moving, packing, unpacking or deleting had to change after all.
-4. Take this section out, name rc10 as the newest version, and report: ten lines at most, with one sheet of the new pictures.
-
-**Paul's decisions that stood only in the chat**
-
-- The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
-- "Cancel" alone, while the confirm button is learned, stays glass. He decides that for all apps together.
-- The new finger buttons are only there on a narrow screen without a controller: "View" at the right of a folder's header, not while marking; the three dots at the right of "All" while marking; three dots on every row of an archive, not while marking; "Unpack 2 marked" in place of "Unpack all", without "Add files". Holding works everywhere, also with A: the folder opened last, a storage and a pinned folder open the menu of X.
-- The tour's frame never lies over the hints, unless the card explains something in that bar. After the tour the page and the focus are where they were.
-- "About this setting" is 244 wide and its letters never get smaller; a text that doesn't fit is shortened, and he sees old and new.
-- The first press for closing asks, the second leaves with `moveTaskToBack`, never `finish`.
+**Newest test version: 0.3.0-rc10** (`d5d1bb9`), kit 42 (`cbb11ad`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
-Paul adds to it until he says "start". Nothing is on it beyond the handover above.
+Paul adds to it until he says "start".
 
+- With a controller on a narrow screen the line beside a folder's name reads "SD card, " with a loose comma for the first moment, until the files are counted. It was like that before rc10.
 
 ## Open
 
-- **Our reading of kit 42, unless Paul says otherwise:** "Cancel" alone, while the confirm button is learned, stays glass, because no main button stands beside it. The round arrow on a file from another app leads into Woodpile; B and Android's back lead to that app.
+- **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
+- **Our reading of kit 42, unless Paul says otherwise:** the round arrow on a file from another app leads into Woodpile; B and Android's back lead to that app.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -66,7 +26,7 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7 or rc8 to rc9, because the installed version makes the backup.
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7, rc8 or rc9 to rc10, because the installed version makes the backup.
 - Closing with the real back gesture, and a file opened from another app: does one step back lead there?
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
@@ -74,6 +34,14 @@ He hasn't said yet which of these he has tried.
 
 ## Paul's decisions that stand nowhere else
 
+- The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
+- "Cancel" alone, while the confirm button is learned, stays glass. He decides that for all apps together.
+- The new finger buttons are only there on a narrow screen without a controller: "View" at the right of a folder's header, not while marking; the three dots at the right of "All" while marking; three dots on every row of an archive, not while marking; "Unpack 2 marked" in place of "Unpack all", without "Add files". Holding works everywhere, also with A: the folder opened last, a storage and a pinned folder open the menu of X.
+- The tour's frame never lies over the hints, unless the card explains something in that bar. After the tour the page and the focus are where they were.
+- "About this setting" is 244 wide and its letters never get smaller; a text that doesn't fit is shortened, and he sees old and new.
+- The first press for closing asks, the second leaves with `moveTaskToBack`, never `finish`.
+- The tour's light ends where the page begins, once the page has scrolled. "Trash" is left out only under a card of the tour whose hints need its place, never under the last card and never outside the tour.
+- On a narrow screen without a controller the line beside a folder's name is the longest that fits whole: "SD card, 23 files", "SD card", nothing. It never says the order there. With a controller, on wide screens and while marking it stays as it was.
 - One app for files and media, not two. It opens media from their folders and is no library by artist or cover.
 - The names, the 30 days in the trash, and the green icon, an exception to the guide's warm colours.
 - The backup before an update is also made when "Weekly backup" is off. When a Hearth folder was there once and is gone, Woodpile asks at every update.
