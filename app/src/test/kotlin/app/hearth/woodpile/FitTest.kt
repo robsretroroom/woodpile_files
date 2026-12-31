@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import app.hearth.woodpile.files.*
@@ -114,6 +115,23 @@ class FitTest : Shots() {
         for (step in SetupScreen.Step.entries) { noticed(false); settle(); assertEquals(step, s.step); val b = if (step == SetupScreen.Step.DONE) "open" else "next"; on { s.focus.at = b }; settle(); assertFalse(app.controller); val before = listOf(b, "back").map { s.focus.places[it].takeIf { _ -> s.exists(it) } }
             noticed(true); press(Btn.R1); settle(); assertTrue(app.controller); assertTrue("$step: no hints", rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(", Select", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             assertEquals("$step: keeps the focus", b, at); assertEquals("$step: stays in place", before, listOf(b, "back").map { s.focus.places[it].takeIf { _ -> s.exists(it) } }); whole(step); if (b == "next") press(Btn.A) } } finally { noticed(was) } }
+
+    /** A window in the setup shows no hints, which would lie on "Next"; the same window over a page does. */
+    private fun setupWindows() { open(s = { it.copy(setupDone = false, controller = 1) }) { it.withHearth() }
+        fun hints() = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("B, ", substring = true), useUnmergedTree = true).fetchSemanticsNodes().size
+        for (w in listOf<(App) -> Layer>({ LearnWindow(it) }, { Choose(it, "Kind", List(3) { n -> "Entry $n" }, 0) {} }, { Question(it, "Sure?", "A text", listOf(Act("No"), Act("Yes", main = true) {}), 0) })) { on { it.show(w(it)) }; settle(); assertTrue("it is open", app.top !is SetupScreen); assertEquals("${app.top!!::class.simpleName}: no hints", 0, hints()); on { it.overlays.clear(); it.learning = null } }
+        on { it.change { s -> s.copy(setupDone = true, tourDone = true) }; it.goHome(); it.show(Question(it, "Sure?", "A text", listOf(Act("No"), Act("Yes", main = true) {}), 0)) }; settle(); assertTrue("over a page there are hints", hints() > 0) }
+    @Test fun windowsInTheSetupHaveNoHints() = setupWindows()
+    @Test @Config(qualifiers = SQUARE) fun windowsInTheSetupHaveNoHintsOnASquareScreen() = setupWindows()
+
+    /** "Next" at the right edge of the tour's card, "Back" at the left, and "Skip tour", where it shows, after it. */
+    private fun tourButtons(controller: Int) { open(s = { it.copy(controller = controller) }); on { it.startTour() }
+        for (i in 0..4) { settle(); val p = app.top!!.focus.places; val card = rule.onNodeWithText("${i + 1} OF 5", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left; val dots = minOf(400 * u, rule.onRoot().fetchSemanticsNode().boundsInRoot.width - 24 * u) - 44 * u
+            assertEquals("$i: at the right edge", card + dots, p["next"]!!.right, 2f); val left = listOf("back", "skip").filter { app.top!!.exists(it) }.map { p[it]!! }; assertEquals("$i: Back", i > 0, app.top!!.exists("back")); if (left.isNotEmpty()) assertEquals("$i: at the left", card, left[0].left, 2f)
+            (left + p["next"]!!).zipWithNext().forEach { (a, b) -> assertTrue("$i: in this order, with room between", b.left - a.right >= 9 * u) }; if (i < 4) press(Btn.A) } }
+    @Test fun theToursButtons() = tourButtons(1)
+    @Test @Config(qualifiers = PHONE) fun theToursButtonsOnAPhone() = tourButtons(0)
+    @Test @Config(qualifiers = SMALL_PHONE) fun theToursButtonsOnAPhone360Wide() = tourButtons(0)
 
     // ---- the actions of a page ----
     /** On a narrow screen without a controller they are one large row: 56 high, 16 from the edges, 8 between them, the main one at the right. */

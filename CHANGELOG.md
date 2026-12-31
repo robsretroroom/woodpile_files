@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-rc9
+- Windows in the setup no longer show button hints on top of "Next".
+- In the tour "Next" stands at the right edge of the card.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/d5612c8
+
 ## 0.3.0-rc8
 - In the setup only "Next" and the last button have the accent colour; "Skip" doesn't.
 - The licences leave out lines that are only drawn.

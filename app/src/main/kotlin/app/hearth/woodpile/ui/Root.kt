@@ -70,18 +70,18 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     }
 }
 
-/** A window or a menu over the page: the page behind is dimmed, and the bar shows the window's own hints. */
+/** A window or a menu over the page: the page behind is dimmed, and the bar shows the window's own hints. The setup has none, and neither have the windows in it. */
 @Composable
 private fun Over(app: App, t: Layer) {
     if (t is NameQuestion && t.page) { t.Draw(); return }
     if (t is Tour) { t.Draw(); if (app.showsHints) Bar(app, t); return }
-    val pal = app.pal
+    val pal = app.pal; val bar = app.showsHints && app.screen !is SetupScreen
     val close = Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null) { app.touch { app.sounds.back(); t.back() } }
     // the panels stand beside the dimmed layer, never inside it: Compose would crash
     if (t is StartMenu) { val u = LocalDensity.current.density; val key = app.hintPlaces["START"]?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) }; FireMenuScrim(pal, key?.inflate(3 * u), key, close) }
     else FireScrim(pal, close, light = (t as? Window)?.light == true)
-    Box(Modifier.fillMaxSize().padding(bottom = if (app.showsHints) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }
-    if (app.showsHints && t !is StartMenu) Bar(app, t)
+    Box(Modifier.fillMaxSize().padding(bottom = if (bar) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }
+    if (bar && t !is StartMenu) Bar(app, t)
 }
 @Composable
 private fun Bar(app: App, t: Layer) = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Spacer(Modifier.weight(1f)); HintBar(t, hintsOf(t)) }

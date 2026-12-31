@@ -50,7 +50,7 @@ class Tour(app: App) : Layer(app, "next") {
         FireTourVeil(pal, l.map { it.first }, holes, l.map { it.second })
         val around = if (holes.isEmpty()) null else Rect(holes.minOf { it.left }, holes.minOf { it.top }, holes.maxOf { it.right }, holes.maxOf { it.bottom })
         Layout({ FireTourCard(names[step], text(step), step, 5, pal, Modifier.widthIn(max = FireTourSpec.CARD_WIDTH)) {
-            if (step > 0) Pill(this@Tour, "back", "Back"); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour"); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }, Modifier.fillMaxSize()) { ms, c ->
+            if (step > 0) Pill(this@Tour, "back", "Back"); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour"); Spacer(Modifier.weight(1f)); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }, Modifier.fillMaxSize()) { ms, c ->
             val edge = 12.dp.roundToPx(); val low = c.maxHeight - (if (app.showsHints) FireSpec.BAR.roundToPx() else 0) - edge
             val p = ms.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth - 2 * edge, maxHeight = low - edge)); val w = p.width; val h = p.height
             layout(c.maxWidth, c.maxHeight) { val a = around; var x = (c.maxWidth - w) / 2; var y = (low - h) / 2
