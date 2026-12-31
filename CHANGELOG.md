@@ -9,6 +9,9 @@
 - In a window the buttons beside the main one are quieter. "Skip tour" stands only once.
 - The setup says "Almost ready" when Woodpile can't see your files yet.
 - With a finger each of two keys in a hint, such as L1 and R1, does its own thing.
+- On a narrow screen without a controller a finger reaches every action: a folder has a button for its view, marked files have three dots, and so does every row of an archive. Marked files in an archive are unpacked with the large button.
+- Holding the folder opened last, a storage or a pinned folder opens its menu.
+- The tour's card no longer covers what it explains. The page scrolls when it has to, and afterwards it is where it was.
 
 For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/cbb11ad
 

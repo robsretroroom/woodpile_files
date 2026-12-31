@@ -75,7 +75,9 @@ Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.m
 
 ## Kit 42
 
-- **Every action can be reached:** `ReachTest` has every action of every menu by name and does each one, sideways, upright and on 4:3, with a controller and with a finger. It passed on the old menus first. Five actions can't be reached by finger where no controller is in use on a narrow screen; the test names them, and no other may join.
+- **Every action can be reached:** `ReachTest` has every action of every menu by name and does each one, sideways, upright and on 4:3, with a controller and with a finger. It passed on the old menus first. There are no exceptions any more.
+- **By finger alone,** on a narrow screen without a controller (`App.wideRow`): "View" in a folder's header, the three dots beside "All" while marking (`FolderScreen.Phone`), three dots on every row of an archive (`RowDots`, `ui/Common.kt`) and "Unpack 2 marked" (`ArchiveScreen`). Holding opens the menu of X on the first screen (`HomeScreen.hold`). `StepsTest.byFingerAlone…`, `withAControllerNothingIsNew…`, `holdingOnTheFirstScreen…`, `theNewButtonsHaveAFocus`, `aFullHeader…`.
+- **The tour's card never covers what it explains** (`Tour.plan`, `ui/Tour.kt`): the page scrolls first, then the card stands beside, above or below. `TourTest` measures every card, forwards and back, with one and two storages and up to 11 pinned folders, on every shape of screen.
 - **The Start menu in a folder:** "View" with List or Pictures, then "Sort by" (`StartMenu`, `ui/Windows.kt`; `StepsTest.theStartMenuInAFolder`).
 - **The search:** "Search everywhere" (`wider` in `SearchScreen`, `ui/TextEntry.kt`) and `fireSearchBelow` (`StepsTest.searchEverywhere…`, `onASquareScreenTheResultsStandBelow`).
 - **Closing:** `App.askClose` and `App.goBack` (`ui/App.kt`), drawn in `ui/Root.kt` with `FireKeyMessage`. `moveTaskToBack`, never `finish` (`AndroidDevice.leave`). A tap counts when the finger leaves the screen, because Android's gesture begins as a touch and is then cancelled. `StepsTest`, `StartTest` and, during a copy on a real Android, `DeviceAppTest`.
