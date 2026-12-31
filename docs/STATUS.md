@@ -4,15 +4,51 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 
 **Newest test version: 0.3.0-rc9** (`b21eb47`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
-**Built, not released: 0.3.0-rc10** (`d837b57` on `firelight-kit`), kit 42 (`cbb11ad`), every test passed. It waits for Paul: the message in the setup lies over the step's text or card on some screens, see below.
+
+## Handover (31 December 2026, for the next chat)
+
+**0.3.0-rc10 is not released, and nothing is publishing.** Paul said "start" for finishing and releasing it: a pre-release, from here, once the steps under "Left" are done. `versionName` and `versionCode` (10) are set already. The newest release is still rc9.
+
+**Done**
+
+- All of kit 42 (`cbb11ad`), pushed as `d837b57`: GitHub passed everything there (321 screen and logic tests, 78 for files and archives, 13 on each of the two Androids). `docs/checklist.md`, "Kit 42", says what is where.
+- Paul's two faults, written after that commit, so GitHub has not run them yet:
+  1. *The tour's card never covers what it explains* (`ui/Tour.kt`, `ui/HomeScreen.kt`, `TourTest`). The page scrolls first, then the card stands beside, above or below. Two storages that don't fit give a frame round the first only; many pinned folders give a frame round as many rows as fit.
+  2. *Every action by finger without a controller* (`ui/FolderScreen.kt`, `ui/HomeScreen.kt`, `ui/ArchiveScreen.kt`, `RowDots` in `ui/Common.kt`). `ReachTest` has no list of gaps any more.
+- Nothing in `core/`, and nothing that copies, moves, packs, unpacks or deletes, was changed. The archive's main button hands the marked names to the question that was there already.
+
+**Our own choices, to tell Paul in the report**
+
+- The tour's first card can't fit beside the folder opened last on 4:3 and square: the tile and the card together are higher than the screen. While that card shows, the tile lists fewer of the newest files (two or one, not three). Afterwards it is as before.
+- Where 12 from the screen's edge is too much, the card goes to 4; on the smallest 16:9 screen (640 x 360) it can be 360 wide, not 400.
+
+**Tests, run in the chat only:** passed: Tour (12), Reach (8), Steps (58), Walk, Fit, Look and all the picture tests. Not run again since the two faults: About, LicenceText, Logic and Start tests, the files and archives, and both Androids. No test is known to fail.
+
+**Half done**
+
+- *Pictures:* drawn and compared by number, but nobody has looked at them yet, and `docs/firelight-pictures/` still has the old ones. Changed: `archive_phone`, `camera_folder_phone`, `camera_window_phone`, `folder_phone`, `folder_phone_marked`, `folder_phone_song`, `pictures_phone` (the new buttons), `tour_2` to `tour_5`, `tour_5_phone` (the card's new place). New: `archive_phone_marked`, `tour_1_43`, `tour_2_43`, `tour_2_11`. No other picture should change.
+- `CHANGELOG.md` and `docs/checklist.md` don't have the two faults yet; the checklist still speaks of five actions a finger can't reach.
+
+**Left**
+
+1. Look at those pictures on one sheet, and at every changed screen in 16:9, 4:3, square and on a phone, upright and sideways, with large letters, also a header with a very long folder name and with 100 marked files (`StepsTest.aFullHeader...` measures it). If something is cut off, overlaps, or scrolls that didn't before: stop and show Paul. The tour's page that scrolls on purpose is fine.
+2. Bring `CHANGELOG.md` and `docs/checklist.md` up to date, push to `firelight-kit` without `[skip ci]`, read the log, save the pictures.
+3. When every test ran and passed and only the expected pictures changed, push the same commit to `release-0.3.0`, and check the release, its APK and its checksum. Stop and report first if code for copying, moving, packing, unpacking or deleting had to change after all.
+4. Take this section out, name rc10 as the newest version, and report: ten lines at most, with one sheet of the new pictures.
+
+**Paul's decisions that stood only in the chat**
+
+- The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
+- "Cancel" alone, while the confirm button is learned, stays glass. He decides that for all apps together.
+- The new finger buttons are only there on a narrow screen without a controller: "View" at the right of a folder's header, not while marking; the three dots at the right of "All" while marking; three dots on every row of an archive, not while marking; "Unpack 2 marked" in place of "Unpack all", without "Add files". Holding works everywhere, also with A: the folder opened last, a storage and a pinned folder open the menu of X.
+- The tour's frame never lies over the hints, unless the card explains something in that bar. After the tour the page and the focus are where they were.
+- "About this setting" is 244 wide and its letters never get smaller; a text that doesn't fit is shortened, and he sees old and new.
+- The first press for closing asks, the second leaves with `moveTaskToBack`, never `finish`.
 
 ## List for the next version
 
-Paul adds to it until he says "start".
+Paul adds to it until he says "start". Nothing is on it beyond the handover above.
 
-- **For Paul to decide, before rc10 goes out:** in the setup's first step the message for closing stands 12 above the large buttons, as the guide says, and covers the end of the text or the card there for 3 seconds: on a phone held upright, on 4:3 and square screens, and with Hearth's rows on 16:9 too.
-- **For Paul to decide:** by finger, on a narrow screen without a controller, five actions of the menus can't be reached, before kit 42 neither: "View", packing several marked files, a storage's details, and in an archive unpacking one file or only the marked ones. `ReachTest` names them.
-- **For Paul to decide:** the tour's second card on 4:3 and square screens covers part of the storages it explains, and their frame runs into the hints. Older than rc10.
 
 ## Open
 

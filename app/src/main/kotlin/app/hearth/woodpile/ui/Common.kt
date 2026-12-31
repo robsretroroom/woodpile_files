@@ -185,6 +185,11 @@ fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier
     }
 }
 
+/** The three dots at the end of a row, as large as a finger needs, with a focus of their own. [row]: the row itself has it. */
+@Composable
+fun RowDots(layer: Layer, id: String, label: String, row: Boolean) { val app = layer.app; val pal = app.pal; val lit = layer.lit(id)
+    Box(Modifier.size(44.dp).fireFocus(lit, FireFocusKind.Dense, 22.dp, pal, app.animate).clip(CircleShape).fireFocusFill(lit, pal, CircleShape, app.animate).item(layer, id, label), contentAlignment = Alignment.Center) { FireIcon(FireIcons.more, fireInk(lit || row, pal.onFocusSub, pal.sub, app.animate), size = 22.dp) } }
+
 /** Something to choose in a dialog or a menu. */
 @Composable
 fun MenuRow(layer: Layer, id: String, label: String, icon: List<String>? = null, sub: String? = null, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) =

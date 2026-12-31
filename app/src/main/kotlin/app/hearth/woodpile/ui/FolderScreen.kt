@@ -82,7 +82,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         id.startsWith("more:") -> app.narrow && !marking
         id == "search" -> !app.narrow || !marking; id == "back" -> app.narrow
         id == "all" -> app.narrow && marking; id == "new" || id == "sort" -> app.narrow && !marking
-        id == "view" -> !app.narrow; id in listOf("copy", "move", "share", "delete") -> app.narrow && marking
+        id == "view" -> !app.narrow || app.wideRow && !marking; id == "dots" -> app.wideRow && marking; id in listOf("copy", "move", "share", "delete") -> app.narrow && marking
         id == "again" -> list.gone
         id == "song.prev" || id == "song.play" || id == "song.next" -> showsSong
         else -> false
@@ -109,7 +109,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             id == "again" -> { app.refresh(); reread() }
             id == "new" -> newFolder(); id == "sort" -> app.show(SortMenu(app, list))
             id == "view" -> turnView()
-            id == "all" -> all()
+            id == "all" -> all(); id == "dots" -> options()
             id == "copy" || id == "move" -> app.open(TwoSides(app, marks.toList(), id == "move"))
             id == "share" -> share(marks.toList()); id == "delete" -> app.askTrash(marks.toList()) { marks.clear() }
             id == "song.prev" -> app.player.previous(); id == "song.next" -> app.player.next(); id == "song.play" -> app.player.toggle()
@@ -173,7 +173,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
                 FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), maxWidth = null, keys = keys, animate = app.animate,
                     onL1 = { app.press(Btn.L1) }, onR1 = { app.press(Btn.R1) }) { i, tab, on -> FireScrollTabLabel(tab, on, lit("tab:$i"), pal, app.animate, Modifier.item(this@FolderScreen, "tab:$i", tab.label)) }
             }
-        }, left = { Round(this@FolderScreen, "view", if (grid) FireIcons.list else FireIcons.grid, "View: $viewWord") }) {
+        }, left = { ViewButton() }) {
             if (!grid || panel.not()) Row(Modifier.fillMaxWidth().padding(horizontal = app.side + 6.dp).height(26.dp), verticalAlignment = Alignment.CenterVertically) { Way(Modifier.weight(1f)); Txt(summary(), FireType.SMALL, pal.sub) }
             if (grid) Grid(Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(horizontal = app.side).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Rowss(Modifier.weight(1f).fillMaxHeight())
@@ -181,6 +181,8 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             }
         }
     }
+
+    @Composable private fun ViewButton() = Round(this, "view", if (grid) FireIcons.list else FireIcons.grid, "View: $viewWord")
 
     private fun summary(): String { val l = list; if (marking) return "${marks.size} marked, ${Words.size(l.entries.filter { it.file in marks }.sumOf { it.size })}"; if (!l.ready || l.gone) return ""; val n = if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else return ""; return n + if (l.entries.size > 1) ", " + l.sort.words.replaceFirstChar { it.lowercase() } else "" }
 
@@ -255,7 +257,9 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     private fun Phone() {
         val pal = app.pal
         Frame(this, header = {
-            FireHeader(side = app.side, right = { if (marking) Pill(this@FolderScreen, "all", if (marks.size == list.entries.size) "None" else "All") }) {
+            FireHeader(side = app.side, right = { if (marking) Pill(this@FolderScreen, "all", if (marks.size == list.entries.size) "None" else "All")
+                // without a controller there is no X and no Start: a finger finds here what only they lead to
+                if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() } }) {
                 FireScreenTitle(if (marking) "${marks.size} marked" else app.nameOf(dir), pal, sub = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else (app.wayTo(dir).dropLast(1).lastOrNull()?.first?.plus(", ") ?: "") + summary(), onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate)
             }
         }, left = {

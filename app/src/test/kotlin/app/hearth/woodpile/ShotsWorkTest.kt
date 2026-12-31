@@ -34,6 +34,7 @@ class ShotsWorkTest : Shots() {
     @Test fun archive() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive") }
     @Test fun archiveMarked() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; press(Btn.Y, Btn.DOWN, Btn.A); shot("archive_marked") }
     @Test @Config(qualifiers = PHONE) fun archivePhone() { open(s = { it.copy(controller = 0) }); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; shot("archive_phone") }
+    @Test @Config(qualifiers = PHONE) fun archivePhoneMarked() { open(s = { it.copy(controller = 0) }); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)); val a = it.screen as ArchiveScreen; a.hold("a:0"); a.press("a:1") }; shot("archive_phone_marked") }
     @Test fun archiveBroken() { open(); on { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"))) }; settle(500); shot("archive_broken") }
     @Test fun troubles() { folder(); on { it.show(Troubles(it, Outcome(12, 0, listOf(Failure("/a/Holiday.mkv", Why.TOO_BIG), Failure("/a/Old town.png", Why.NOT_ALLOWED)), false))) }; shot("troubles") }
     @Test fun details() { folder(); on { it.show(Details(it, shotFile)) }; shot("details") }

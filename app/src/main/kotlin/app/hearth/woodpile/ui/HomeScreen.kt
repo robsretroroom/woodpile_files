@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.Sort
@@ -26,6 +27,9 @@ fun App.repin(from: File, to: File) { val l = s.pins ?: return; if (l.any { it =
 /** What is pinned on the first start: the folders most people have, and Hearth's. */
 fun App.firstPins() { if (s.pins != null) return; val r = volumes.firstOrNull()?.root ?: return; val l = (listOf("Pictures", "Movies").map { File(r, it) }.filter { it.isDirectory } + hearth.folders().take(1)).let { l -> if (l.size < 3) listOf(File(r, "Download")).filter { it.isDirectory } + l else l }; change { it.copy(pins = l.map { f -> f.path }) } }
 
+/** The files in the tile of the folder opened last, and how high each one is on a narrow screen. */
+internal const val NEWEST = 3; internal val NEWEST_HIGH = 38.dp
+
 /** The start: the folder opened last, the storages, and the pinned folders. */
 @Stable
 class HomeScreen(app: App) : Layer(app, "last") {
@@ -33,7 +37,12 @@ class HomeScreen(app: App) : Layer(app, "last") {
     private var fresh = true
     private var last by mutableStateOf<Listing?>(null)
     private val counts = mutableStateMapOf<String, String>()
-    private val scroll = androidx.compose.foundation.ScrollState(0)
+    /** The page, and where on the screen it can be seen: the tour scrolls it to what a card explains. */
+    internal val scroll = androidx.compose.foundation.ScrollState(0); internal var view by mutableStateOf(androidx.compose.ui.geometry.Rect.Zero)
+    /** Where the page begins right now, measured together with what stands on it. */
+    internal var begins = 0f
+    /** How many of the newest files the folder opened last shows. Fewer only while the tour explains it on a low screen. */
+    internal var newest by mutableIntStateOf(NEWEST); internal val newestAll get() = minOf(NEWEST, last?.entries?.count { !it.folder } ?: 0)
     val pins get() = app.places().filter { !it.storage }
     fun read() {
         val d = app.s.lastFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { app.device.there(it) && it.isDirectory } ?: app.volumes.map { File(it.root, "Download") }.firstOrNull { it.isDirectory } ?: pins.firstOrNull()?.dir ?: app.volumes.firstOrNull()?.root ?: return
@@ -54,9 +63,13 @@ class HomeScreen(app: App) : Layer(app, "last") {
         "search" -> app.open(SearchScreen(app, null)); "space" -> app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) }; "trash" -> app.open(TrashScreen(app)); "settings" -> app.open(SettingsHome(app)); "job" -> app.running?.let { app.show(JobWindow(app, it)) }
         "song.play" -> app.player.toggle(); "song.prev" -> app.player.previous(); "song.next" -> app.player.next()
         "addpin" -> app.open(TwoSides(app, emptyList(), false, "Pin a folder", "Pin") { app.pin(it, true) }) } }
-    override fun button(b: Btn): Boolean { if (closed) return false; when (b) { Btn.X -> at(focus.at)?.let { d -> val v = app.volumes.firstOrNull { it.root == d }; val p = d.path in (app.s.pins ?: emptyList())
-            app.show(Choose(app, app.nameOf(d), listOfNotNull("Open", if (v != null) "Free up space" else if (p) "Unpin" else "Pin", "Details"), -1) { i -> when (i) { 0 -> app.showFolder(d); 1 -> if (v != null) app.open(SpaceScreen(app, v)) else app.pin(d, !p); else -> app.show(Details(app, d)) } }) } ?: return false
+    override fun button(b: Btn): Boolean { if (closed) return false; when (b) { Btn.X -> return options(focus.at)
         Btn.Y -> app.open(SearchScreen(app, null)); Btn.START -> app.show(StartMenu(app, this)); else -> return false }; return true }
+    /** Holding a folder or a storage does the same as X. */
+    override fun holds(id: String) = !closed && at(id) != null
+    override fun hold(id: String) { options(id) }
+    private fun options(id: String): Boolean { val d = at(id) ?: return false; val v = app.volumes.firstOrNull { it.root == d }; val p = d.path in (app.s.pins ?: emptyList())
+            app.show(Choose(app, app.nameOf(d), listOfNotNull("Open", if (v != null) "Free up space" else if (p) "Unpin" else "Pin", "Details"), -1) { i -> when (i) { 0 -> app.showFolder(d); 1 -> if (v != null) app.open(SpaceScreen(app, v)) else app.pin(d, !p); else -> app.show(Details(app, d)) } }); return true }
 
     @Composable override fun Draw() {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
@@ -66,7 +79,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
             beside = !app.narrow || app.square, left = { if (app.narrow && !app.square) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) } },
             wide = { Wide(this@HomeScreen, "addpin", "Pin a folder"); Wide(this@HomeScreen, "space", "Free up space") }, end = { WideSearch(this@HomeScreen) }) {
             val gap = FireSpec.GAP; val p = pins
-            Column(Modifier.weight(1f).fillMaxWidth().fireListFade(scroll).verticalScroll(scroll).padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { view = placeOf(it) }.fireListFade(scroll).verticalScroll(scroll).onGloballyPositioned { begins = placeOf(it).top }.padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
                 if (!app.narrow) {
                     Row(Modifier.fillMaxWidth().height(272.dp), Arrangement.spacedBy(gap)) {
                         Last(Modifier.weight(0.94f).fillMaxHeight())
@@ -104,8 +117,8 @@ class HomeScreen(app: App) : Layer(app, "last") {
             val new = l.entries.count { !it.folder && Words.daysAgo(it.time, now) == 0 }
             Txt((if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else if (l.ready) "Empty" else "") + if (new > 0) " · $new new today" else "", FireType.SMALL, sub)
             if (!app.narrow) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(10.dp))
-            l.entries.filter { !it.folder }.take(3).forEach { e -> Box(Modifier.fillMaxWidth().height(1.dp).background(if (lit) pal.onFocusSub.copy(alpha = 0.3f) else pal.line))
-                Row(Modifier.fillMaxWidth().height(if (app.narrow) 38.dp else 34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(true, if (lit) pal.copy(ember = pal.onFocusAccent, emberGlow = androidx.compose.ui.graphics.Color.Transparent) else pal); Box(Modifier.weight(1f)) { FileName(e.name, fireText(FireType.BODY, androidx.compose.ui.graphics.Color.Unspecified), fg) }; Txt(Words.size(e.size), FireType.SMALL, sub) } }
+            l.entries.filter { !it.folder }.take(newest).forEach { e -> Box(Modifier.fillMaxWidth().height(1.dp).background(if (lit) pal.onFocusSub.copy(alpha = 0.3f) else pal.line))
+                Row(Modifier.fillMaxWidth().height(if (app.narrow) NEWEST_HIGH else 34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(true, if (lit) pal.copy(ember = pal.onFocusAccent, emberGlow = androidx.compose.ui.graphics.Color.Transparent) else pal); Box(Modifier.weight(1f)) { FileName(e.name, fireText(FireType.BODY, androidx.compose.ui.graphics.Color.Unspecified), fg) }; Txt(Words.size(e.size), FireType.SMALL, sub) } }
         } }
     @Composable private fun Vol(i: Int, v: Volume, m: Modifier) { val pal = app.pal; val total = app.device.total(v); val free = app.device.free(v)
         Tile("vol:$i", v.name, m.fillMaxWidth()) { lit -> val sub = fireInk(lit, pal.onFocusSub, pal.sub, app.animate)

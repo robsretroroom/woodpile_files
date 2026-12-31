@@ -37,12 +37,15 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
     private fun ask() = app.show(NameQuestion(app, if (password == null) "This archive has a password" else "That password is not right", "", "Password", done = "Open", secret = true) { password = it; look() }.also { asking = it })
     private var asking: NameQuestion? = null
     private val asksNow get() = app.overlays.any { it === asking }
-    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || when (id) { "all" -> inside != null; "add" -> canAdd; "back" -> true; "again" -> inside == null && trouble == null && !asksNow; "close" -> trouble != null; else -> false }
+    override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || when (id) { "all" -> inside != null; "add" -> canAdd && !unpacksMarked; "back" -> true; "again" -> inside == null && trouble == null && !asksNow; "close" -> trouble != null; else -> id.startsWith("more:") && dots && id.drop(5).toInt() in items.indices }
+    /** Without a controller there is no X and no Start: a finger has three dots on every row, and the main button unpacks what is marked. */
+    private val dots get() = app.wideRow && marks.isEmpty()
+    private val unpacksMarked get() = app.wideRow && marks.isNotEmpty()
     override fun home() = if (items.isNotEmpty()) "a:0" else if (trouble != null) "close" else if (inside != null) "all" else "again"
     override val hints get() = if (inside == null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else if (marks.isNotEmpty()) listOf(Hint(Btn.A, "Mark"), Hint(Btn.X, "Options"), Hint(Btn.B, "Stop marking"), Hint(Btn.START, "Unpack")) else listOf(Hint(Btn.A, "Open"), Hint(Btn.X, "Options"), Hint(Btn.Y, "Mark"), Hint(Btn.B, "Back"), Hint(Btn.START, "Unpack"))
     override fun press(id: String) { val i = rows.index(id)?.let { items.getOrNull(it) }; when {
         i != null -> if (marks.isNotEmpty()) mark(i) else if (i.folder) { before += rows.index(focus.at)!!; folder = i.path; focus.at = "a:0"; rows.last = 0 } else openOne(i)
-        id == "all" -> unpackAsk(null); id == "add" -> add(); id == "back" || id == "close" -> { app.sounds.back(); back() }; id == "again" -> look() } }
+        id.startsWith("more:") -> { focus.at = "a:" + id.drop(5); options() }; id == "all" -> unpackAsk(if (unpacksMarked) marks.toSet() else null); id == "add" -> add(); id == "back" || id == "close" -> { app.sounds.back(); back() }; id == "again" -> look() } }
     private fun mark(i: Item) { if (!marks.remove(i.path)) marks += i.path }
     override fun holds(id: String) = rows.index(id) != null
     override fun hold(id: String) { items.getOrNull(rows.index(id) ?: -1)?.let(::mark) }
@@ -54,17 +57,18 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
     private fun add() { val k = kind() ?: return; app.open(PickFiles(app, file.parentFile!!, "Add to ${file.name}", "Add") { l -> app.run("Packing", l.size, null, { st, _, rep -> app.archives.pack(l, file.parentFile!!, file.name, k, onto = file, inFolder = folder, stop = st, report = rep) }) { o -> app.tell(o, "Added ${app.things(l)}. The archive from before is in the trash"); look() } }) }
     override fun button(b: Btn): Boolean { val i = rows.index(focus.at)?.let { items.getOrNull(it) }; when (b) {
         Btn.Y -> i?.let(::mark) ?: return false; Btn.START -> unpackAsk(marks.toSet().ifEmpty { null })
-        Btn.X -> { if (inside == null) return false; val l = marks.toList().ifEmpty { listOfNotNull(i?.path) }; val w = ArrayList<Pair<String, () -> Unit>>()
+        Btn.X -> return options()
+        else -> return false }; return true }
+    private fun options(): Boolean { if (inside == null) return false; val i = rows.index(focus.at)?.let { items.getOrNull(it) }; val l = marks.toList().ifEmpty { listOfNotNull(i?.path) }; val w = ArrayList<Pair<String, () -> Unit>>()
             if (l.isNotEmpty()) w += (if (l.size == 1) "Unpack " + l[0].substringAfterLast('/') else "Unpack ${l.size} marked") to { unpackAsk(l.toSet()) }
             w += "Unpack all" to { unpackAsk(null) }; if (canAdd) w += "Add files" to { add() }
-            app.show(Choose(app, file.name, w.map { it.first }, -1) { w[it].second() }) }
-        else -> return false }; return true }
+            app.show(Choose(app, file.name, w.map { it.first }, -1) { w[it].second() }); return true }
     override fun back(): Boolean { if (marks.isNotEmpty()) { marks.clear(); return true }; if (folder.isNotEmpty()) { folder = folder.substringBeforeLast('/', ""); focus.at = "a:" + (before.removeLastOrNull() ?: 0); return true }; app.close(this); return true }
 
     @Composable override fun Draw() { val pal = app.pal; val c = inside; val size = LocalSize.current; val panel = size.width >= 760.dp
         val way = app.wayTo(file).map { it.first } + folder.split('/').filter { it.isNotEmpty() }
         val buttons: @Composable RowScope.() -> Unit = { if (c != null) { Pill(this@ArchiveScreen, "all", "Unpack all", style = FireButtonStyle.Accent); if (canAdd) Pill(this@ArchiveScreen, "add", "Add files") } }
-        Frame(this, header = { Head(this, if (folder.isEmpty()) file.name else folder.substringAfterLast('/'), if (c != null) "Looking inside, nothing is unpacked yet" else null, fileName = folder.isEmpty()) }, left = if (panel || c == null) null else buttons, wide = { if (canAdd) Wide(this@ArchiveScreen, "add", "Add files"); Wide(this@ArchiveScreen, "all", "Unpack all", main = true) }) {
+        Frame(this, header = { Head(this, if (folder.isEmpty()) file.name else folder.substringAfterLast('/'), if (c != null) "Looking inside, nothing is unpacked yet" else null, fileName = folder.isEmpty()) }, left = if (panel || c == null) null else buttons, wide = { if (canAdd && !unpacksMarked) Wide(this@ArchiveScreen, "add", "Add files"); Wide(this@ArchiveScreen, "all", if (unpacksMarked) "Unpack ${marks.size} marked" else "Unpack all", main = true) }) {
             if (!app.narrow) Txt(way.takeLast(4).joinToString(" › "), FireType.SMALL, pal.sub, Modifier.padding(start = app.side + 6.dp, bottom = 6.dp))
             Row(Modifier.weight(1f).padding(horizontal = if (app.narrow) 12.dp else app.side).padding(bottom = 6.dp), Arrangement.spacedBy(20.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight().card(app).padding(6.dp)) {
@@ -72,7 +76,8 @@ class ArchiveScreen(app: App, val file: File, /** The tests bring along what is 
                     if (t != null) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("This archive can’t be opened", why(t) + ".", Modifier.weight(1f), FireIcons.archive); Pill(this@ArchiveScreen, "close", "Back", Modifier.padding(bottom = 16.dp)) }
                     else if (c == null) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { if (asksNow) Nothing("It has a password", "", icon = FireIcons.lock) else if (password == null && asking != null) Nothing("It has a password", "Without it Woodpile can’t look inside.", Modifier.weight(1f), FireIcons.lock) else Nothing("Looking inside…", "", Modifier.weight(1f)); if (!asksNow) Pill(this@ArchiveScreen, "again", "Try again", Modifier.padding(bottom = 16.dp)) }
                     else { Follow(this@ArchiveScreen, rows, app.animate); val now = app.device.now(); LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state) { items(items.size, key = { items[it].path }) { i -> val e = items[i]; val n = if (e.folder) Words.files(c.count(e.path)) else Words.size(e.size); val d = if (e.time > 0) Words.date(e.time, now, app.device.h24()) else null
-                        FileRow(this@ArchiveScreen, "a:$i", e.path.substringAfterLast('/'), if (e.folder) FireIcons.folder else Kind.of(e.path).icon, Modifier.item(this@ArchiveScreen, "a:$i"), sub = listOfNotNull(n, d.takeIf { !e.folder }).joinToString(" · "), middle = if (e.folder) null else d, right = n, picked = if (marks.isNotEmpty()) e.path in marks else null) } } }
+                        FileRow(this@ArchiveScreen, "a:$i", e.path.substringAfterLast('/'), if (e.folder) FireIcons.folder else Kind.of(e.path).icon, Modifier.item(this@ArchiveScreen, "a:$i"), sub = listOfNotNull(n, d.takeIf { !e.folder }).joinToString(" · "), middle = if (e.folder) null else d, right = n, picked = if (marks.isNotEmpty()) e.path in marks else null,
+                            trailing = if (dots) ({ RowDots(this@ArchiveScreen, "more:$i", "Options of ${e.path.substringAfterLast('/')}", lit("a:$i")) }) else null) } } }
                 }
                 if (panel) Column(Modifier.width(244.dp).fillMaxHeight().card(app).padding(18.dp), Arrangement.spacedBy(8.dp)) { Title(file.name, FireType.CARD_TITLE_NARROW, lines = 2); Spacer(Modifier.height(2.dp))
                     if (c != null) { listOfNotNull("Files" to Words.count(c.files), "Archive" to Words.size(c.packed), if (c.open > 0) "Unpacked" to Words.size(c.open) else null, "Password" to if (c.locked) "Yes" else "None", if (c.parts > 1) "Parts" to "${c.parts}" else null).forEach { (k, v) -> Row(Modifier.fillMaxWidth()) { Txt(k, FireType.BODY, pal.sub, Modifier.weight(1f)); Txt(v) } }

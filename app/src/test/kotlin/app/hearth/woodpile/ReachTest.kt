@@ -75,9 +75,12 @@ class ReachTest : Shots() {
         fun begin() { on { it.closeAll(); it.change { x -> x.copy(pins = listOf(File(pile.inner.root, "Pictures").path, downloads.path), sorts = emptyMap(), grids = emptyMap()) }; pile.asked.clear(); s.go(it) }; settle(100); pins = app.s.pins!!.size; grid = (app.screen as? FolderScreen)?.grid ?: false }
         for (b in listOf(Btn.START, Btn.X)) { if (by == By.FINGER_ALONE) break; begin(); if (hint(b, by) && use(a, by)) return "the menu on ${if (b == Btn.X) "X" else "Start"}" }
         begin(); if (use(a, by)) return "a button of the page"
-        if (by == By.CONTROLLER || s.marked) return null
-        // the three dots at the end of a row
-        begin(); val dots = app.top!!.focus.at.takeIf { it.startsWith("f:") }?.let { app.top!!.focus.places["more:" + it.drop(2)] }; if (dots != null) { tap(dots); if (use(a, by)) return "the three dots" }
+        if (by == By.CONTROLLER) return null
+        // the three dots at the end of a row, or in the header while something is marked
+        begin(); val dots = app.top!!.focus.at.takeIf { ":" in it && !s.marked }?.let { app.top!!.focus.places["more:" + it.substringAfter(':')] } ?: app.top!!.focus.places["dots"]; if (dots != null) { tap(dots); if (use(a, by)) return "the three dots" }
+        if (s.marked) return null
+        // a long press
+        begin(); val i = app.top!!.focus.at; app.top!!.focus.places[i]?.takeIf { app.screen is HomeScreen }?.let { r -> rule.onRoot().performTouchInput { longClick(r.center) }; settle(80); if (app.overlays.isNotEmpty() && use(a, by)) return "holding it" }
         // one step back: what the first screen has
         if (app.stack.size > 1 && a.name in listOf("Settings", "Free up space", "Trash")) { begin(); on { it.goBack() }; if (app.screen is HomeScreen && use(a, by)) return "the first screen" }
         // the folder around it has the three dots too
@@ -103,8 +106,6 @@ class ReachTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun uprightWithAFinger() = all(By.FINGER)
     @Test @Config(qualifiers = SQUARE) fun on43WithAController() = all(By.CONTROLLER)
     @Test @Config(qualifiers = SQUARE) fun on43WithAFinger() = all(By.FINGER)
-    @Test @Config(qualifiers = PHONE) fun uprightWithoutAnyController() = alone()
-    @Test @Config(qualifiers = SQUARE) fun on43WithoutAnyController() = alone()
-    /** What a finger alone couldn't reach before kit 42 either, on a narrow screen where no controller is in use. Nothing may join it. */
-    private fun alone() = assertEquals(listOf("the first screen, on a storage: Details", "a folder: List or pictures", "two marked files: Pack", "inside an archive: Unpack this one", "inside an archive, two marked: Unpack the marked ones"), missing(By.FINGER_ALONE))
+    @Test @Config(qualifiers = PHONE) fun uprightWithoutAnyController() = all(By.FINGER_ALONE)
+    @Test @Config(qualifiers = SQUARE) fun on43WithoutAnyController() = all(By.FINGER_ALONE)
 }

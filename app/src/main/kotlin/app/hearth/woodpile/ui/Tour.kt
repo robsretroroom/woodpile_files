@@ -5,7 +5,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.hearth.woodpile.firelight.*
@@ -33,30 +32,65 @@ class Tour(app: App) : Layer(app, "next") {
     override fun back(): Boolean { if (step > 0) { step--; focus.at = "next" } else end(); return true }
     override fun button(b: Btn): Boolean { if (b != Btn.START) return false; end(); return true }
 
-    /** What this step explains, where it stands on the screen: one item, or several side by side. */
-    internal fun items(density: Float): List<Pair<Rect, Float>> { val h = app.screen as? HomeScreen ?: return emptyList(); val p = h.focus.places; val tile = FireSpec.TILE_RADIUS.value * density
-        fun all(start: String) = p.filterKeys { it.startsWith(start) }.values.toList()
-        return when (step) { 0 -> listOfNotNull(p["last"]).map { it to tile }; 1 -> all("vol:").map { it to tile }
-            // the pinned folders are one element: the hole goes round all of them
-            // (held sideways those beside the storages; more of them stand in rows of their own below)
-            2 -> (if (app.narrow) all("pin:") else (0..2).mapNotNull { p["pin:$it"] }).takeIf { it.isNotEmpty() }?.let { l -> listOf(Rect(l.minOf { it.left }, l.minOf { it.top }, l.maxOf { it.right }, l.maxOf { it.bottom }) to tile) } ?: listOfNotNull(p["addpin"]).map { it to it.height / 2 }
-            3 -> listOfNotNull(app.hintPlaces["X"]?.let { Rect(it.left - 3 * density, it.top - 3 * density, it.right + 12 * density, it.bottom + 3 * density) }).map { it to it.height / 2 }
-            else -> listOfNotNull(p["trash"]).map { it to it.height / 2 } } }
+    /** Where the page stood before the tour, and what the frame goes round now. */
+    private val was = (app.screen as? HomeScreen)?.scroll?.value ?: 0
+    /** The tile of the folder opened last with all its files, while it shows fewer, and how far the page can be scrolled with them. */
+    private var whole: Rect? = null; private var wholeMost = 0
+    private var framed: List<Pair<Rect, Float>> = emptyList()
+    internal fun items(@Suppress("UNUSED_PARAMETER") density: Float): List<Pair<Rect, Float>> = framed
 
-    @Composable override fun Draw() { val pal = app.pal; val d = LocalDensity.current.density; val m = with(LocalDensity.current) { FireTourSpec.HOLE.toPx() }
-        // whenever something on the start screen moves, the frame goes along
-        val stamp = (app.screen?.focus?.stamp ?: 0) + app.hintStamp; val l = remember(step, stamp) { items(d) }
-        val holes = l.map { (r, _) -> Rect(r.left - m, r.top - m, r.right + m, r.bottom + m) }
-        FireTourVeil(pal, l.map { it.first }, holes, l.map { it.second })
-        val around = if (holes.isEmpty()) null else Rect(holes.minOf { it.left }, holes.minOf { it.top }, holes.maxOf { it.right }, holes.maxOf { it.bottom })
-        Layout({ FireTourCard(names[step], text(step), step, 5, pal, Modifier.widthIn(max = FireTourSpec.CARD_WIDTH)) {
-            if (step > 0) Pill(this@Tour, "back", "Back", style = FireButtonStyle.Quiet); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour", style = FireButtonStyle.Quiet); Spacer(Modifier.weight(1f)); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }, Modifier.fillMaxSize()) { ms, c ->
-            val edge = 12.dp.roundToPx(); val low = c.maxHeight - (if (app.showsHints) FireSpec.BAR.roundToPx() else 0) - edge
-            val p = ms.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = c.maxWidth - 2 * edge, maxHeight = low - edge)); val w = p.width; val h = p.height
-            layout(c.maxWidth, c.maxHeight) { val a = around; var x = (c.maxWidth - w) / 2; var y = (low - h) / 2
-                if (a != null) { val midY = ((a.top + a.bottom) / 2 - h / 2f).toInt(); val midX = ((a.left + a.right) / 2 - w / 2f).toInt()
-                    if (a.bottom > low) { x = midX; y = low - h } else if (c.maxWidth - a.right + m >= w + edge) { x = a.right.toInt(); y = midY } else if (a.left + m >= w + edge) { x = a.left.toInt() - w; y = midY }
-                    else if (a.top >= h + 2 * edge) { x = midX; y = a.top.toInt() - h - edge / 2 } else { x = midX; y = a.bottom.toInt() + edge / 2 } }
-                p.place(x.coerceIn(edge, maxOf(edge, c.maxWidth - w - edge)), y.coerceIn(edge, maxOf(edge, low - h))) } }
+    /** One way to show a step: what the frame goes round, with its corners. [moves]: it scrolls with the page. */
+    private class Way(val items: List<Pair<Rect, Float>>, val moves: Boolean, val newest: Int = NEWEST, /** How far the page can be scrolled then, when that isn't what it is now. */ val most: Int? = null)
+    /** Where everything goes: how far the page is scrolled, the frames, and the card's corner and width. */
+    private class Plan(val scroll: Int, val items: List<Pair<Rect, Float>>, val x: Int, val y: Int, val wide: Int, val newest: Int = NEWEST)
+
+    /** What this step explains: one item, or several side by side. When not all of it fits beside the card, the next way has less. What scrolls stands where it is with the page at its beginning. */
+    private fun ways(density: Float): List<Way> { val h = app.screen as? HomeScreen ?: return emptyList(); val p = h.focus.places; val tile = FireSpec.TILE_RADIUS.value * density; val at = h.view.top - h.begins
+        fun page(r: Rect) = r.translate(0f, at)
+        fun all(start: String) = p.filterKeys { it.startsWith(start) }.toList().sortedBy { it.first.substringAfter(':').toInt() }.map { page(it.second) }
+        fun round(l: List<Rect>) = Rect(l.minOf { it.left }, l.minOf { it.top }, l.maxOf { it.right }, l.maxOf { it.bottom })
+        return when (step) {
+            // on a low screen the tile and the card don't fit under each other: then the tile shows fewer of the newest files
+            0 -> { val r = p["last"]?.let(::page) ?: return emptyList(); if (h.newest == NEWEST || whole?.width != r.width) { whole = r; wholeMost = h.scroll.maxValue }; val all = whole!!; val row = (NEWEST_HIGH.value + 1) * density; val now = h.newestAll
+                (if (app.narrow) (now downTo minOf(1, now)).toList() else listOf(now)).map { n -> Way(listOf(all.copy(bottom = all.bottom - (now - n) * row) to tile), true, if (n == now) NEWEST else n, (wholeMost - (now - n) * row).toInt().coerceAtLeast(0)) } }
+            1 -> { val l = all("vol:"); listOf(l, l.take(1)).distinct().map { Way(it.map { r -> r to tile }, true) } }
+            // the pinned folders are one element: the hole goes round all of them, or round as many rows as fit
+            // (held sideways those beside the storages; more of them stand in rows of their own below)
+            2 -> { val l = if (app.narrow) all("pin:") else (0..2).mapNotNull { p["pin:$it"]?.let(::page) }; val rows = l.map { it.top }.distinct()
+                if (l.isNotEmpty()) rows.indices.reversed().map { n -> Way(listOf(round(l.filter { it.top <= rows[n] }) to tile), true) }
+                else p["addpin"]?.let { val moves = !app.narrow || app.square; listOf(Way(listOf((if (moves) page(it) else it) to it.height / 2), moves)) }.orEmpty() }
+            3 -> listOf(Way(listOfNotNull(app.hintPlaces["X"]?.takeIf { keys }?.let { Rect(it.left - 3 * density, it.top - 3 * density, it.right + 12 * density, it.bottom + 3 * density) }).map { it to it.height / 2 }, false))
+            else -> listOf(Way(listOfNotNull(p["trash"]).map { it to it.height / 2 }, false)) } }
+
+    /** The first way that shows all of it, clear of the bar, with the card beside it and never on it: 12 from the edges, else 4, and only then a narrower card. [high]: how high the card is at a width. */
+    private fun plan(ways: List<Way>, widths: List<Int>, tall: (Int) -> Int, wide: Int, high: Int, density: Float): Plan { for (cw in widths) { val ch = tall(cw); for (w in ways) for (e in listOf(12, 4)) place(w, cw, ch, wide, high, e * density, density)?.let { return it } }
+        val cw = widths[0]; return Plan((app.screen as? HomeScreen)?.scroll?.value ?: 0, emptyList(), (wide - cw) / 2, (high - tall(cw)) / 2, cw) }
+    private fun place(w: Way, cw: Int, ch: Int, wide: Int, high: Int, edge: Float, density: Float): Plan? { val h = app.screen as? HomeScreen; val air = FireTourSpec.HOLE.value * density
+        val low = high - (if (keys) FireSpec.BAR.value * density else 0f) - edge; val gap = 6 * density
+        fun hole(l: List<Pair<Rect, Float>>) = Rect(l.minOf { it.first.left }, l.minOf { it.first.top }, l.maxOf { it.first.right }, l.maxOf { it.first.bottom }).inflate(air)
+        /** Beside it, above it or below it, or null when there is no room. */
+        fun card(o: Rect): Pair<Float, Float>? { val midX = (o.center.x - cw / 2f).coerceIn(edge, maxOf(edge, wide - cw - edge)); val midY = (o.center.y - ch / 2f).coerceIn(edge, maxOf(edge, low - ch))
+            return if (wide - edge - cw >= o.right) maxOf(o.right, 0f) to midY else if (o.left - cw >= edge) o.left - cw to midY else if (o.top - ch >= edge) midX to maxOf(edge, o.top - gap - ch) else if (o.bottom + ch <= low) midX to minOf(low - ch, o.bottom + gap) else null }
+        if (w.items.isEmpty()) return null; val o = hole(w.items)
+            val stands = if (!w.moves || h == null) listOf(0) else { val v = h.view; val most = w.most ?: h.scroll.maxValue
+                // as little as possible, then everything as far down as it goes, then as far up
+                val from = kotlin.math.ceil(o.bottom - v.bottom - 1f).toInt().coerceAtLeast(0); val to = kotlin.math.floor(o.top + air - v.top + 1f).toInt().coerceAtMost(most); if (from > to) return null
+                listOf(was.coerceIn(from, to), from, to) }
+            for (s in stands) { val m = o.translate(0f, -s.toFloat()); val (x, y) = card(m) ?: continue; return Plan(if (w.moves) s else h?.scroll?.value ?: 0, w.items.map { it.first.translate(0f, if (w.moves) -s.toFloat() else 0f) to it.second }, Math.round(x), Math.round(y), cw, w.newest) }
+        return null }
+
+    @Composable override fun Draw() { val pal = app.pal; val h = app.screen as? HomeScreen; val d = LocalDensity.current.density
+        // the page goes back to where it was, however the tour ends
+        DisposableEffect(Unit) { onDispose { h?.let { it.newest = NEWEST; it.scroll.dispatchRawDelta((was - it.scroll.value).toFloat()) } } }
+        androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize()) { c ->
+            val card = subcompose("card") { FireTourCard(names[step], text(step), step, 5, pal, Modifier.widthIn(max = FireTourSpec.CARD_WIDTH)) {
+                if (step > 0) Pill(this@Tour, "back", "Back", style = FireButtonStyle.Quiet); if (exists("skip")) Pill(this@Tour, "skip", "Skip tour", style = FireButtonStyle.Quiet); Spacer(Modifier.weight(1f)); Pill(this@Tour, "next", if (step < 4) "Next" else "Open my files", style = FireButtonStyle.Accent) } }
+.first()
+            // whenever something on the start screen moves, the frame goes along
+            h?.focus?.stamp; app.hintStamp; val full = minOf(FireTourSpec.CARD_WIDTH.roundToPx(), c.maxWidth - 24.dp.roundToPx())
+            val plan = plan(ways(d), listOf(full, minOf(full, 360.dp.roundToPx())).distinct(), card::maxIntrinsicHeight, c.maxWidth, c.maxHeight, d); framed = plan.items; val shown = card.measure(androidx.compose.ui.unit.Constraints(minWidth = plan.wide, maxWidth = plan.wide))
+            val veil = subcompose("veil") { LaunchedEffect(plan.scroll, h?.scroll?.value, plan.newest) { h?.newest = plan.newest; h?.scroll?.scrollTo(plan.scroll) }; val m = FireTourSpec.HOLE.value * d
+                FireTourVeil(pal, plan.items.map { it.first }, plan.items.map { (r, _) -> r.inflate(m) }, plan.items.map { it.second }) }.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(c.maxWidth, c.maxHeight)) }
+            layout(c.maxWidth, c.maxHeight) { veil.forEach { it.place(0, 0) }; shown.place(plan.x, plan.y) } }
     }
 }

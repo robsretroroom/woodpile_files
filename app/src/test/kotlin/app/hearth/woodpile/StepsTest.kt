@@ -2,12 +2,15 @@ package app.hearth.woodpile
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.captureRoboImage
 import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
 import app.hearth.woodpile.files.Outcome
@@ -171,4 +174,42 @@ class StepsTest : Shots() {
     /** Woodpile sizes its text by the screen: Android's large letters change nothing, so nothing can be cut off by them. */
     @Test fun largeLettersChangeNothing() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); open(); on { it.showFolder(downloads) }; press(Btn.START); assertEquals(1.5f, org.robolectric.RuntimeEnvironment.getApplication().resources.configuration.fontScale)
         val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { it.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l) }; assertTrue(l.size > 20); assertEquals(setOf(1f), l.map { it.layoutInput.density.fontScale }.toSet()) }
+
+    // ---- by finger alone ----
+    private val inside = Contents(listOf("one.txt", "two.txt", "three.txt").map { Item(it, false, 1, 0) }, false, 3, 1)
+    private fun hold(id: String) { val r = app.top!!.focus.places[id]!!; rule.onRoot().performTouchInput { longClick(r.center) }; settle(80) }
+    private fun there(id: String) = app.top!!.exists(id) && id in app.top!!.focus.places
+    /** The new buttons: only on a narrow screen without a controller, and each at its time. */
+    private fun fingers(alone: Boolean) = without { open(s = { it.copy(controller = if (alone) 0 else 1) }); val f = File(downloads, "Notes.txt"); on { it.showFolder(downloads) }; val s = app.screen as FolderScreen
+        if (app.narrow) assertEquals("View", alone, there("view")); assertFalse(there("dots")); if (alone) { val r = s.focus.places["view"]!!; val root = rule.onRoot().fetchSemanticsNode().boundsInRoot; assertEquals("at the right end", root.right - 16 * u, r.right, 2f); tap(r.center); assertTrue(s.grid); assertTrue(rule.onAllNodesWithContentDescription("View: Pictures", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()); tap(s.focus.places["view"]!!.center); assertFalse(s.grid) }
+        on { s.marks += f; s.marks += File(downloads, "Manual G2.pdf") }; if (app.narrow) assertFalse("not while marking", there("view")); assertEquals("dots", alone, there("dots")); for (id in listOf("copy", "move", "share", "delete")) if (app.narrow) assertTrue(there(id))
+        if (alone) { assertTrue("at the right of All", s.focus.places["all"]!!.right < s.focus.places["dots"]!!.left); tap(s.focus.places["dots"]!!.center); assertTrue(app.top is OptionsMenu); assertEquals(1, shows("Pack")); on { it.closeAll() }; assertEquals("they stay marked", 2, s.marks.size) }
+        on { it.goHome(); it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; val a = app.screen as ArchiveScreen; assertEquals("on every row", if (alone) 3 else 0, (0..2).count { there("more:$it") })
+        if (alone) { tap(a.focus.places["more:1"]!!.center); assertEquals(listOf(1, 1, 1), listOf("Unpack three.txt", "Unpack all", "Add files").map(::shows).map { minOf(it, 1) }); tap(rule.onNodeWithText("Unpack three.txt", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center); assertTrue(app.top is UnpackQuestion); on { it.closeAll() }
+            hold("a:0"); assertEquals(listOf("one.txt"), a.marks.toList()); assertFalse("no dots while marking", there("more:1")); assertFalse(there("add")); assertEquals(1, shows("Unpack 1 marked")); tap(a.focus.places["a:2"]!!.center); assertEquals(1, shows("Unpack 2 marked")); assertEquals(0, shows("Unpack all")); tap(a.focus.places["all"]!!.center); assertTrue(app.top is UnpackQuestion); assertEquals("only those", 1, shows("Unpack 2 things")); on { it.closeAll(); a.marks.clear() }; assertEquals(1, shows("Unpack all")); assertTrue(there("add")) }
+        else { on { a.marks += "one.txt" }; assertTrue("as before", app.top!!.exists("all") && app.top!!.exists("add")) } }
+    @Test @Config(qualifiers = PHONE) fun byFingerAlone() = fingers(true)
+    @Test @Config(qualifiers = SQUARE) fun byFingerAlone43() = fingers(true)
+    @Test @Config(qualifiers = EVEN) fun byFingerAloneEven() = fingers(true)
+    @Test @Config(qualifiers = PHONE) fun withAControllerNothingIsNew() = fingers(false)
+    @Test @Config(qualifiers = SQUARE) fun withAControllerNothingIsNew43() = fingers(false)
+    @Test fun sidewaysNothingIsNew() = fingers(false)
+    /** The new buttons show the focus, and do the same with A. */
+    @Test @Config(qualifiers = PHONE) fun theNewButtonsHaveAFocus() = without { open(s = { it.copy(controller = 0) }); fun looks(id: String) { settle(); val r = app.top!!.focus.places[id]!!; val back = app.top!!.focus.at
+            fun px(): Int { val f = File("build/tmp/focus.png"); rule.onRoot().captureRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path).getPixel(r.center.x.toInt(), (r.top + 5 * u).toInt()) }
+            on { it.top!!.focus.at = id }; assertEquals("$id is filled", app.pal.focusFill.toArgb(), px()); on { it.top!!.focus.at = back }; assertNotEquals(app.pal.focusFill.toArgb(), px()) }
+        on { it.showFolder(downloads) }; looks("view"); on { (it.screen as FolderScreen).marks += File(downloads, "Notes.txt") }; looks("dots"); on { it.goHome(); it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"), inside)) }; on { it.top!!.focus.at = "a:0" }; looks("more:1") }
+    /** Holding the folder opened last, a storage or a pinned folder opens the menu of X, with a finger and with A; a short press opens it. */
+    private fun holds() { open(); for (id in listOf("last", "vol:0", "vol:1", "pin:0")) { on { it.goHome() }; hold(id); assertTrue("$id: a menu", app.top is Choose); assertEquals("$id", 1, shows("Details")); press(Btn.B); assertTrue(app.top is HomeScreen)
+            on { it.top!!.focus.at = id }; assertTrue(app.canHold()); on { it.hold() }; assertTrue(app.top is Choose); press(Btn.B); on { it.top!!.focus.at = id }; press(Btn.X); assertTrue(app.top is Choose); press(Btn.B); tap(app.top!!.focus.places[id]!!.center); assertTrue("$id opens", app.top is FolderScreen) } }
+    @Test fun holdingOnTheFirstScreen() = holds()
+    @Test @Config(qualifiers = PHONE) fun holdingOnTheFirstScreenOfAPhone() = holds()
+    /** The title gets shorter, the buttons stay whole. */
+    private fun fullHeader() = without { val long = File(pile.inner.root, "A folder with a name so long that no phone in the world could ever show the whole of it").apply { mkdirs() }; val files = (1..100).map { pile.file(File(long, "File $it.txt"), 10, 1.0) }; open(s = { it.copy(controller = 0) }); on { it.showFolder(long) }; settle(); val s = app.screen as FolderScreen; val right = rule.onRoot().fetchSemanticsNode().boundsInRoot.right
+        fun whole(id: String) { val r = s.focus.places[id]!!; assertTrue("$id: $r", r.width > 43 * u && r.height > 43 * u && r.right <= right - 15 * u && r.left > s.focus.places["back"]!!.right) }
+        whole("view"); on { s.marks.addAll(files) }; assertEquals(1, shows("100 marked")); whole("all"); whole("dots"); assertTrue(s.focus.places["all"]!!.right < s.focus.places["dots"]!!.left) }
+    @Test @Config(qualifiers = PHONE) fun aFullHeader() = fullHeader()
+    @Test @Config(qualifiers = SMALL_PHONE) fun aFullHeader360() = fullHeader()
+    @Test @Config(qualifiers = SQUARE) fun aFullHeader43() = fullHeader()
+    @Test @Config(qualifiers = EVEN) fun aFullHeaderEven() = fullHeader()
 }
