@@ -3,6 +3,7 @@ package app.hearth.woodpile
 import app.hearth.woodpile.firelight.fireLicenceParagraphs
 import app.hearth.woodpile.firelight.fireLicenceText
 import app.hearth.woodpile.ui.parseLicences
+import app.hearth.woodpile.ui.withoutRules
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -12,14 +13,15 @@ class LicenceTextTest {
     private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "NOTICE.md").exists() }
     private fun file(n: String) = listOf(File(root, n), File(root, "licences/$n")).first { it.isFile }.readText()
     private fun words(s: String) = s.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+    private fun drawn(s: String) = s.length >= 5 && s.all { it == '-' || it == '=' }
     /** The lines as they are shown, without their indent. */
-    private fun lines(n: String) = fireLicenceParagraphs(file(n)).flatMap { it.split("\n") }.map { it.trim() }
+    private fun lines(n: String) = fireLicenceParagraphs(withoutRules(file(n)).trim()).flatMap { it.split("\n") }.map { it.trim() }
     private fun begins(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: a line begins with “$x”", l.any { it.startsWith(x) }) } }
     private fun alone(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: “$x” has a line of its own", x in l) } }
     private fun joined(n: String, vararg s: String) { val l = lines(n); s.forEach { x -> assertTrue("$n: “$x” stands inside a line", l.any { x in it }) } }
 
     @Test fun everyLicenceKeepsItsWords() { val notice = file("NOTICE.md"); val names = ArrayList<String>(); val shown = parseLicences(notice) { names += it; file(it) }; val bare = parseLicences(notice) { null }; assertTrue(shown.size > 20); assertEquals("each has a file", shown.size, names.size)
-        shown.forEachIndexed { i, l -> assertEquals(l.name, words(bare[i].text) + words(file(names[i])), words(fireLicenceText(l.text))) }
+        shown.forEachIndexed { i, l -> assertEquals(l.name, words(bare[i].text) + words(file(names[i]).lines().filterNot { drawn(it.trim()) }.joinToString("\n")), words(fireLicenceText(l.text))) }
         assertEquals("every file is shown", File(root, "licences").list()!!.toSet() + "LICENSE", names.toSet()) }
     @Test fun aParagraphIsOneLineWithAnEmptyLineAfterIt() { assertEquals(listOf("  One two three.", "Four five"), fireLicenceParagraphs("  One\ntwo  \n   three.\n\n \n\nFour\nfive\n"))
         joined("LICENSE", "designed to take away your freedom to share and change the works.  By contrast, the GNU General Public License is intended"); assertFalse(fireLicenceParagraphs(file("LICENSE")).any { it.isBlank() }) }
@@ -31,7 +33,9 @@ class LicenceTextTest {
     @Test fun fontconfigsCommentsStayAsTheyAre() { val stars = file("Fontconfig.txt").split("\n").map { it.trim() }.filter { it.startsWith("* ") }; assertTrue(stars.size > 80); assertEquals(stars, lines("Fontconfig.txt").filter { it.startsWith("* ") }) }
     /** The year that the font itself names. */
     @Test fun theFontsCopyright() = begins("Fraunces.txt", "Copyright 2020 The Fraunces Project Authors")
-    @Test fun linesOfSignsStayAlone() { alone("Fraunces.txt", "-".repeat(59)); alone("FreeType.txt", "============", "--------------", "\"\"\""); alone("Fontconfig.txt", "/*", "*/", "*") }
+    /** Lines that are only drawn are left out, with one empty line in their place. Fewer than five signs, and signs beside words, stay. */
+    @Test fun drawnLinesAreLeftOut() { val all = File(root, "licences").list()!!.toList() + "LICENSE"; assertTrue("some files have them", all.sumOf { n -> file(n).lines().count { drawn(it.trim()) } } > 15); all.forEach { n -> assertTrue(n, lines(n).none(::drawn)) }
+        assertEquals("Title\n\nText here\n\n----\nmore -----\n\nend", fireLicenceText(withoutRules("Title\n=====\nText\nhere\n\n  ----------  \n\n----\nmore -----\n\nend"))); begins("FreeType.txt", "--- end of FTL.TXT ---"); alone("FreeType.txt", "Introduction", "Legal Terms", "\"\"\""); alone("Fraunces.txt", "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007"); alone("Fontconfig.txt", "/*", "*/", "*") }
     @Test fun everyListEntryBeginsALine() {
         begins("LICENSE", "a) The work must carry", "e) Convey the object code using"); begins("LGPL-3.0.txt", "0) Convey the Minimal", "1) Use a suitable", "e) Provide Installation"); begins("Apache-2.0.txt", "1. Definitions.", "(a) You must give", "(d) If the Work"); begins("Fraunces.txt", "1) Neither", "5) The Font")
         begins("libarchive.txt", "* Except as listed", "1. Redistributions", "2. Redistributions", "libarchive/mtree.5"); begins("libunibreak.txt", "1. The origin", "2. Altered", "3. This notice"); begins("FreeType.txt", "o We don't promise", "o Redistribution in binary"); begins("zstd.txt", "* Neither the name")

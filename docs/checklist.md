@@ -1,4 +1,4 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc7
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc8
 
 Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
@@ -66,9 +66,9 @@ Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md
 
 ## Kit 41
 
-- **The setup** uses `FireSetupFrame` with `FireWideButton`s (`Wide`, `ui/Common.kt`) and has no hints; "Back" shows the printed letter while a controller is in use. The buttons stand at one place in every step on 16:9, 4:3, 1:1 and phones both ways, and a controller's first press moves nothing (`FitTest.theWaysThroughTheSetup…`, `theFirstPress…`).
+- **The setup** uses `FireSetupFrame` with `FireWideButton`s (`Wide`, `ui/Common.kt`) and has no hints; "Back" shows the printed letter while a controller is in use. Only "Next" and the last step's button have the accent, "Skip" is glass. The buttons stand at one place in every step on 16:9, 4:3, 1:1 and phones both ways, and a controller's first press moves nothing (`FitTest.theWaysThroughTheSetup…`, `theFirstPress…`).
 - **The actions of a page** on a narrow screen without a controller are a `FireWideRow` (`wide` of `Frame`): start, folder, marked files, trash, results, copy and move, archives and picking files (`FitTest.theActionsOfAPageAreOneLargeRow…`). "Empty the trash" never has the accent.
 - **The camera** held upright: the strip holds its room, the header follows directly, and windows begin below it (`ShotsCameraTest`, with a cutout as Android reports it).
 - **Hints:** each has its `onClick` (`hintsOf`), and a tap anywhere in the bar's height counts (`WalkTest.aTapAboveAHintCounts`).
 - **The tour:** A is "Next", on the last card "Open my files" (`WalkTest.theToursNext`).
-- **Licences:** the kit joins the lines; `LicenceTextTest` checks the words of every file and Fontconfig's comments.
+- **Licences:** the kit joins the lines, and lines made only of dashes or equals signs are left out (`withoutRules`, `ui/Updates.kt`); `LicenceTextTest` checks the words of every file and Fontconfig's comments.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-rc8
+- In the setup only "Next" and the last button have the accent colour; "Skip" doesn't.
+- The licences leave out lines that are only drawn.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/d5612c8
+
 ## 0.3.0-rc7
 - The setup has one large row of buttons on every screen. On a phone the logo stands at the top, and everything to press is near your thumb.
 - On a phone the buttons at the bottom of a page are larger, with the main one at the right.

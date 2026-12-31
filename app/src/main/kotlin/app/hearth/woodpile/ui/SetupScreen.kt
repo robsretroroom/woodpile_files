@@ -111,7 +111,8 @@ class SetupScreen(app: App) : Layer(app, "") {
             }) {
                 if (step != Step.WELCOME) Wide(this@SetupScreen, "back", "Back", key = if (app.controller) app.letter(Btn.B) else null)
                 when (step) { Step.DONE -> Wide(this@SetupScreen, "open", "Open my files", main = true)
-                    else -> Wide(this@SetupScreen, "next", fireSetupNext(step == Step.FILES || step == Step.EXTRAS, if (step == Step.FILES) app.grants.files else app.grants.notes && app.grants.install), main = true) }
+                    // "Skip" is no main action: it stays glass
+                    else -> { val word = fireSetupNext(step == Step.FILES || step == Step.EXTRAS, if (step == Step.FILES) app.grants.files else app.grants.notes && app.grants.install); Wide(this@SetupScreen, "next", word, main = word == "Next") } }
             }
         }
     }
