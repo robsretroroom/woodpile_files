@@ -1,4 +1,4 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc10
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc11
 
 Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
@@ -80,6 +80,7 @@ Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.m
 - **The tour's card never covers what it explains** (`Tour.plan`, `ui/Tour.kt`): the page scrolls first, then the card stands beside, above or below. `TourTest` measures every card, forwards and back, with one and two storages and up to 11 pinned folders, on every shape of screen.
 - **Nothing beside the tour's light shines:** on a scrolled page it ends where the page begins (`Plan.top`, `TourTest.theHeaderStaysDark…`). "Trash" is left out only under a card whose hints need its place, never under the last one (`HomeScreen.trashGives`, `TourTest.trashOn…`, `trashIsDrawnOrNot`).
 - **The line beside a folder's name,** on a narrow screen without a controller: the longest of "SD card, 23 files", "SD card" and nothing that fits whole (`FolderScreen.longest`, `StepsTest.theLineGetsShorter…`). With a controller, on wide screens and while marking it is as before.
+- **The first screen keeps still:** where the page is too long by 12 or less, the row of tiles gives that up (`HomeScreen.tiles`, `StepsTest.theFirstScreenKeepsStill…`, also on 1920 x 1080 and a phone held sideways).
 - **The Start menu in a folder:** "View" with List or Pictures, then "Sort by" (`StartMenu`, `ui/Windows.kt`; `StepsTest.theStartMenuInAFolder`).
 - **The search:** "Search everywhere" (`wider` in `SearchScreen`, `ui/TextEntry.kt`) and `fireSearchBelow` (`StepsTest.searchEverywhere…`, `onASquareScreenTheResultsStandBelow`).
 - **Closing:** `App.askClose` and `App.goBack` (`ui/App.kt`), drawn in `ui/Root.kt` with `FireKeyMessage`. `moveTaskToBack`, never `finish` (`AndroidDevice.leave`). A tap counts when the finger leaves the screen, because Android's gesture begins as a touch and is then cancelled. `StepsTest`, `StartTest` and, during a copy on a real Android, `DeviceAppTest`.

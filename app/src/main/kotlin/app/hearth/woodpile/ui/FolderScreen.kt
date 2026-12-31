@@ -273,7 +273,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
                 val name = if (marking) "${marks.size} marked" else app.nameOf(dir)
                 val title: @Composable (String?) -> Unit = { sub -> FireScreenTitle(name, pal, sub = sub, onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate) }
                 val size = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else null
-                if (!app.wideRow) title(size ?: ((app.wayTo(dir).dropLast(1).lastOrNull()?.first?.plus(", ") ?: "") + summary()))
+                if (!app.wideRow) title(size ?: listOfNotNull(app.wayTo(dir).dropLast(1).lastOrNull()?.first, summary().ifEmpty { null }).joinToString(", "))
                 // beside "View" there is less room, and the order stands on its button below: the longest that fits whole
                 else BoxWithConstraints { title(size ?: longest(name, constraints.maxWidth)) }
             }

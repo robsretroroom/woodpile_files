@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-rc11
+- The first screen keeps still when you go to "Pin a folder" or "Free up space". On some screens it moved by a few pixels.
+- With a controller the line beside a folder's name no longer ends in a comma while the files are counted, or when the folder is empty.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/cbb11ad
+
 ## 0.3.0-rc10
 - Before it closes, Woodpile asks for a second press. Copying, unpacking and music go on afterwards.
 - A file that another app opened leads back to that app with the first press.

@@ -10,6 +10,8 @@ class ShotsFilesTest : Shots() {
     private fun home(n: String, s: (Settings) -> Settings = { it }) { open(s = s); shot(n) }
     private val downloads get() = File(pile.card.root, "Download"); private val pictures get() = File(pile.inner.root, "Pictures"); private val music get() = File(pile.inner.root, "Music")
     @Test fun home() = home("home")
+    /** On 1920 x 1080 the page was a few pixels too long: with the focus on a button below the tiles it stands as before. */
+    @Test @Config(qualifiers = FULL) fun homePin1080() { open(); on { it.top!!.focus.at = "addpin" }; shot("home_pin_1080") }
     @Test fun homeLight() = home("home_light") { it.copy(theme = "Light") }
     @Test fun homeAmoled() = home("home_amoled") { it.copy(theme = "AMOLED", accent = 1) }
     @Test fun homeFlare() = home("home_flare") { it.copy(accent = 11) }

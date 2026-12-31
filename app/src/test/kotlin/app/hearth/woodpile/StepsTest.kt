@@ -224,8 +224,10 @@ class StepsTest : Shots() {
         val ask = androidx.compose.ui.text.TextMeasurer(sans.fontFamilyResolver, sans.density, sans.layoutDirection); val style = androidx.compose.ui.text.TextStyle(fontFamily = sans.style.fontFamily, fontSize = FireType.BODY, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
         val room = view.left - 12 * u - end - 14 * u; val wide = lines.map { ask.measure(it, style, softWrap = false).size.width }; val i = wide.indexOfFirst { it <= room - 3 }.let { if (it < 0) lines.size else it }; val may = wide.indexOfFirst { it <= room + 3 }.let { if (it < 0) lines.size else it }
         println("BESIDE $name: '$t', room $room, $wide"); assertTrue("$name: '$t' in $room for ${lines.toList()} $wide", t == lines.getOrElse(i) { "" } || t == lines.getOrElse(may) { "" }); if (r != null) assertTrue("$r whole before $view", r.right <= view.left - 11 * u && r.left >= end + 13 * u); return t }
+    /** Reads files at once, or only when it is told to. */
+    private class Late : kotlinx.coroutines.CoroutineDispatcher() { var hold = false; private val wait = ArrayList<Runnable>(); override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (hold) wait += block else block.run() }; fun go() { hold = false; while (wait.isNotEmpty()) wait.removeAt(0).run() } }
     /** On a narrow screen without a controller the line gets shorter instead of going away, and never says the order. */
-    private fun shorter(downloadsSay: String?) = without { val late = object : kotlinx.coroutines.CoroutineDispatcher() { var hold = false; val wait = ArrayList<Runnable>(); override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (hold) wait += block else block.run() }; fun go() { hold = false; while (wait.isNotEmpty()) wait.removeAt(0).run() } }
+    private fun shorter(downloadsSay: String?) = without { val late = Late()
         val short = File(pile.inner.root, "Ab"); for (i in 1..3) pile.file(File(short, "$i.txt"), 10, 1.0); val long = File(pile.inner.root, "A folder with a name so long that no phone in the world could ever show the whole of it"); pile.file(File(long, "Inside/1.txt"), 10, 1.0); val empty = File(pile.inner.root, "None").apply { mkdirs() }
         open(late, s = { it.copy(controller = 0) }); fun go(d: File) { on { it.showFolder(d) }; settle() }
         go(downloads); val d = fits("Downloads", "SD card, 23 files", "SD card"); if (downloadsSay != null) assertEquals(downloadsSay, d)
@@ -244,4 +246,22 @@ class StepsTest : Shots() {
     @Test @Config(qualifiers = SQUARE) fun theLineGetsShorter43() = shorter("SD card, 23 files")
     @Test @Config(qualifiers = PHONE) fun withAControllerTheLineStays() { open(); on { it.showFolder(downloads) }; assertEquals("SD card, 23 files, newest first", beside("Downloads").first) }
     @Test @Config(qualifiers = SQUARE) fun withAControllerTheLineStays43() { open(); on { it.showFolder(downloads) }; assertEquals("SD card, 23 files, newest first", beside("Downloads").first) }
+    /** With a controller too: before the files are counted, and in an empty folder, the place stands there without a comma. */
+    private fun noLooseComma() { val late = Late(); val empty = File(pile.inner.root, "None").apply { mkdirs() }; open(late); late.hold = true; on { it.showFolder(downloads) }; assertFalse((app.screen as FolderScreen).list.ready); assertEquals("SD card", beside("Downloads").first)
+        rule.runOnUiThread { late.go() }; settle(); assertEquals("SD card, 23 files, newest first", beside("Downloads").first); on { it.showFolder(empty) }; assertEquals("This device", beside("None").first) }
+    @Test @Config(qualifiers = PHONE) fun noLooseCommaOnAPhone() = noLooseComma()
+    @Test @Config(qualifiers = SQUARE) fun noLooseComma43() = noLooseComma()
+
+    // ---- the first screen keeps still ----
+    /** Where the page is too long by only a little, the tiles are lower by that, and no step moves it. [less]: by how much, in units. */
+    private fun still(less: Float) { val many = (1..11).map { File(pile.inner.root, "Pinned $it").apply { mkdirs() }.path }; open(); val h = app.screen as HomeScreen
+        for (cards in listOf(2, 1)) for (pins in listOf(0, 1, 3)) { pile.out = cards == 1; on { a -> a.change { it.copy(pins = many.take(pins)) }; a.refresh() }; on { h.focus.at = "last" }; val where = "$cards storages, $pins pinned"
+            assertEquals("$where: nothing to scroll", 0, h.scroll.maxValue); val tile = h.focus.places["last"]!!; assertEquals("$where: how high the tiles are", 272 - less, tile.height / u, 0.6f); val pill = h.focus.places["addpin"]!!; assertTrue("$where: $pill whole in ${h.view}", pill.bottom <= h.view.bottom - 11 * u && pill.height > 43 * u)
+            val seen = HashSet<String>(); for (b in List(6) { Btn.DOWN } + Btn.UP + Btn.RIGHT + List(6) { Btn.UP } + List(6) { Btn.DOWN }) { press(b); seen += at; assertEquals("$where: at $at", 0, h.scroll.value); assertEquals("$where: at $at", tile.top, h.focus.places["last"]!!.top, 0.01f) }
+            for (id in listOf("addpin", "space")) { on { h.focus.at = id }; assertEquals("$where: $id", tile.top, h.focus.places["last"]!!.top, 0.01f) }; assertTrue("$seen", "addpin" in seen) }
+        // with many pinned folders the page is really longer: there it scrolls, and the buttons are whole
+        pile.out = false; on { a -> a.change { it.copy(pins = many) }; a.refresh() }; on { h.focus.at = "space" }; assertTrue(h.scroll.value > 0); assertEquals(272f, h.focus.places["last"]!!.height / u, 0.6f); assertTrue(h.focus.places["space"]!!.bottom <= h.view.bottom - 11 * u) }
+    @Test @Config(qualifiers = FULL) fun theFirstScreenKeepsStill1080() = still(1.33f)
+    @Test @Config(qualifiers = SIDE) fun theFirstScreenKeepsStillSideways() = still(1.33f)
+    @Test fun theFirstScreenKeepsStill() = still(0f)
 }

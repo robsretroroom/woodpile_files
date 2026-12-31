@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.Sort
@@ -84,9 +86,10 @@ class HomeScreen(app: App) : Layer(app, "last") {
             beside = !app.narrow || app.square, left = { if (app.narrow && !app.square) { Pill(this@HomeScreen, "addpin", "Pin a folder"); Pill(this@HomeScreen, "space", "Free up space"); Spacer(Modifier.weight(1f)); Round(this@HomeScreen, "search", FireIcons.search, "Search") } else { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.drawWithContent { if (!trashGives(density)) drawContent() }.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) } },
             wide = { Wide(this@HomeScreen, "addpin", "Pin a folder"); Wide(this@HomeScreen, "space", "Free up space") }, end = { WideSearch(this@HomeScreen) }) {
             val gap = FireSpec.GAP; val p = pins
-            Column(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { view = placeOf(it) }.fireListFade(scroll).verticalScroll(scroll).onGloballyPositioned { begins = placeOf(it).top }.padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { val row = tiles(constraints.maxHeight, app.volumes.size, p.size)
+            Column(Modifier.fillMaxSize().onGloballyPositioned { view = placeOf(it) }.fireListFade(scroll).verticalScroll(scroll).onGloballyPositioned { begins = placeOf(it).top }.padding(horizontal = if (app.narrow) 20.dp else app.side).padding(top = 10.dp, bottom = FireSpec.EDGE), Arrangement.spacedBy(if (app.narrow) 14.dp else 18.dp)) {
                 if (!app.narrow) {
-                    Row(Modifier.fillMaxWidth().height(272.dp), Arrangement.spacedBy(gap)) {
+                    Row(Modifier.fillMaxWidth().height(row), Arrangement.spacedBy(gap)) {
                         Last(Modifier.weight(0.94f).fillMaxHeight())
                         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
                             app.volumes.take(2).forEachIndexed { i, v -> Vol(i, v, Modifier.weight(0.8f)) }
@@ -101,10 +104,16 @@ class HomeScreen(app: App) : Layer(app, "last") {
                     p.chunked(2).forEachIndexed { r, l -> Row(Modifier.fillMaxWidth().height(92.dp), Arrangement.spacedBy(14.dp)) { l.forEachIndexed { i, x -> Pinned(r * 2 + i, x, Modifier.weight(1f).fillMaxHeight()) }; if (l.size == 1) Spacer(Modifier.weight(1f)) } }
                     if (app.square) Actions()
                 }
-            }
+            } }
             if (app.narrow && app.player.song != null) Box(Modifier.padding(horizontal = 12.dp)) { SongStrip(this@HomeScreen) }
         }
     }
+
+    /** How high the row of tiles is on a wide screen: 272. Where the whole page would be too long by no more than 12, it gives that up, so nothing scrolls by a few pixels. [room]: the height there is, in pixels. */
+    @Composable private fun tiles(room: Int, storages: Int, pinned: Int): Dp = with(LocalDensity.current) { val gap = 18.dp.roundToPx(); val most = 272.dp.roundToPx()
+        val more = (storages - 2).coerceAtLeast(0) * (76.dp.roundToPx() + gap) + (pinned - 3).coerceAtLeast(0).let { (it + 5) / 6 } * (96.dp.roundToPx() + gap)
+        val over = 10.dp.roundToPx() + most + more + gap + 44.dp.roundToPx() + FireSpec.EDGE.roundToPx() - room
+        (if (over in 1..12.dp.roundToPx()) most - over else most).toDp() }
 
     @Composable private fun ColumnScope.Actions() = Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { Pill(this@HomeScreen, "addpin", "Pin a folder", Modifier.follow(this@HomeScreen, "addpin")); Pill(this@HomeScreen, "space", "Free up space", Modifier.follow(this@HomeScreen, "space")) }
 

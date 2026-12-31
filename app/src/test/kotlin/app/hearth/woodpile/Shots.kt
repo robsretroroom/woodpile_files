@@ -33,6 +33,7 @@ import java.io.File
 import java.time.Duration
 
 const val WIDE = "w1280dp-h720dp-land-mdpi"      // a handheld, 16:9
+const val FULL = "w960dp-h540dp-land-xhdpi"      // 1920 x 1080
 const val SQUARE = "w960dp-h720dp-land-mdpi"     // a handheld, 4:3
 const val PHONE = "w412dp-h916dp-port-hdpi"      // a phone, held upright
 const val SIDE = "w916dp-h412dp-land-hdpi"       // the same, held sideways
