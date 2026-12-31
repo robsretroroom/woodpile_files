@@ -4,14 +4,19 @@ Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version
 
 **Newest test version: 0.3.0-rc9** (`b21eb47`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
+**Built, not released: 0.3.0-rc10** (`d837b57` on `firelight-kit`), kit 42 (`cbb11ad`), every test passed. It waits for Paul: the message in the setup lies over the step's text or card on some screens, see below.
+
 ## List for the next version
 
 Paul adds to it until he says "start".
 
-- **The next version waits for kit 42** and brings the new menus, together with the other apps. The instructions for them haven't come to this chat yet.
+- **For Paul to decide, before rc10 goes out:** in the setup's first step the message for closing stands 12 above the large buttons, as the guide says, and covers the end of the text or the card there for 3 seconds: on a phone held upright, on 4:3 and square screens, and with Hearth's rows on 16:9 too.
+- **For Paul to decide:** by finger, on a narrow screen without a controller, five actions of the menus can't be reached, before kit 42 neither: "View", packing several marked files, a storage's details, and in an archive unpacking one file or only the marked ones. `ReachTest` names them.
+- **For Paul to decide:** the tour's second card on 4:3 and square screens covers part of the storages it explains, and their frame runs into the hints. Older than rc10.
 
 ## Open
 
+- **Our reading of kit 42, unless Paul says otherwise:** "Cancel" alone, while the confirm button is learned, stays glass, because no main button stands beside it. The round arrow on a file from another app leads into Woodpile; B and Android's back lead to that app.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -25,6 +30,7 @@ He hasn't said yet which of these he has tried.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
 - A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7 or rc8 to rc9, because the installed version makes the backup.
+- Closing with the real back gesture, and a file opened from another app: does one step back lead there?
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
 - The setup on a real phone held upright, by touch and with a controller. The top beside a real camera, also with a window open. The large buttons at the bottom of the pages, and the hints with a finger.
