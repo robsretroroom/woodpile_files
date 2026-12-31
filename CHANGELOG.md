@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-rc7
+- The setup has one large row of buttons on every screen. On a phone the logo stands at the top, and everything to press is near your thumb.
+- On a phone the buttons at the bottom of a page are larger, with the main one at the right.
+- On a phone the time and the battery stand further in, and windows keep clear of the camera.
+- The button hints are easier to hit with a finger.
+- In the tour A is always called "Next".
+- The licence of the font Fraunces names the right year.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/d5612c8
+
 ## 0.3.0-rc6
 - Before every update Woodpile backs up its settings into the Hearth folder by itself. If that doesn't work, it asks before it goes on.
 - The settings stand in the same order as in the other Firelight apps. Everything you set stays.

@@ -102,5 +102,5 @@ fun App.licences(): List<FireLicence> = device.asset("licences/NOTICE.md")?.let 
 fun parseLicences(notice: String, text: (String) -> String?): List<FireLicence> = notice.replace("\r", "").split(Regex("(?m)^## ")).drop(1).map { p ->
     val l = p.lines(); fun of(k: String) = l.firstOrNull { it.startsWith("$k: ") }?.removePrefix("$k: ")?.trim().orEmpty()
     val more = l.drop(1).filter { s -> listOf("Licence: ", "By: ", "Text: ").none { s.startsWith(it) } }.joinToString("\n").trim()
-    FireLicence(l[0].trim(), of("Licence"), of("By"), listOfNotNull(more.ifEmpty { null }, of("Text").ifEmpty { null }?.let(text)?.let { licenceParagraphs(it).joinToString("\n\n").trim() }).joinToString("\n\n"))
+    FireLicence(l[0].trim(), of("Licence"), of("By"), listOfNotNull(more.ifEmpty { null }, of("Text").ifEmpty { null }?.let(text)?.trim()).joinToString("\n\n"))
 }

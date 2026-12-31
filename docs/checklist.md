@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc6
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc7
 
-Kit 40 (`56e4fca`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 41 (`d5612c8`), and the guide in it. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -39,7 +39,6 @@ Kit 40 (`56e4fca`), and the guide in it. What is still open stands in `STATUS.md
 - **The search** is `FireSearchScreen` with `fireSearchHints` and `fireSearchOrder` (`LookTest.theSearchIsTheSameAsInTheOtherApps`). Woodpile keeps its button for the place and its own words.
 - **Shift is L1** on every page for typing.
 - **Sizes of text** come from `FireType` (`FitTest.textSizesComeFromTheKit`).
-- **The setup on 4:3** has its buttons in the line of the hints (`FitTest.theWaysThroughTheSetupOnASquareScreen`).
 - **The picture check** names every changed picture with its number of changed pixels; only a colour that moves by 2 of 255 or less counts as noise.
 
 ## Kit 38
@@ -48,13 +47,12 @@ Kit 40 (`56e4fca`), and the guide in it. What is still open stands in `STATUS.md
 - **The round arrow** stands on every page behind another one (`WalkTest.theArrowStandsOnEveryPageBehindAnother`). The logo stands on the start page and in a folder with its tabs.
 - **The splash** plays after every finished setup, not when it is left early (`WalkTest.theSplashAfterEveryFinishedSetup`).
 - **Updates** take the highest version with an APK, whatever GitHub's order (`LogicTest.updatesTakeTheHighestVersion`). "Include pre-releases" is on in a test version until someone chooses (`testVersionsAreIncluded…`).
-- **The setup on 4:3** keeps its buttons and the focus when the hints come (`FitTest.theFirstPressBringsTheHintsAndNextStays`).
 - **The tour** outlines no row of a list, so its holes stay 12.
 - **The icon** is `#2C8025`. Woodpile has no ready-made pictures of it: Android 12 and later draw it from its parts.
 
 ## Kit 39
 
-- **The setup on a phone held upright, 360, 411 and 412 wide:** Back, Skip and Next stand in the last line, at one place in every step, no word is cut, and nothing of the step touches them (`FitTest.theWaysThroughTheSetup…`). A controller's first press moves nothing and takes no focus away (`theFirstPress…`).
+- **The setup on a phone held upright, 360, 411 and 412 wide:** Back, Skip and Next stand 16 above the edge, 56 high, at one place in every step, no word is cut, and nothing of the step touches them (`FitTest.theWaysThroughTheSetup…`). A controller's first press moves nothing and takes no focus away (`theFirstPress…`).
 - **Android's own bar** is hidden in the whole app; `DeviceAppTest` looks at that on both Androids.
 - **An open keyboard:** no step of the setup has a box for text, so none can open there.
 
@@ -65,3 +63,12 @@ Kit 40 (`56e4fca`), and the guide in it. What is still open stands in `STATUS.md
 - **About and Licences:** `AboutWindow`, `LicencesScreen` and `LicencePage` with the kit's parts (`ui/SettingsScreens.kt`).
 - **Icons:** the trash can, the film, the folder, the archive, the lock and the storage; the results of "Free up space" take the icon of their row. The logo stays on "Woodpile can't see your files yet", "Looking inside…" and the search.
 - **Long file names as titles** are cut in the middle: pictures, videos and archives (`FireScreenTitle(fileName = true)`).
+
+## Kit 41
+
+- **The setup** uses `FireSetupFrame` with `FireWideButton`s (`Wide`, `ui/Common.kt`) and has no hints; "Back" shows the printed letter while a controller is in use. The buttons stand at one place in every step on 16:9, 4:3, 1:1 and phones both ways, and a controller's first press moves nothing (`FitTest.theWaysThroughTheSetup…`, `theFirstPress…`).
+- **The actions of a page** on a narrow screen without a controller are a `FireWideRow` (`wide` of `Frame`): start, folder, marked files, trash, results, copy and move, archives and picking files (`FitTest.theActionsOfAPageAreOneLargeRow…`). "Empty the trash" never has the accent.
+- **The camera** held upright: the strip holds its room, the header follows directly, and windows begin below it (`ShotsCameraTest`, with a cutout as Android reports it).
+- **Hints:** each has its `onClick` (`hintsOf`), and a tap anywhere in the bar's height counts (`WalkTest.aTapAboveAHintCounts`).
+- **The tour:** A is "Next", on the last card "Open my files" (`WalkTest.theToursNext`).
+- **Licences:** the kit joins the lines; `LicenceTextTest` checks the words of every file and Fontconfig's comments.

@@ -61,7 +61,7 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
             // the newest thing over the page; those under it wait
             val t = app.overlays.lastOrNull()
             if (t != null) key(t) { Over(app, t) }
-            app.note?.let { n -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 12.dp + if (app.showsHints) FireSpec.BAR else if (app.narrow) 60.dp else 0.dp), contentAlignment = Alignment.BottomCenter) { FireMessage(n.text, pal, ok = n.ok) } }
+            app.note?.let { n -> Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 12.dp + if (app.narrow && !app.showsHints || app.screen is SetupScreen) FireTouchSpec.HEIGHT else if (app.showsHints) FireSpec.BAR else 0.dp), contentAlignment = Alignment.BottomCenter) { FireMessage(n.text, pal, ok = n.ok) } }
             if (app.splash || splashAt != null) Splash(app, splashAt)
         }
         // whatever a screen does: the focus never stands on something that isn't drawn
@@ -80,7 +80,7 @@ private fun Over(app: App, t: Layer) {
     // the panels stand beside the dimmed layer, never inside it: Compose would crash
     if (t is StartMenu) { val u = LocalDensity.current.density; val key = app.hintPlaces["START"]?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) }; FireMenuScrim(pal, key?.inflate(3 * u), key, close) }
     else FireScrim(pal, close, light = (t as? Window)?.light == true)
-    Box(Modifier.fillMaxSize().padding(bottom = if (app.showsHints) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = 32.dp) else Modifier.fireClearOfCamera())) { t.Draw() }
+    Box(Modifier.fillMaxSize().padding(bottom = if (app.showsHints) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }
     if (app.showsHints && t !is StartMenu) Bar(app, t)
 }
 @Composable

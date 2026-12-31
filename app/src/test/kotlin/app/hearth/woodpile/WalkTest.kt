@@ -4,7 +4,9 @@ import app.hearth.woodpile.files.Clash
 import app.hearth.woodpile.ui.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
@@ -75,6 +77,13 @@ class WalkTest : Shots() {
         val b = File("build/tmp/ring.png").let { f -> rule.onRoot().captureRoboImage(f.path); android.graphics.BitmapFactory.decodeFile(f.path) }; val cream = app.pal.focusFill.toArgb()
         fun ring(i: Int): List<Int> { val r = app.top!!.focus.places["acc:$i"]!!; val far = r.width / 2 * (19f + 3.5f) / 26f; return (0 until 8).map { k -> val w = Math.PI * k / 4; b.getPixel((r.center.x + far * kotlin.math.cos(w)).toInt(), (r.center.y + far * kotlin.math.sin(w)).toInt()) } }
         assertEquals(List(8) { cream }, ring(1)); assertTrue(ring(3).none { it == cream }); assertEquals("the colour itself stays", Accents.colors[1].toArgb(), app.top!!.focus.places["acc:1"]!!.center.let { b.getPixel(it.x.toInt(), it.y.toInt()) }) }
+
+    // ---- the hints ----
+    /** The touch area of a hint is as high as the bar, not only its key and its word. */
+    @Test fun aTapAboveAHintCounts() { open(); val u = org.robolectric.RuntimeEnvironment.getApplication().resources.displayMetrics.let { unit(it.widthPixels.toFloat(), it.heightPixels.toFloat(), it.density) }; val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        for (y in listOf(54f, 2f)) { val key = app.hintPlaces["START"]!!; rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(key.center.x, screen.bottom - y * u)) }; settle(); assertTrue("$y above the edge", app.top is StartMenu); press(Btn.B); assertTrue(app.top is HomeScreen) } }
+    /** On the tour A goes on, whatever has the focus; only the last card names what A does. */
+    @Test fun theToursNext() { open(); on { it.startTour() }; for (i in 0..4) { assertEquals(if (i < 4) "Next" else "Open my files", app.top!!.hints.first { it.btn == Btn.A }.word); press(Btn.A) }; assertTrue(app.top is HomeScreen) }
 
     // ---- the settings ----
     /** What Hearth sets: a stop for the focus, on which A does nothing, without a sound, and without its hint. A finger gets an answer. */

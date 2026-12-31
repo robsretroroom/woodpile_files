@@ -63,8 +63,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
         if (own) {
             // a page of its own: the keys at the left, the field and the buttons at the right; held upright under each other
             FireBackdrop(pal) {
-                Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
-                    if (app.upright) { val c = LocalClock.current; if (c != null) FireCameraStrip(c.first, c.second, pal) else Spacer(Modifier.height(32.dp)) }
+                Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
                     FireHeader(side = app.side, right = { Clock() }) {
                         val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp)
                         FireScreenTitle(title, pal, size = if (with(LocalDensity.current) { m.measure(title, big).size.width.toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,

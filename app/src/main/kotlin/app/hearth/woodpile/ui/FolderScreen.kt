@@ -259,7 +259,10 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         }, left = {
             if (marking) listOf(Triple("copy", "Copy", FireIcons.copy), Triple("move", "Move", FireIcons.move), Triple("share", "Share", FireIcons.share), Triple("delete", "Delete", FireIcons.trash)).forEach { (id, w, ic) -> BigKey(this@FolderScreen, id, w, ic, Modifier.weight(1f)) }
             else { Pill(this@FolderScreen, "new", "New folder"); Pill(this@FolderScreen, "sort", list.sort.words); Spacer(Modifier.weight(1f)); Round(this@FolderScreen, "search", FireIcons.search, "Search") }
-        }) {
+        }, wide = {
+            if (marking) { Wide(this@FolderScreen, "copy", "Copy", icon = FireIcons.copy); Wide(this@FolderScreen, "move", "Move", icon = FireIcons.move); Wide(this@FolderScreen, "share", "Share", icon = FireIcons.share); Wide(this@FolderScreen, "delete", "Delete", icon = FireIcons.trash) }
+            else { Wide(this@FolderScreen, "new", "New folder"); Wide(this@FolderScreen, "sort", list.sort.words) }
+        }, end = if (marking) null else ({ WideSearch(this@FolderScreen) })) {
             Column(Modifier.weight(1f).padding(horizontal = if (grid) 0.dp else 12.dp).padding(bottom = 6.dp)) {
                 if (grid) Grid(Modifier.weight(1f)) else Rowss(Modifier.weight(1f).fillMaxWidth())
                 if (showsSong) SongStrip(this@FolderScreen)

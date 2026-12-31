@@ -36,6 +36,7 @@ const val WIDE = "w1280dp-h720dp-land-mdpi"      // a handheld, 16:9
 const val SQUARE = "w960dp-h720dp-land-mdpi"     // a handheld, 4:3
 const val PHONE = "w412dp-h916dp-port-hdpi"      // a phone, held upright
 const val SIDE = "w916dp-h412dp-land-hdpi"       // the same, held sideways
+const val EVEN = "w720dp-h720dp-mdpi"              // a handheld, 1:1
 const val SMALL = "w640dp-h360dp-land-hdpi"      // the smallest screen that shows the panel in the settings
 
 /** The real app on a device that isn't there. What it shows is drawn as a picture into build/screens. */

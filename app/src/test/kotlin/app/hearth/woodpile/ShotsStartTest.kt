@@ -27,6 +27,21 @@ class ShotsStartTest : Shots() {
     @Test @Config(qualifiers = SMALL_PHONE) fun setupPhone360() { bare(); pile.files = true; setup(2, "setup_3_phone_360") }
     @Test @Config(qualifiers = SQUARE) fun setupSquare() = setup(0, "setup_1_43", before = { it.withHearth() })
     @Test @Config(qualifiers = SMALL) fun setupSmall() = setup(0, "setup_1_small", before = { it.withHearth() })
+    /** Without a controller, and the step with cards on every kind of screen. */
+    private fun touch(step: Int, n: String) = setup(step, n, { it.copy(controller = 0) })
+    @Test fun setup1Touch() = touch(0, "setup_1_touch")
+    @Test fun setup2Touch() { bare(); touch(1, "setup_2_touch") }
+    @Test fun setup3Touch() { bare(); pile.files = true; touch(2, "setup_3_touch") }
+    @Test fun setup4Touch() = touch(3, "setup_4_touch")
+    @Test fun setup5Touch() = touch(4, "setup_5_touch")
+    private fun cards(n: String, controller: Boolean) { bare(); pile.files = true; if (controller) setup(2, n) else touch(2, n + "_touch") }
+    @Test @Config(qualifiers = SQUARE) fun cards43() = cards("setup_3_43", true)
+    @Test @Config(qualifiers = SQUARE) fun cards43Touch() = cards("setup_3_43", false)
+    @Test @Config(qualifiers = EVEN) fun cardsEven() = cards("setup_3_11", true)
+    @Test @Config(qualifiers = EVEN) fun cardsEvenTouch() = cards("setup_3_11", false)
+    @Test @Config(qualifiers = SIDE) fun cardsSide() = cards("setup_3_side", true)
+    @Test @Config(qualifiers = SIDE) fun cardsSideTouch() = cards("setup_3_side", false)
+    @Test @Config(qualifiers = PHONE) fun cardsPhone() = cards("setup_3_phone_controller", true)
     private fun tour(n: Int, name: String, s: (Settings) -> Settings = { it }) { open(s = s); on { it.startTour() }; repeat(n - 1) { press(Btn.A) }; shot(name) }
     @Test fun tour1() = tour(1, "tour_1")
     @Test fun tour2() = tour(2, "tour_2")

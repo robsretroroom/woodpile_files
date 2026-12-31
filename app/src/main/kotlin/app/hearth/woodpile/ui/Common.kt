@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +43,8 @@ val LocalSize = compositionLocalOf { DpSize(830.dp, 467.dp) }
 val LocalClock = compositionLocalOf<Pair<String, Int?>?> { null }
 
 val App.side: Dp get() = if (narrow) 16.dp else 28.dp
+/** The actions at the bottom of a page are one large row: on a narrow screen without a controller. */
+val App.wideRow: Boolean get() = narrow && !showsHints
 
 @Composable
 fun Txt(text: String, size: TextUnit = FireType.BODY, color: Color = LocalApp.current.pal.text, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Medium, lines: Int = 1) =
@@ -62,9 +65,12 @@ fun Clock() {
 @Composable
 private fun JobSign(app: App) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
     Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireEmberDot(true, app.pal); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL) } }
-/** The strip beside the camera, held upright, with the time and the battery. */
+/** The strip beside the camera, held upright, with the time and the battery. It holds the camera's room, so nothing around it leaves that room again. */
 @Composable
-fun Strip() { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, app.pal) } }
+fun Strip(pal: FirePal = LocalApp.current.pal) { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal) } }
+/** How high the [Strip] is, for what lies over the page: as high as the camera, and never less than 24, as in the kit. */
+@Composable
+fun stripHeight(): Dp { val d = LocalDensity.current; return maxOf(24.dp, with(d) { WindowInsets.displayCutout.union(WindowInsets.statusBars).getTop(d).toDp() }) }
 /** The bar with the hints of [layer]. Where each hint stands is kept for the tour and the Start menu. */
 @Composable
 fun HintBar(layer: Layer, hints: List<FireHint>, left: (@Composable RowScope.() -> Unit)? = null) { val app = layer.app
@@ -92,9 +98,10 @@ fun hintsOf(layer: Layer): List<FireHint> {
 }
 private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 
-/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints; [beside]: both fit in one line. */
+/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints; [beside]: both fit in one line.
+ *  [wide]: the same buttons as [FireWideButton]s, the main one last, for a narrow screen without a controller, with [end] (Search) at the right. */
 @Composable
-fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, beside: Boolean = !layer.app.narrow, content: @Composable ColumnScope.() -> Unit) {
+fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, beside: Boolean = !layer.app.narrow, wide: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val app = layer.app
     Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
         Strip()
@@ -106,6 +113,8 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
             // too narrow for both beside each other: the buttons get a row of their own
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
             HintBar(layer, hints)
+        } else if (left != null && app.wideRow && wide != null) {
+            FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, top = FireWideSpec.TOP, bottom = FireWideSpec.EDGE), end = end, buttons = wide)
         } else if (left != null && !beside) {
             Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
         } else if (left != null || bar) HintBar(layer, hints, left)
@@ -126,8 +135,15 @@ fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the 
 fun Pill(layer: Layer, id: String, label: String, modifier: Modifier = Modifier, style: FireButtonStyle = FireButtonStyle.Glass, icon: List<String>? = null) =
     FireButton(label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), style, icon, layer.app.animate)
 @Composable
-fun Round(layer: Layer, id: String, icon: List<String>, label: String, modifier: Modifier = Modifier, style: FireButtonStyle = FireButtonStyle.Glass) =
-    FireIconButton(icon, label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), style, layer.app.animate)
+fun Round(layer: Layer, id: String, icon: List<String>, label: String, modifier: Modifier = Modifier, style: FireButtonStyle = FireButtonStyle.Glass, size: Dp = 44.dp) =
+    FireIconButton(icon, label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), style, layer.app.animate, size = size)
+/** A button of the large row at the bottom: in the setup, and for the actions of a page on a narrow screen without a controller. */
+@Composable
+fun Wide(layer: Layer, id: String, label: String, main: Boolean = false, icon: List<String>? = null, key: String? = null) =
+    FireWideButton(label, layer.app.pal, layer.lit(id), Modifier.item(layer, id, label), main, icon, key, layer.app.animate)
+/** The round search button at the end of that row, as high as the row. */
+@Composable
+fun WideSearch(layer: Layer) = Round(layer, "search", FireIcons.search, "Search", size = FireWideSpec.BUTTON)
 
 fun Modifier.card(app: App, radius: Dp = FireSpec.TILE_RADIUS) = this.fireGlass(app.pal, RoundedCornerShape(radius))
 

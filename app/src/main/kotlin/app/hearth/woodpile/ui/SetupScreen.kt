@@ -49,7 +49,8 @@ class SetupScreen(app: App) : Layer(app, "") {
         Step.LOOK -> "acc:${app.accent}"
         Step.DONE -> "open"
     }
-    override val hints get() = if (step == Step.WELCOME) listOf(Hint(Btn.A, "Select")) else listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back"))
+    /** A phone held upright: one card per row, and the logo at the top of every step. */
+    private val tall get() = app.narrow && app.upright
     private fun go(d: Int) { val l = steps; step = l[(l.indexOf(step) + d).coerceIn(l.indices)]; app.change { it.copy(setupStep = step.ordinal) }; scroll.dispatchRawDelta(-100_000f); look(); focus.at = home() }
     override fun back(): Boolean { if (step != Step.WELCOME) { go(-1); return true }; if (again) { app.close(this); return true }; return app.device.leave().let { true } }
 
@@ -97,7 +98,7 @@ class SetupScreen(app: App) : Layer(app, "") {
         LaunchedEffect(app.grants) { look() }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
             Strip()
-            FireSetupFrame(FireApp.Woodpile, pal, l.map { it.word }, i, title(), Modifier.weight(1f), text(), compact = app.narrow, animate = app.animate, hints = hintsOf(this@SetupScreen), bar = app.showsHints, content = {
+            FireSetupFrame(FireApp.Woodpile, pal, l.map { it.word }, i, title(), modifier = Modifier.weight(1f), text = text(), compact = app.narrow, upright = tall, animate = app.animate, content = {
                 if (step != Step.DONE) Column(Modifier.weight(1f, false).wider().fireListFade(scroll).verticalScroll(scroll).padding(vertical = 8.dp, horizontal = FireSpec.EDGE), Arrangement.spacedBy(12.dp)) { when (step) {
                     Step.WELCOME -> { if (app.link.there) { Row("match", "Match Hearth", "Colours, accent and sound volume come from Hearth", app.s.matchHearth); Row("layout", "Use Hearth’s button layout", "The same button confirms in both", app.s.hearthButtons) }
                         if (asksButton) { val sub = if (app.s.confirmLetter.isNotEmpty()) "${app.letters.value}. Press to change" else "Press here, then press the button you use to confirm"
@@ -108,10 +109,9 @@ class SetupScreen(app: App) : Layer(app, "") {
                     else -> { Themes(this@SetupScreen, app.s.theme); FireSettingGroupPlain("Accent colour · " + Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent)); Swatches(this@SetupScreen, if (app.narrow) 3.dp else 9.dp) }
                 } }
             }) {
-                if (step != Step.WELCOME) Pill(this@SetupScreen, "back", "Back")
-                when (step) { Step.DONE -> Pill(this@SetupScreen, "open", "Open my files", style = FireButtonStyle.Accent)
-                    Step.LOOK -> Pill(this@SetupScreen, "next", "Next", style = FireButtonStyle.Accent)
-                    else -> Pill(this@SetupScreen, "next", fireSetupNext(step == Step.FILES || step == Step.EXTRAS, if (step == Step.FILES) app.grants.files else app.grants.notes && app.grants.install)) }
+                if (step != Step.WELCOME) Wide(this@SetupScreen, "back", "Back", key = if (app.controller) app.letter(Btn.B) else null)
+                when (step) { Step.DONE -> Wide(this@SetupScreen, "open", "Open my files", main = true)
+                    else -> Wide(this@SetupScreen, "next", fireSetupNext(step == Step.FILES || step == Step.EXTRAS, if (step == Step.FILES) app.grants.files else app.grants.notes && app.grants.install), main = true) }
             }
         }
     }
@@ -119,9 +119,9 @@ class SetupScreen(app: App) : Layer(app, "") {
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().follow(this, id).fireFocus(lit, FireFocusKind.Grow, FireSpec.CARD_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, title).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(title, FireType.SETUP_CHOICE, fireInk(lit, pal.onFocus, pal.text, app.animate), weight = FontWeight.SemiBold); Txt(sub, FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate), lines = 2) }
             if (on != null) FireSwitch(on, pal, onFocusFill = lit) } }
-    /** Two cards beside each other and equally high; under each other on a phone. One alone is as wide as half the row. */
+    /** Two cards beside each other and equally high; under each other on a phone held upright. One alone is as wide as half the row. */
     @Composable private fun Cards(content: @Composable (Modifier) -> Unit) {
-        if (app.narrow) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.fillMaxWidth()) }
+        if (tall) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.fillMaxWidth()) }
         else Row2(content) }
     @Composable private fun Row2(content: @Composable (Modifier) -> Unit) = androidx.compose.ui.layout.Layout({ content(Modifier) }) { m, c -> val gap = FireSpec.GAP.roundToPx(); val w = (c.maxWidth - gap) / 2; val h = m.maxOfOrNull { it.minIntrinsicHeight(w) } ?: 0
         val p = m.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)) }; layout(c.maxWidth, h) { p.forEachIndexed { i, x -> x.place(i * (w + gap), 0) } } }
