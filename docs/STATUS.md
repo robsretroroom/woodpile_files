@@ -1,8 +1,8 @@
 # Status
 
-Up to date on 30 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
+Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc6** (`4e42cc6`), kit 40 (`56e4fca`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest test version: 0.3.0-rc7** (`c4b8363`), kit 41 (`d5612c8`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
@@ -11,6 +11,7 @@ Paul adds to it until he says "start". It is empty.
 ## Open
 
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
+- **Our reading of kit 41, unless Paul says otherwise:** "Skip" has the accent too, because it is the same button as "Next". Marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
 - **Known limits,** in the readme: "solid" RAR 4 archives can't be unpacked (libarchive can't), and with a wrong password some 7z archives look damaged.
 
@@ -21,10 +22,10 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried from rc6 to the version after it, because the installed version makes the backup.
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6 to rc7, because the installed version makes the backup.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
-- The setup on a real phone held upright.
+- The setup on a real phone held upright, by touch and with a controller. The top beside a real camera, also with a window open. The large buttons at the bottom of the pages, and the hints with a finger.
 
 ## Paul's decisions that stand nowhere else
 
@@ -33,6 +34,7 @@ He hasn't said yet which of these he has tried.
 - The backup before an update is also made when "Weekly backup" is off. When a Hearth folder was there once and is gone, Woodpile asks at every update.
 - Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
+- "Next" is the main button on every step of the setup.
 - The words, order and timing of the setup, the tour and the splash are decided.
 - Versions carry the family's number, 0.3.0, not one of their own.
 - The APK holds only arm64-v8a. The device's own decoder always comes first.
