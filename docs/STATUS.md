@@ -2,14 +2,11 @@
 
 Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc10** (`d5d1bb9`), kit 42 (`cbb11ad`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest test version: 0.3.0-rc11** (`bcc7959`), kit 42 (`cbb11ad`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
-Paul adds to it until he says "start".
-
-- With a controller on a narrow screen the line beside a folder's name reads "SD card, " with a loose comma for the first moment, until the files are counted. It was like that before rc10.
-- **Paul, 31 December:** on the first screen the page moves a little when the focus goes to "Pin a folder" or "Free up space". Cause: held sideways the page is 356 high, and on 1920 x 1080 there is room for 354.67, so it can scroll by 1.33 (3 pixels) and `follow` does it. The tests' 1280 x 720 has room for 358.6 and never showed it. Proposed, not decided: where the page is too long by 12 or less, the row of tiles (272) gets lower by exactly that, and nothing scrolls. With a test on 1920 x 1080 and on a phone held sideways.
+Paul adds to it until he says "start". Nothing is on it.
 
 ## Open
 
@@ -27,7 +24,7 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7, rc8 or rc9 to rc10, because the installed version makes the backup.
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7, rc8, rc9 or rc10 to rc11, because the installed version makes the backup.
 - Closing with the real back gesture, and a file opened from another app: does one step back lead there?
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
