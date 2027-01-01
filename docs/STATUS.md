@@ -2,9 +2,7 @@
 
 Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest released test version: 0.3.0-rc12** (`0a5716e`), kit 43. There is no full release.
-
-**0.3.0-rc31 is built and tested on `firelight-kit`, and not released.** It has kit alpha (`283e6b6`). Paul shows its report to the guide chat first, because the messages of copying and moving changed. On his word: push the same commit to `release-0.3.0`, look that the pre-release is there with the APK and its checksum, and change these lines.
+**Newest test version: 0.3.0-rc31** (`40766fc`), kit alpha (`283e6b6`), released as a pre-release on 1 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has read its report and found nothing to correct.
 
 ## List for the next version
 
