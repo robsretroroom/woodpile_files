@@ -6,7 +6,12 @@ Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 ## List for the next version
 
-Empty. Paul adds to it until he says "start".
+Paul adds to it until he says "start".
+
+- **One sign for running work, the same in every app** (the guide, "Work that is counted"). **Wait for Paul's next message before building it:** the sign may become a part of the kit first, made from ours. In Woodpile only this changes:
+  - Work that is only counted, such as deleting, shows the sign beside the time too, with its words and its percentage. Today it has the thin line under the header (`Line` in `ui/Root.kt`, a job without `bar`).
+  - The line stays only where a page itself is being read or searched and shows nothing yet.
+  - Copying, moving, unpacking and packing stay exactly as they are, and so do the window behind the sign and the shorter sign on narrow headers and on a phone.
 
 ## Open
 
