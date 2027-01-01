@@ -2,20 +2,22 @@
 
 Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc12** (`0a5716e`), kit 43 (`e81ab4d`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has checked what rc12 changes about the trash, restoring and backups; `docs/GUIDE-CHECK.md` stays until it has checked the whole version against it.
+**Newest test version: 0.3.0-rc12** (`0a5716e`), kit 43 (`e81ab4d`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has checked rc12 and found nothing to correct. `docs/GUIDE-CHECK.md` stays until its big check of all seven apps is done.
 
 ## List for the next version
 
-Paul adds to it until he says "start". Nothing is on it.
+Paul adds to it until he says "start".
+
+- **With kit 44** (planned, not built; wait for Paul's message):
+  - The Start menu and the menu on X become the same blurred glass, 82% solid, and fully solid on AMOLED. Today the page's words shine faintly through the Start menu.
+  - A tap on a row that Hearth locks says "Hearth sets this".
+  - `tabsPlace` in `ui/Common.kt` goes out once the kit does both of its jobs: the open tab stays whole when the row gets narrower, and the first and the last tab go to the very end of the row (the kit stops 5 before it).
+- **The screen tests get quicker or are split, before anything else is added.** They took up to 22 minutes on GitHub for rc12 and stop at 25. No test may be dropped for it, and the limit doesn't just go up.
 
 ## Open
 
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
-- **Our own choices in rc12, unless Paul says otherwise:** in the field for a new folder the hint is "Name" where "Name of the folder" doesn't fit. On the page for a name or a password the field is no stop for the D-pad, because the keys write into it; on square, right from the lowest keys leads to "Done", which stands where "Cancel" was.
-- **Until the next kit scrolls by itself:** `tabsPlace` in `ui/Common.kt` keeps the open tab whole when the row gets narrower. It also takes the first and the last tab to the very end of the row; the kit stops 5 before it, so the last tab stands a little under the soft edge. It can only go out when the kit does both (for the guide chat).
-- **The tests of the screens are close to their time:** they took 12 to 22 minutes on GitHub for rc12, and stop at 25. Before many more are added, they have to get quicker or be split. Paul was asked whether that goes on the list for the next version and hasn't answered yet.
 - **Seen in rc12's pictures, for Paul to decide:** in the question windows the hint says "B Back" while the button says "Cancel" or "Not now"; the window for a value says "B Cancel". On a square screen "B Stop marking" drops out of the trash's hints; B still does it.
-- **The page's words shine faintly through the Start menu,** in rc11 too; it comes from the kit's panel, the menu of X is solid. The guide chat's status has Paul's decision for both menus, blurred glass with kit 44.
 - **An idea, not measured:** on square the first screen's search button goes while a job runs. That was decided before the sign could say only "45%"; now there may be room for it. Paul has said it stays as it is.
 - **Changed in rc12, in no list:** files deleted in the same moment stand in the trash by name. Before, their order was random.
 - **For whoever runs the tests:** a full run on GitHub takes up to 22 minutes (`CLAUDE.md` still says 5), and `tools/check.sh` waits only 10: start it again until it says "completed". `[only CutTest]` in a commit message looks for cut words alone, in about 4 minutes; `TitleTest` does it for titles beside a running job. Both take their pages, states, menus and windows from `Everything.kt`: a new page has to be added there by hand, or neither sees it. `FitTest` notices a new window.
@@ -43,10 +45,11 @@ He hasn't said yet which of these he has tried.
 ## Paul's decisions that stand nowhere else
 
 - **How he wants it checked:** every page, menu and window to the end first, in 16:9, 4:3, square and on a phone upright and sideways, with large letters, by finger and with a controller (`CutTest`). If words are cut, something overlaps or starts to scroll that didn't before, stop once and show him all of it together: one picture, one list, a proposal for each. Don't correct it alone.
-- The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". In the search field "Search everywhere" becomes "Search" where it doesn't fit; the button under an empty search becomes "Everywhere", as the guide says. He decided this against the guide, and the guide chat knows.
+- The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". In the search field "Search everywhere" becomes "Search" where it doesn't fit; the button under an empty search becomes "Everywhere", as the guide says. "Space" and the short "Search" are his decisions; the guide has no rule about them.
 - On a square screen: a title too long even beside "45%" takes the kit's smaller size (`titleSize`), but the name of an open file is cut in the middle; the page for a password is called "Password" or "Wrong password"; the first screen's round search button goes while a job runs, and Y and the Start menu search there too; with a controller the bar has no room for "Mark" and "Back" beside the button for the view. Where not even "Search" fits beside a folder's name, the search field shows only its icon. On 4:3 and square "newest first" goes where the time needs the room, and by finger on square the size of what is marked.
 - The open tab is always whole, also beside a running job. Over a video the long words stand where all of them fit, else "Subtitles" and "Sound". Both are decided by the room, never by the shape.
 - On the page for a name or a password "Done" stands above "Cancel", both as wide as the field, where they don't fit beside each other; the switch says "Show it" where "Show the password" doesn't fit.
+- In the field for a new folder the hint is "Name" where "Name of the folder" doesn't fit. On the page for a name or a password the field is no stop for the D-pad, because the keys write into it; on square, right from the lowest keys leads to "Done", which stands where "Cancel" was.
 - While the confirm button is learned nothing has the focus; "Cancel" is for a finger, and Start cancels.
 - The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
 - Every button of a window is quiet or has the accent, never glass and never red; "Cancel" alone, while the confirm button is learned, is quiet too.
@@ -83,5 +86,5 @@ He hasn't said yet which of these he has tried.
 
 - **Root access.** Planned: libsu, so no file name ever goes into a shell command; read only until the person allows changes, and again after leaving; the old file is copied before a change; its switch joins the setup's step Extras. There is no root code yet. Its three screens are drawn on Paul's canvas "File app in firelight".
 - **The full 0.3.0.** The order of the apps: Ember, Wildfire and Woodpile first, then Cauldron and Skewer, then Hearth, and Roost last. Each one only when Paul says so. Merging to `main`: keep the readme of `main`, it is the newer one, and change its lines about the branch and "six apps" (with Roost there are seven).
-- **Google's check of developers from 2027 on** concerns all seven apps. The guide chat takes care of it; there is nothing to do here.
+- **Google's check of developers from 2027 on** concerns all seven apps. Paul decides about it before the full versions.
 - **For all apps together,** such as Android's text size or the branch's new name: the kit's own `docs/STATUS.md`. Woodpile ignores Android's text size today (`ui/Root.kt`).
