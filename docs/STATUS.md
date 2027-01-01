@@ -2,36 +2,23 @@
 
 Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc12** (`0a5716e`), kit 43 (`e81ab4d`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has checked rc12 and found nothing to correct. `docs/GUIDE-CHECK.md` stays until its big check of all seven apps is done.
+**Newest released test version: 0.3.0-rc12** (`0a5716e`), kit 43. There is no full release.
+
+**0.3.0-rc31 is built and tested on `firelight-kit`, and not released.** It has kit alpha (`283e6b6`). Paul shows its report to the guide chat first, because the messages of copying and moving changed. On his word: push the same commit to `release-0.3.0`, look that the pre-release is there with the APK and its checksum, and change these lines.
 
 ## List for the next version
 
-Paul adds to it until he says "start".
-
-- **After the big check** (Paul's decisions of 1 January; the numbers, words and pictures stand in the kit's repo, `mockups/README.md` on `main`). Its table counts before the pictures, because it has his later answers; where a picture and the guide differ, the guide counts. The words are meant exactly.
-  - **2,** waits for kit 44: the kit has one function that darkens an app's own accent on Light; Woodpile calls it once. Hearth's accent comes here by its name, not as a colour (`App.accent`), so it goes through the same function. Small text in the accent gets a contrast of 4.5 to 1.
-  - **19,** waits for kit 44: one second line for each shared setting, from the kit.
-  - **21,** the chime is for news. Only messages and sounds change, nothing about copying, moving or deleting itself:
-    - New here: it also sounds for the answer to "Check for updates" and, once, when a download is finished.
-    - Other messages: with an ember or a coal they chime in place of the sound of the press, never both. Without one they are silent right after a press ("Hearth sets this", "Mark something first") and chime when they come later by themselves or after a search.
-    - A new version found by itself behind a window, a video, the setup or the tour is told as soon as that is over. It only counts as told once it was really on the screen.
-    - The chime plays only while Woodpile is on the screen, never over a game or another app. A message or a question that comes meanwhile waits, and comes with its chime once when the player is back; of several messages only the newest. The notification about a running copy stays as it is.
-    - Tests: a copy that finishes, one that fails and one that asks, each while Woodpile is away.
-  - **22,** waits for kit 44: a preview of the theme in "Look and sound", in the place of "About this setting". Where there is no panel, there is no preview.
-  - Woodpile's tiles stay 14 apart: nothing changes.
-- **With kit 44** (planned, not built; wait for Paul's message):
-  - The Start menu and the menu on X become the same blurred glass, 82% solid, and fully solid on AMOLED. Today the page's words shine faintly through the Start menu.
-  - A tap on a row that Hearth locks says "Hearth sets this".
-  - `tabsPlace` in `ui/Common.kt` goes out once the kit does both of its jobs: the open tab stays whole when the row gets narrower, and the first and the last tab go to the very end of the row (the kit stops 5 before it).
-- **The screen tests get quicker or are split, before anything else is added.** They took up to 22 minutes on GitHub for rc12 and stop at 25. No test may be dropped for it, and the limit doesn't just go up.
+Empty. Paul adds to it until he says "start".
 
 ## Open
 
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
-- **Seen in rc12's pictures, for Paul to decide:** in the question windows the hint says "B Back" while the button says "Cancel" or "Not now"; the window for a value says "B Cancel". On a square screen "B Stop marking" drops out of the trash's hints; B still does it.
+- **Seen in rc12's pictures, for Paul to decide:** in the question windows the hint says "B Back" while the button says "Cancel" or "Not now"; the window for a value says "B Cancel".
 - **An idea, not measured:** on square the first screen's search button goes while a job runs. That was decided before the sign could say only "45%"; now there may be room for it. Paul has said it stays as it is.
 - **Changed in rc12, in no list:** files deleted in the same moment stand in the trash by name. Before, their order was random.
-- **For whoever runs the tests:** a full run on GitHub takes up to 22 minutes (`CLAUDE.md` still says 5), and `tools/check.sh` waits only 10: start it again until it says "completed". `[only CutTest]` in a commit message looks for cut words alone, in about 4 minutes; `TitleTest` does it for titles beside a running job. Both take their pages, states, menus and windows from `Everything.kt`: a new page has to be added there by hand, or neither sees it. `FitTest` notices a new window.
+- **For whoever runs the tests:** `QuickClock` and `FreshFrames` keep them quick; both have to stand in every test class that opens screens (`Shots` has them). Without `FreshFrames` each test waits for the sum of all before it. `CutTest` looks for cut words, `TitleTest` for titles beside a running job. Both take their pages, states, menus and windows from `Everything.kt`: a new page has to be added there by hand, or neither sees it. `FitTest` notices a new window.
+- **For the guide chat:** the other six apps may need `FreshFrames` too (`app/src/test/kotlin/app/hearth/woodpile/FreshFrames.kt`); the kit has only `QuickClock`. The comment at `onLockedTap` in the kit still says "for A too".
+- **An update that finishes loading while Woodpile isn't on the screen:** Android opens no installer from the background then, as before. The row offers the update again.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -48,6 +35,8 @@ He hasn't said yet which of these he has tried.
 - Closing with the real back gesture, and a file opened from another app: does one step back lead there? From rc12 on also with the round arrow.
 - An update from rc12 on: does it go on by itself after "Install apps" is allowed?
 - The page for a name or a password on a real square screen.
+- From rc31 on: start a long copy, open a game, and come back after it is done: no sound over the game, then one chime and the message. The same with a file that is already there: the question waits.
+- From rc31 on: the blurred glass of the Start menu and the menu of X on a real screen, on Light, Dark and AMOLED.
 - The sound and the feel of the window for the volume, and winding inside a song with a controller.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
@@ -56,6 +45,9 @@ He hasn't said yet which of these he has tried.
 ## Paul's decisions that stand nowhere else
 
 - **How he wants it checked:** every page, menu and window to the end first, in 16:9, 4:3, square and on a phone upright and sideways, with large letters, by finger and with a controller (`CutTest`). If words are cut, something overlaps or starts to scroll that didn't before, stop once and show him all of it together: one picture, one list, a proposal for each. Don't correct it alone.
+- On a square screen the trash has no room for the hint "B Stop marking", and it stays that way. Woodpile's tiles stay 14 apart.
+- On a row that Hearth sets, A does nothing, without a sound and without a hint. Only a tap says "Hearth sets this. See Settings, Hearth".
+- The chime is for news, and never plays while Woodpile isn't on the screen. Of several messages that come meanwhile only the newest waits; a question of a copy always waits for its answer.
 - The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". In the search field "Search everywhere" becomes "Search" where it doesn't fit; the button under an empty search becomes "Everywhere", as the guide says. "Space" and the short "Search" are his decisions; the guide has no rule about them.
 - On a square screen: a title too long even beside "45%" takes the kit's smaller size (`titleSize`), but the name of an open file is cut in the middle; the page for a password is called "Password" or "Wrong password"; the first screen's round search button goes while a job runs, and Y and the Start menu search there too; with a controller the bar has no room for "Mark" and "Back" beside the button for the view. Where not even "Search" fits beside a folder's name, the search field shows only its icon. On 4:3 and square "newest first" goes where the time needs the room, and by finger on square the size of what is marked.
 - The open tab is always whole, also beside a running job. Over a video the long words stand where all of them fit, else "Subtitles" and "Sound". Both are decided by the room, never by the shape.

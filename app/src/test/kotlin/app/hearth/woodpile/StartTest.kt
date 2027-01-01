@@ -24,7 +24,7 @@ import java.time.Duration
 class StartTest {
     @get:Rule(order = -1) val quick = QuickClock()
     @get:Rule(order = -1) val fresh = FreshFrames()
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val rule = createAndroidComposeRule<MainActivity>()
     private val app get() = WoodpileApp.app!!; private val at get() = app.top!!.focus.at
     private fun idle() { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)); rule.mainClock.advanceTimeBy(200); rule.waitForIdle() }
     private fun key(c: Int) { rule.runOnUiThread { for (a in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) rule.activity.dispatchKeyEvent(KeyEvent(0, 0, a, c, 0, 0, 3, 0, 0, InputDevice.SOURCE_GAMEPAD)) }; idle() }

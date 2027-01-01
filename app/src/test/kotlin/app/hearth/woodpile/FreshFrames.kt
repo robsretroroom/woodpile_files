@@ -1,14 +1,16 @@
 package app.hearth.woodpile
 
-import android.view.Choreographer
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import org.junit.rules.ExternalResource
 import org.robolectric.util.ReflectionHelpers
+import kotlin.coroutines.ContinuationInterceptor
 
 /**
- * Robolectric 4.13 sets its clock back for every test, but not when Android drew its last frame: that stays with the thread. So after a
- * long test every frame of the next one seems too early and is asked for again, one millisecond further each time, for up to
- * 20 seconds. Before a test this takes the old time away. Nothing of it is in the app.
+ * Compose keeps the frame timer (Android's Choreographer) of the very first test for all later ones, and with it the time of its last
+ * frame. Robolectric 4.13 sets the clock back for every test, but not that time. So each test first had to wait, a millisecond a frame,
+ * until its clock had passed the sum of all tests before it: in the end about 5 seconds a test. Before a test this takes the old time
+ * away. Nothing else changes, and nothing of it is in the app.
  */
 class FreshFrames : ExternalResource() {
-    override fun before() { ReflectionHelpers.setField(Choreographer.getInstance(), "mLastFrameTimeNanos", 0L) }
+    override fun before() { ReflectionHelpers.setField((AndroidUiDispatcher.Main[ContinuationInterceptor] as AndroidUiDispatcher).choreographer, "mLastFrameTimeNanos", 0L) }
 }
