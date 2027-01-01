@@ -2,9 +2,7 @@
 
 Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest released test version: 0.3.0-rc11** (`bcc7959`), kit 42 (`cbb11ad`). There is no full release.
-
-**0.3.0-rc12 is built and tested on `firelight-kit`,** kit 43 (`e81ab4d`), **and waits for Paul's word before it goes out:** restoring asks first now, deleting for good has a new button, and the backup before an update is touched. The guide chat has checked those three: nothing about the trash, restoring or backups changes any more. `docs/GUIDE-CHECK.md` stays: the guide chat checks rc12 against it.
+**Newest test version: 0.3.0-rc12** (`0a5716e`), kit 43 (`e81ab4d`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has checked what rc12 changes about the trash, restoring and backups; `docs/GUIDE-CHECK.md` stays until it has checked the whole version against it.
 
 ## List for the next version
 
