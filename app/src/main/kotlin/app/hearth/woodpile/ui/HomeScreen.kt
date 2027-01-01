@@ -61,7 +61,9 @@ class HomeScreen(app: App) : Layer(app, "last") {
     }
     /** Without Android's permission there is nothing to show: one sentence and the button that changes it. */
     private val closed get() = !app.grants.files
-    override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.at" || id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.wideRow; else -> id in setOf("search", "addpin", "space", "trash") }
+    /** On a square screen the name, the search button, a running job and the time don't fit in one line: while a job runs the button goes, for Y and the Start menu search too. */
+    private val crowded get() = app.running != null && !app.upright && app.size.width < 560.dp
+    override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "search" && crowded -> app.wideRow; id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.at" || id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.wideRow; else -> id in setOf("search", "addpin", "space", "trash") }
     override fun move(dir: Btn): Boolean { fresh = false; return focus.at == "song.at" && app.player.wind(dir) || super.move(dir) }
     override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"
     override fun back(): Boolean { app.askClose(); return true }
@@ -85,7 +87,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
         if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
             FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireDimMark(FireApp.Woodpile, pal) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
-        Frame(this, header = { FireHeader(side = app.side, right = { if (app.wideRow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
+        Frame(this, header = { FireHeader(side = app.side, right = { if (app.wideRow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else if (!crowded) Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
             left = { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.drawWithContent { if (!trashGives(density)) drawContent() }.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) },
             wide = { Wide(this@HomeScreen, "addpin", "Pin a folder"); Wide(this@HomeScreen, "space", "Free up space") }, end = { WideSearch(this@HomeScreen) }) {
             val gap = FireSpec.GAP; val p = pins

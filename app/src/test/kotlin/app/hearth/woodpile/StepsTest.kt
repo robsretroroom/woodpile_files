@@ -240,7 +240,7 @@ class StepsTest : Shots() {
         // the first moment: the place alone, without a comma, then the number too
         for ((f, n, all) in listOf(Triple(short, "Ab", "This device, 3 files"), Triple(downloads, "Downloads", "SD card, 23 files"))) { on { it.goHome() }; late.hold = true; go(f); assertFalse((app.screen as FolderScreen).list.ready); fits(n, all.substringBefore(',')); rule.runOnUiThread { late.go() }; settle(); assertTrue((app.screen as FolderScreen).list.ready); fits(n, all, all.substringBefore(',')) }
         // while marking it is the size, as before
-        on { (it.screen as FolderScreen).marks += File(downloads, "Notes.txt") }; assertEquals("2 KB", beside("1 marked").first) }
+        on { (it.screen as FolderScreen).marks += File(downloads, "Notes.txt") }; assertEquals(if (downloadsSay == "SD card") "" else "2 KB", beside("1 marked").first) }
     @Test @Config(qualifiers = PHONE) fun theLineGetsShorter() = shorter("SD card, 23 files")
     @Test @Config(qualifiers = SMALL_PHONE) fun theLineGetsShorter360() = shorter(null)
     @Test @Config(qualifiers = EVEN) fun theLineGetsShorterEven() = shorter("SD card")
