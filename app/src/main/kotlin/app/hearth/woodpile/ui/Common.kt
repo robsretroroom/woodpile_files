@@ -1,6 +1,8 @@
 package app.hearth.woodpile.ui
 
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
@@ -216,11 +218,15 @@ fun inWords(name: String, most: Int = 32): String = Words.short(name) { it.lengt
  */
 @Composable
 fun tabsPlace(at: Int): LazyListState { val state = rememberLazyListState(); val open by rememberUpdatedState(at); val fade = with(LocalDensity.current) { FireScrollTabsSpec.FADE.toPx() }
-    LaunchedEffect(state) { snapshotFlow { state.layoutInfo.viewportSize.width }.filter { it > 0 }.collectLatest { val i = open; if (i !in 0 until state.layoutInfo.totalItemsCount) return@collectLatest
+    suspend fun clear() { val i = open; if (i !in 0 until state.layoutInfo.totalItemsCount) return
         if (state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
-        val l = state.layoutInfo; val tab = l.visibleItemsInfo.firstOrNull { it.index == i } ?: return@collectLatest
-        val start = tab.offset - (if (i > 0) fade else 0f) - l.viewportStartOffset; val end = tab.offset + tab.size + (if (i < l.totalItemsCount - 1) fade else 0f) - l.viewportEndOffset
-        val by = if (start < 0) start else if (end > 0) end else 0f; if (by != 0f) state.scrollBy(by) } }
+        val l = state.layoutInfo; val tab = l.visibleItemsInfo.firstOrNull { it.index == i } ?: return
+        // the first and the last one go to the very end of the row, where nothing fades any more
+        val start = tab.offset - (if (i > 0) fade else l.beforeContentPadding.toFloat()) - l.viewportStartOffset; val end = tab.offset + tab.size + (if (i < l.totalItemsCount - 1) fade else l.afterContentPadding.toFloat()) - l.viewportEndOffset
+        val by = if (start < 0) start else if (end > 0) end else 0f; if (by != 0f) state.scrollBy(by) }
+    LaunchedEffect(state) { snapshotFlow { state.layoutInfo.viewportSize.width }.filter { it > 0 }.collectLatest { clear() } }
+    // another tab: the kit goes there by itself, and this only takes the last bit to the end
+    LaunchedEffect(state, at) { repeat(2) { withFrameNanos { } }; snapshotFlow { state.isScrollInProgress }.first { !it }; clear() }
     return state }
 /** The tabs of a page below its header or in it, with L1 and R1 beside them while the hints show. [first]: the name of the first item, "[name]:0". */
 @Composable
