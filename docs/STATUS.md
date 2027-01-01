@@ -8,6 +8,12 @@ Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 Paul adds to it until he says "start".
 
+- **After the big check** (Paul's decisions of 1 January; the numbers, words and pictures stand in the kit's repo, `mockups/README.md` on `main`). Where a picture and the guide differ, the guide counts; the words in the pictures are meant exactly.
+  - **2,** waits for kit 44: the kit darkens the accent on Light, the same in every app, and small text in it gets a contrast of 4.5 to 1.
+  - **19,** waits for kit 44: one second line for each shared setting, from the kit.
+  - **21:** the chime is for news. New here: it also sounds for the answer to "Check for updates" and, once, when a download is finished. A version found behind an open window is told as soon as that window is closed.
+  - **22,** waits for kit 44: a preview of the theme in "Look and sound", in the place of "About this setting". Where there is no panel, there is no preview.
+  - Woodpile's tiles stay 14 apart: nothing changes.
 - **With kit 44** (planned, not built; wait for Paul's message):
   - The Start menu and the menu on X become the same blurred glass, 82% solid, and fully solid on AMOLED. Today the page's words shine faintly through the Start menu.
   - A tap on a row that Hearth locks says "Hearth sets this".
