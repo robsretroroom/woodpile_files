@@ -91,8 +91,8 @@ fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp
         val t = if (c != null) parts.last().measure(loose) else null; val taken = if (t != null) t.width + gap else 0
         val s = if (job != null) parts.first().measure(loose.copy(maxWidth = (room.maxWidth - taken).coerceAtLeast(0))) else null
         // the short sign stands closer: the room for a finger round it lies in the gaps then
-        val near = s != null && look.short; val over = if (near) 8.dp.roundToPx() else 0
-        val wide = if (s == null) t?.width ?: 0 else s.width - over + (if (t == null) 0 else if (near) t.width else taken); val high = maxOf(s?.height ?: 0, t?.height ?: 0)
+        val near = s != null && look.short; val over = if (near) 8.dp.roundToPx() else 0; val closer = if (near) 4.dp.roundToPx() else 0
+        val wide = if (s == null) t?.width ?: 0 else s.width - over + (if (t == null) 0 else if (near) t.width - closer else taken); val high = maxOf(s?.height ?: 0, t?.height ?: 0)
         onRoom?.invoke(room.maxWidth - wide - gap - before.roundToPx())
         layout(wide, high) { s?.place(-over, (high - s.height) / 2); t?.place(wide - t.width, (high - t.height) / 2) } }
 }

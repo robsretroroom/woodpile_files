@@ -58,6 +58,8 @@ class NameQuestion(app: App, private val title: String, start: String, private v
     override fun button(b: Btn): Boolean { if (!own) return false; when (b) { Btn.X -> if (text.isEmpty()) return false else text = keys.type("Delete", text); Btn.Y -> if (text.isEmpty()) return false else text = keys.type("Space", text); Btn.L1 -> keys.type("Shift", text); Btn.START -> finish(); else -> return false }; return true }
     /** A letter from a real keyboard. */
     fun typed(c: String) { text = when (c) { "\b" -> keys.type("Delete", text); "\n" -> { finish(); text }; else -> text + c } }
+    /** The title of the page where the whole one doesn't fit, even in small: on a square screen, or beside a running job. */
+    private fun brief() = when (title) { "This archive has a password", "Password for the archive" -> "Password"; "That password is not right" -> "Wrong password"; else -> title }
     private fun shown() = if (secret && !seen) "•".repeat(text.length) else text
 
     @Composable override fun Draw() {
@@ -69,8 +71,11 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                     var left by remember { mutableStateOf<Int?>(null) }
                     FireHeader(side = app.side, right = { Clock(title = title, onRoom = { if (left != it) left = it }) }) {
                         // beside a running job there is less room: what the header really has left
-                        val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = left?.takeIf { app.running != null }?.let { with(LocalDensity.current) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
-                        FireScreenTitle(title, pal, size = if (with(LocalDensity.current) { m.measure(title, big).size.width.toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
+                        val d = LocalDensity.current; val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val less = fireTitle(FireType.SCREEN_TITLE_LONG, pal.text); val real = left
+                        fun wide(t: String, s: androidx.compose.ui.text.TextStyle) = m.measure(t, s, softWrap = false, maxLines = 1).size.width
+                        val name = if (real != null && wide(title, less) > real) brief() else title
+                        val room = real?.takeIf { app.running != null }?.let { with(d) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
+                        FireScreenTitle(name, pal, size = if (with(d) { wide(name, big).toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
                             onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
                     val field: @Composable (Modifier) -> Unit = { m -> Column(m, Arrangement.spacedBy(12.dp)) {
