@@ -153,7 +153,7 @@ class LicencePage(app: App, private val l: FireLicence) : Layer(app, "back") {
     override fun move(dir: Btn) = when (dir) { Btn.UP -> scroll.by(-160f); Btn.DOWN -> scroll.by(160f); else -> false }
     override fun button(b: Btn) = when (b) { Btn.L1 -> scroll.by(-500f); Btn.R1 -> scroll.by(500f); else -> false }
     @Composable override fun Draw() = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-        FireLicencePage(l, app.pal, Modifier.weight(1f), app.side, app.animate, { Clock() }, hintsOf(this@LicencePage), scroll, { app.touch { app.sounds.back(); app.close(this@LicencePage) } }, lit("back"), Modifier.item(this@LicencePage, "back"), bar = app.showsHints) }
+        FireLicencePage(l, app.pal, Modifier.weight(1f), app.side, app.animate, { Clock(title = "Licences") }, hintsOf(this@LicencePage), scroll, { app.touch { app.sounds.back(); app.close(this@LicencePage) } }, lit("back"), Modifier.item(this@LicencePage, "back"), bar = app.showsHints) }
 }
 
 /** Every licence of what Woodpile is built with: the list, and beside it the text of the one with the focus. Where there is no room, a row opens it. */
@@ -169,7 +169,7 @@ class LicencesScreen(app: App, private val l: List<FireLicence>) : Layer(app, "l
     override fun button(b: Btn) = if (app.licencesNarrow) false else when (b) { Btn.L1 -> text.by(-500f); Btn.R1 -> text.by(500f); else -> false }
     private fun row(i: Int): Modifier = Modifier.follow(this, "l:$i").item(this, "l:$i", l[i].name)
     @Composable override fun Draw() = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-        FireLicences(FireApp.Woodpile, l, shown, app.pal, Modifier.weight(1f), app.side, app.animate, { Clock() }, { row(it) }, hintsOf(this@LicencesScreen), "Settings", text, { app.touch { app.sounds.back(); app.close(this@LicencesScreen) } }, lit("back"), Modifier.item(this@LicencesScreen, "back"), bar = app.showsHints, narrow = app.licencesNarrow) }
+        FireLicences(FireApp.Woodpile, l, shown, app.pal, Modifier.weight(1f), app.side, app.animate, { Clock(title = "Licences") }, { row(it) }, hintsOf(this@LicencesScreen), "Settings", text, { app.touch { app.sounds.back(); app.close(this@LicencesScreen) } }, lit("back"), Modifier.item(this@LicencesScreen, "back"), bar = app.showsHints, narrow = app.licencesNarrow) }
 }
 
 @Stable
@@ -182,7 +182,7 @@ class SettingsHome(app: App) : Layer(app, "card:${app.settingsPage}") {
     @Composable override fun Draw() { val pal = app.pal; val pages = app.settingsPages()
         LaunchedEffect(focus.at, grid.maxValue) { val i = focus.at.drop(5).toIntOrNull() ?: return@LaunchedEffect; val col = if (app.narrow) 2 else 3; val r = i / col; val last = 5 / col; val to = if (r == 0) 0 else if (r == last) grid.maxValue else grid.maxValue / 2; if (app.animate) grid.animateScrollTo(to) else grid.scrollTo(to) }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSettingsHome(FireApp.Woodpile, "Woodpile", pages.take(3).map { it.card!! }, pal, if (app.top === this@SettingsHome) focus.at.removePrefix("card:").toIntOrNull() ?: -1 else -1, Modifier.weight(1f), app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsHome), cardModifier = { Modifier.item(this@SettingsHome, "card:$it") }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsHome) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsHome, "back"), gridState = grid,
+            FireSettingsHome(FireApp.Woodpile, "Woodpile", pages.take(3).map { it.card!! }, pal, if (app.top === this@SettingsHome) focus.at.removePrefix("card:").toIntOrNull() ?: -1 else -1, Modifier.weight(1f), app.animate, headerRight = { Clock(title = "Settings") }, hints = hintsOf(this@SettingsHome), cardModifier = { Modifier.item(this@SettingsHome, "card:$it") }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsHome) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsHome, "back"), gridState = grid,
                 shared = FireSettingsBottomRow.map { if (it.title == "System" && app.updates.state.available != null) it.copy(badge = "Update") else it }, bar = app.showsHints) } }
 }
 
@@ -215,7 +215,7 @@ class SettingsPage(app: App, start: Int) : Layer(app, "") {
         val i = p.rows.indexOfFirst { it.id == spot }
         LaunchedEffect(i, page, sc.maxValue) { if (i < 0) return@LaunchedEffect; if (i == 0) { if (app.animate) sc.animateScrollTo(0) else sc.scrollTo(0) } else if (i == p.rows.lastIndex) { if (app.animate) sc.animateScrollTo(sc.maxValue) else sc.scrollTo(sc.maxValue) } else { val (y, h) = places[spot] ?: return@LaunchedEffect; val d = fireAirScroll(y - sc.value, h, sc.viewportSize.toFloat(), air); if (app.animate) sc.animateScrollBy(d) else sc.scrollBy(d) } }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.take(3).map { FireTab(it.name) } + FireTab("", separator = true) + pages.drop(3).map { FireTab(it.name) }, fireSettingsTabIndex(page), pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock() }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> if (k == 3) Modifier else Modifier.tapOnly(app) { app.sounds.tab(); turn(if (k > 3) k - 1 else k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
+            FireSettingsPage(FireApp.Woodpile, "Woodpile", p.name, pages.take(3).map { FireTab(it.name) } + FireTab("", separator = true) + pages.drop(3).map { FireTab(it.name) }, fireSettingsTabIndex(page), pal, Modifier.weight(1f), side = app.side, animate = app.animate, headerRight = { Clock(title = p.name) }, hints = hintsOf(this@SettingsPage), tabModifier = { k -> if (k == 3) Modifier else Modifier.tapOnly(app) { app.sounds.tab(); turn(if (k > 3) k - 1 else k) } }, onBack = { app.touch { app.sounds.back(); app.close(this@SettingsPage) } }, backFocused = lit("back"), backModifier = Modifier.item(this@SettingsPage, "back"), listState = sc,
                 keys = app.showsHints, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }, bar = app.showsHints, about = if (size.width >= ABOUT_FROM) ({ About(p.rows.getOrNull(i) ?: p.rows[0], app, Modifier.testTag("about")) }) else null) {
                 p.rows.forEach { r -> if (r.id == "accent") { Column(Modifier.placed("accent", places)) { FireSettingGroup("Accent colour · " + if (r.locked) "Set in Hearth" else Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent), pal, lock = r.locked)
                         Box(Modifier.padding(start = 10.dp, top = 3.dp, bottom = 6.dp)) { Swatches(this@SettingsPage, 2.dp, r.locked) } }; return@forEach }

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.hearth.woodpile.Kind
 import app.hearth.woodpile.Words
 import app.hearth.woodpile.files.Finder
@@ -65,8 +66,10 @@ class NameQuestion(app: App, private val title: String, start: String, private v
             // a page of its own: the keys at the left, the field and the buttons at the right; held upright under each other
             FireBackdrop(pal) {
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-                    FireHeader(side = app.side, right = { Clock() }) {
-                        val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp)
+                    var left by remember { mutableStateOf<Int?>(null) }
+                    FireHeader(side = app.side, right = { Clock(title = title, onRoom = { if (left != it) left = it }) }) {
+                        // beside a running job there is less room: what the header really has left
+                        val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val room = left?.takeIf { app.running != null }?.let { with(LocalDensity.current) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
                         FireScreenTitle(title, pal, size = if (with(LocalDensity.current) { m.measure(title, big).size.width.toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
                             onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
@@ -96,6 +99,9 @@ class NameQuestion(app: App, private val title: String, start: String, private v
         } }
     }
 }
+
+/** What stands before the words in the search field: the round arrow with its gap, the field's edge, its icon and the caret, and its edge at the right. */
+private val FIELD_BEFORE = BEFORE_TITLE + 18.dp + 18.dp + 10.dp + 3.dp + 18.dp
 
 /** Search by name, in a folder or everywhere. */
 class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (app.ownKeys) "k:1:0" else "field") {
@@ -166,12 +172,14 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
     @Composable override fun Draw() {
         val pal = app.pal; val size = LocalSize.current; val hints = hintsOf(this); val under = fireSearchBelow(size.width, size.height); below = under
         val key = minOf(fireSearchKey(size.width), (size.width - app.side * 2 - 27.dp) / 10, if (under) 46.dp else (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6); val high = if (flat) minOf(key, fireSearchKeyHeight(size.width, size.height)) else key
+        // the words in the empty field, whole or only "Search"
+        val fieldText = fireText(16.sp, pal.sub); var left by remember { mutableStateOf<Int?>(null) }; val m = rememberTextMeasurer(); val asks = left.let { if (it != null && m.measure(place, fieldText, softWrap = false, maxLines = 1).size.width > it) "Search" else place }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSearchScreen(FireApp.Woodpile, query, place, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock() }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
-                onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m) }),
+            FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock(title = place, before = FIELD_BEFORE, style = fieldText, onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
+                onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m, asks) }),
                 empty = empty(under), side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }) }
     }
     /** The field for Android's keyboard. */
-    @Composable private fun Field(m: Modifier) { val f = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { f.requestFocus() } }
-        FireTypeField(query, place, app.pal, { put(it) }, m.focusRequester(f), keyboard = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)) }
+    @Composable private fun Field(m: Modifier, asks: String) { val f = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { f.requestFocus() } }
+        FireTypeField(query, asks, app.pal, { put(it) }, m.focusRequester(f), keyboard = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)) }
 }

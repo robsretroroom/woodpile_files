@@ -4,6 +4,7 @@ import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
 import app.hearth.woodpile.files.*
 import app.hearth.woodpile.firelight.FireIcons
+import app.hearth.woodpile.firelight.FireIcons
 import app.hearth.woodpile.ui.*
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -33,6 +34,9 @@ abstract class Shapes(private val shape: String, private val controller: Int) : 
     @Test fun pictureWhileCopying() { begin(); on { it.open(ViewerScreen(it, listOf(lake), lake)) }; works(); pic("viewer_job") }
     @Test fun videoWhileCopying() { begin(); on { it.open(VideoScreen(it, film, StillVideo())) }; works(); pic("video_job") }
     @Test fun spaceWhileCopying() { begin(); on { it.open(SpaceScreen(it, pile.card)) }; works(); pic("space_job") }
+    @Test fun settingsWhileCopying() { begin(); on { it.open(SettingsPage(it, 3)) }; works(); pic("settings_job") }
+    @Test fun searchWhileCopying() { begin(); on { it.open(SearchScreen(it, null)) }; works(); pic("search_job") }
+    @Test fun sameFileTwiceWhileCopying() { begin(); on { it.open(ResultScreen(it, "Same file twice", listOf(lake to "This device › Pictures"), icon = FireIcons.copy)) }; works(); pic("twice_job") }
     @Test fun trashMarked() { begin(); on { a -> a.trashNow(listOf("Notes.txt", "Manual G2.pdf", "Campfire.mp3").map { File(downloads, it) }) }; on { it.open(TrashScreen(it)) }; settle(3500); on { it.screen!!.hold("d:0"); it.screen!!.press("d:1") }; pic("trash_marked") }
     @Test fun trashForGood() { begin(); on { a -> a.trashNow(listOf("Notes.txt", "Manual G2.pdf").map { File(downloads, it) }) }; on { it.open(TrashScreen(it)) }; settle(3500); on { it.screen!!.hold("d:0"); it.screen!!.press("d:1") }; if (controller == 0) on { it.screen!!.press("empty") } else press(Btn.X); pic("trash_for_good") }
     @Test fun restoreQuestion() { File(pile.card.root, "Hearth/Backups/woodpile-backup-20261220-101010.json").writeText(Backups.text(Settings(accent = 3))); begin(); on { it.open(SettingsPage(it, 5)); it.backups.askRestore(it.backups.list().first()) {} }; pic("restore_question") }
