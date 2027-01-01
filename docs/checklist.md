@@ -105,3 +105,4 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 - **While the confirm button is learned nothing has the focus** (`Layer.noFocus`, `LearnWindow`; `KitTest.waitingForTheButton…`).
 - **The words over a video** are the long ones where they all fit, else the short ones (`KitTest.theVideosWords…`).
 - **Every title is whole beside a running job** (`Clock`, `JobSign`, `titleSize`, `ui/Common.kt`): `TitleTest` opens every page with a title on eight shapes, with and without a job, with 9% and 100%.
+- **No word is cut anywhere:** `CutTest` goes through every page, state, menu and window on eight shapes, by finger, with a controller and with large letters. It also looks for what lies over something else or leaves the screen, and walks the page for a name or a password with the D-pad.

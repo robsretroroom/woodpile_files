@@ -8,6 +8,7 @@
 - "Check for updates" no longer opens a window by itself: the row says what is new, and a press opens it.
 - The time, the battery and the sign of a running job stand on every page, also over pictures and videos. Where a title needs the room, the sign says only "45%".
 - The open tab always stays whole, and the page for free space is called "Space".
+- On a square screen the page for a name or a password shows its buttons whole.
 - Over a video the words for subtitles and sound are never cut.
 - While Woodpile waits for the button you confirm with, no button looks chosen. Start cancels.
 - The volume and other values can be cancelled: B brings the old one back.

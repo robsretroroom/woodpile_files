@@ -35,7 +35,7 @@ class CutTest : Everything() {
     private fun look(what: String, behind: List<Word>, bad: MutableList<String>): List<Word> { val all = words(); val new = all.filter { w -> behind.none { it.text == w.text && it.at == w.at } }
         for (w in new) if (w.cut && invented.none { it in w.text }) bad += "$what: cut: ${w.text}"
         // the tour's card lies over the page on purpose, which may have scrolled for it
-        val page = if (app.top is Tour) behind.map { it.text }.toSet() else emptySet(); val seen = new.filter { it.text.isNotBlank() && it.text !in page }; for (i in seen.indices) for (j in 0 until i) { val a = seen[i]; val b = seen[j]; val x = a.at.intersect(b.at); if (x.width > 2 * u && x.height > 4 * u) bad += "$what: over each other: ${a.text} and ${b.text}" }
+        val page = if (app.top is Tour) start else emptySet(); val seen = new.filter { it.text.isNotBlank() && it.text !in page }; for (i in seen.indices) for (j in 0 until i) { val a = seen[i]; val b = seen[j]; val x = a.at.intersect(b.at); if (x.width > 2 * u && x.height > 4 * u) bad += "$what: over each other: ${a.text} and ${b.text}" }
         val p = app.top!!.focus.places.filter { (id, r) -> app.top!!.exists(id) && r.width > 0 && !id.startsWith("tab:") && !id.startsWith("vol:") }
         // a row of a list reaches on behind the edge of its list, but nothing of it is drawn there
         val lists = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -45,7 +45,9 @@ class CutTest : Everything() {
         return all }
     /** Names nobody gives a file, only for the tests: those are cut in the middle on purpose. */
     private val invented get() = listOf("rather long name", "A picture from")
-    private fun everything(c: Int, big: Boolean = false) = without { if (big) org.robolectric.RuntimeEnvironment.setFontScale(1.5f); open(s = { it.copy(controller = c) }); val bad = ArrayList<String>(); on { it.trashNow(listOf(File(pile.card.root, "Download/Notes.txt"), File(pile.card.root, "Download/Manual G2.pdf"))) }; settle(3500)
+    /** Every word of the first screen, also those further down. */
+    private var start = emptySet<String>()
+    private fun everything(c: Int, big: Boolean = false) = without { if (big) org.robolectric.RuntimeEnvironment.setFontScale(1.5f); open(s = { it.copy(controller = c) }); val bad = ArrayList<String>(); on { it.trashNow(listOf(File(pile.card.root, "Download/Notes.txt"), File(pile.card.root, "Download/Manual G2.pdf"))) }; settle(3500); val h = app.screen as HomeScreen; start = words().map { it.text }.toSet(); rule.runOnUiThread { h.scroll.dispatchRawDelta(9999f) }; settle(); start = start + words().map { it.text }; rule.runOnUiThread { h.scroll.dispatchRawDelta(-9999f) }; settle()
         for ((n, go) in pages() + states()) { on { it.closeAll(); it.goHome() }; settle(); val b = words(); on { go(it) }; settle(400); look(n, if (app.overlays.isEmpty()) emptyList() else { if (app.stack.size > 1) { val o = app.overlays.toList(); on { it.overlays.clear() }; val w = words(); on { it.overlays.addAll(o) }; w } else b }, bad); on { it.learning = null } }
         for (job in listOf(false, true)) for ((n, make) in names()) { on { it.closeAll(); it.goHome(); it.running = if (job) Running("Unpacking", 100, null).apply { progress = Progress(45, 100, 45_000L, 100_000L, "x") } else null }; settle(); val b = words(); on { it.show(make(it)) }; settle(); look("$n${if (job) ", with a job" else ""}", if ((app.top as NameQuestion).page) b else b, bad) }
         on { it.running = null; it.closeAll(); it.goHome() }; settle(); val b = words(); for ((n, make) in windows(app)) { on { it.show(make()) }; settle(); look(n, b, bad); on { it.learning = null; it.closeAll() } }

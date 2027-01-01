@@ -8,14 +8,12 @@ Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 ## List for the next version
 
-Paul adds to it until he says "start".
-
-- **Before rc12 goes out, Paul decides:** on a square screen with a controller the page for a name or a password cuts "Done" to ".." and "Show the password". It was so in earlier versions too. Proposed: the two buttons under each other, and "Show it". Every other page and window was looked through on eight shapes: nothing else is cut.
+Paul adds to it until he says "start". Nothing is on it.
 
 ## Open
 
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
-- **Our own choices in rc12, unless Paul says otherwise:** a title that is too long even beside "45%" takes the kit's smaller size (`titleSize`), and the page for a password is called "Password" or "Wrong password" on a square screen. Beside a long folder's name the search field shows only its icon. On a square screen the round search button of the first screen goes while a job runs, else the name "Woodpile" is cut; Y and the Start menu search there too. On 4:3 and square the time takes its place from the line beside a folder's name, so "newest first" goes there when it doesn't fit, and by finger on square the size of what is marked. On square with a controller the bar has no room for "Mark" and "Back" beside the button for the view.
+- **Our own choices in rc12, unless Paul says otherwise:** a title that is too long even beside "45%" takes the kit's smaller size (`titleSize`), and the page for a password is called "Password" or "Wrong password" on a square screen. Beside a long folder's name the search field shows only its icon. In the field for a new folder the hint is "Name" where "Name of the folder" doesn't fit. On a square screen the round search button of the first screen goes while a job runs, else the name "Woodpile" is cut; Y and the Start menu search there too. On 4:3 and square the time takes its place from the line beside a folder's name, so "newest first" goes there when it doesn't fit, and by finger on square the size of what is marked. On square with a controller the bar has no room for "Mark" and "Back" beside the button for the view.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -39,6 +37,7 @@ He hasn't said yet which of these he has tried.
 ## Paul's decisions that stand nowhere else
 
 - The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". "Search everywhere" becomes "Search" where it doesn't fit. He decided this against the guide, and the guide chat knows.
+- On the page for a name or a password "Done" stands above "Cancel", both as wide as the field, where they don't fit beside each other; the switch says "Show it" where "Show the password" doesn't fit.
 - While the confirm button is learned nothing has the focus; "Cancel" is for a finger, and Start cancels.
 - The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
 - Every button of a window is quiet or has the accent, never glass and never red; "Cancel" alone, while the confirm button is learned, is quiet too.
