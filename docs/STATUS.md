@@ -34,7 +34,7 @@ He hasn't said yet which of these he has tried.
 
 ## Paul's decisions that stand nowhere else
 
-- The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". "Search everywhere" becomes "Search" where it doesn't fit. He decided this against the guide, and the guide chat knows.
+- The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". In the search field "Search everywhere" becomes "Search" where it doesn't fit; the button under an empty search becomes "Everywhere", as the guide says. He decided this against the guide, and the guide chat knows.
 - On the page for a name or a password "Done" stands above "Cancel", both as wide as the field, where they don't fit beside each other; the switch says "Show it" where "Show the password" doesn't fit.
 - While the confirm button is learned nothing has the focus; "Cancel" is for a finger, and Start cancels.
 - The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
