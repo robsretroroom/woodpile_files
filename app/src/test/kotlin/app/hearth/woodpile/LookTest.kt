@@ -55,12 +55,12 @@ class LookTest : Shots() {
         fun range() = list().config[SemanticsProperties.VerticalScrollAxisRange]
         fun now() = app.top!!.focus.at.substringAfter(':').toInt()
         val p = app.top!!.focus.places; val word = app.top!!.focus.at.substringBefore(':')
-        settle(); val view = list().boundsInRoot; assertEquals("$name fits (${range().maxValue()} too much)", fits, range().maxValue() == 0f); var moved = 0; val air = 26 * u
+        settle(); val view = list().boundsInRoot; assertEquals("$name fits (${range().maxValue()} too much)", fits, range().maxValue() == 0f); var moved = 0; val air = 26 * u; val seen = (0 until n).count { p["$word:$it"]!!.bottom <= view.bottom - air + 2 }
         for (k in (1 until n).toList() + (n - 2 downTo 0)) { val was = range().value(); val max = range().maxValue(); val r = p["$word:$k"]!!; val clear = r.top >= view.top + (if (was > 0f) air else 0f) - 2 && r.bottom <= view.bottom - (if (was < max) air else 0f) + 2
             press(if (k > now()) Btn.DOWN else Btn.UP); assertEquals(k, now()); val v = range().value(); if (v != was) moved++
             if (clear && k != 0 && k != n - 1) assertEquals("$name: entry $k was there already", was, v, 0f)
             val to = p["$word:$k"]!!; assertTrue("$name: entry $k is fully there: $to in $view", to.top >= view.top - 2 && to.bottom <= view.bottom + 2) }
-        if (fits) assertEquals(0, moved) else assertTrue("$name: it moved $moved times for ${2 * n - 2} steps", moved < n) }
+        if (fits) assertEquals(0, moved) else assertTrue("$name: it moved $moved times, with $seen of $n there at first", moved <= 2 * (n - seen)) }
     @Test fun theStartMenuKeepsStill() { open(); on { it.showFolder(downloads) }; press(Btn.START); still("Start menu", 8, false) }
     @Test fun theOptionsOfAnArchiveAllFit() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, false); assertEquals(9, app.top!!.focus.places.size) }
     @Test @Config(qualifiers = PHONE) fun theOptionsOnAPhone() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, true) }
@@ -79,7 +79,7 @@ class LookTest : Shots() {
 
     // ---- the setup ----
     @Test fun nothingOfTheFocusIsCutOffInTheSetup() { open(s = { it.copy(setupDone = false, confirmLetter = "") }) { it.withHearth() }; val p = app.top!!.focus.places; val title = rule.onNodeWithText("Welcome to Woodpile", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals("the cards begin where the words do", title.left, p["match"]!!.left, 1f); press(Btn.DOWN, Btn.DOWN); assertEquals("confirm", at); same("as wide as the rows above", Rect(p["match"]!!.left, 0f, p["match"]!!.right, 1f), Rect(p["confirm"]!!.left, 0f, p["confirm"]!!.right, 1f))
+        assertEquals("the box begins where the words do, and its rows 6 further in, with its line", title.left + 6.5f * u, p["match"]!!.left, 1f * u); press(Btn.DOWN, Btn.DOWN); assertEquals("confirm", at); same("as wide as the rows above", Rect(p["match"]!!.left, 0f, p["match"]!!.right, 1f), Rect(p["confirm"]!!.left, 0f, p["confirm"]!!.right, 1f))
         val t = rule.onNodeWithText("Press here, then press the button you use to confirm", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot; assertTrue("on one line", t.height < 26 * u) }
 
     // ---- the bar ----

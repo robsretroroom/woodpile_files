@@ -113,7 +113,9 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
     private fun jump(ms: Long) { wake(); engine.seek(engine.at + ms) }
     override fun move(dir: Btn): Boolean { settle(); if (engine.trouble == null) { if (!bars) { if (dir == Btn.LEFT || dir == Btn.RIGHT) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true }; wake(); return true }; wake(); if (focus.at == "at" && (dir == Btn.LEFT || dir == Btn.RIGHT)) { jump(if (dir == Btn.LEFT) -10_000 else 10_000); return true }
             // on the line left and right wind, so down leads back to the button; from the first word above, left does
-            if (focus.at == "at" && dir == Btn.DOWN || focus.at == "text" && dir == Btn.LEFT) { focus.at = "play"; return true } }; return super.move(dir) }
+            if (focus.at == "at" && dir == Btn.DOWN || focus.at == "text" && dir == Btn.LEFT) { focus.at = "play"; return true }
+            // up goes to the words first, and from there to the arrow
+            if (dir == Btn.UP && (focus.at == "play" || focus.at == "at")) focus.near(dir) { it != "back" && exists(it) }?.let { focus.at = it; return true } }; return super.move(dir) }
     override fun button(b: Btn): Boolean { if (engine.trouble != null) return false; when (b) { Btn.L1 -> jump(-10_000); Btn.R1 -> jump(10_000); Btn.L2 -> jump(-60_000); Btn.R2 -> jump(60_000); Btn.Y -> { used++; bars = !bars }; Btn.START -> engine.toggle(); else -> return false }; return true }
     /** Where it was stopped is kept, unless it was nearly over. */
     fun keepPlace() { val l = engine.length; val a = engine.at; if (l <= 0) return; app.change { s -> val m = LinkedHashMap(s.places); m.remove(file.path); if (l > 60_000 && a > 15_000 && a < l - maxOf(30_000, l / 40)) m[file.path] = a; while (m.size > 200) m.remove(m.keys.first()); s.copy(places = m) } }

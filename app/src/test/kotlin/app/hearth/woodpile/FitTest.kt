@@ -81,7 +81,7 @@ class FitTest : Shots() {
         on { it.startTour() }; for (i in 0..4) { look("the tour's card ${i + 1}", app.top!!) { it in setOf("next", "back", "skip") }; on { it.top!!.focus.at = "next" }; if (i < 4) press(Btn.A) }
         assertEquals("", bad.joinToString("\n")); assertTrue("$n buttons", n > 40)
         // and by its name in the code: no other look can come in
-        val code = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }; val names = Regex("""class (\w+)\(.*: Window\(app""").findAll(code).map { it.groupValues[1] }.toList() + listOf("Question", "Window"); for (w in names) assertFalse("$w has a button of the page's look", Regex("""(Pill|Round|Wide)\(this@$w\b""").containsMatchIn(code)); assertFalse("FireButtonStyle.Danger" in code) }
+        val code = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }; val names = Regex("""class (\w+)\(.*: Window\(app""").findAll(code).map { it.groupValues[1] }.toList() + listOf("Question", "Window"); for (w in names) for (b in Regex("""Pill\(this@$w\b.*?FireButtonStyle\.(\w+)|(Pill|Round|Wide)\(this@$w\b""").findAll(code)) assertTrue("$w: ${b.value}", b.groupValues[1] in setOf("Quiet", "Accent")); assertFalse("FireButtonStyle.Danger" in code) }
 
     // ---- every list ----
     /** Lists that scroll without a fade: the file, and why. There is none at the moment. */

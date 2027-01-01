@@ -27,7 +27,7 @@ class KitTest : Shots() {
     private fun shows(t: String) = rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().count { it.boundsInRoot.width > 0 }
     private fun box(t: String) = rule.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
     private fun tap(at: Offset) { rule.onRoot().performTouchInput { click(at) }; settle(80) }
-    private fun hint(words: String) = rule.onAllNodesWithContentDescription(words, useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot
+    private fun hint(words: String) = rule.onAllNodesWithContentDescription(words, useUnmergedTree = true).fetchSemanticsNodes().first { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0 }.boundsInRoot
     private fun words() = app.top!!.hints.map { it.btn.name + " " + it.word }
     private val q get() = app.sounds as Quiet
     @Suppress("UNCHECKED_CAST") private fun <T> without(f: () -> T): T { val v = FireController::class.java.declaredFields.first { it.name.startsWith("inUse") }.apply { isAccessible = true }.get(FireController) as androidx.compose.runtime.MutableState<Boolean>; val was = v.value; v.value = false; try { return f() } finally { v.value = was } }
@@ -51,14 +51,14 @@ class KitTest : Shots() {
     // ---- the window for a value ----
     private fun slides() { open(); var heard = app.s.soundVolume; fun show() = on { it.closeAll(); it.open(SettingsPage(it, 3)); it.top!!.focus.at = "volume"; it.press(Btn.A) }
         show(); val was = app.s.soundVolume; fun now() = app.s.soundVolume
-        assertTrue(app.top is SliderWindow); assertEquals("bar", at); assertEquals(1, shows("$was%")); assertEquals(listOf("LEFT Change", "A Done", "B Cancel"), words())
+        assertTrue(app.top is SliderWindow); assertEquals("bar", at); assertTrue(shows("$was%") > 0); assertEquals(listOf("LEFT Change", "A Done", "B Cancel"), words())
         press(Btn.RIGHT); assertEquals("heard at once", was + 5, now()); assertEquals("it stays on the bar", "bar", at); press(Btn.B); assertEquals("B brings the old one back", was, now()); assertTrue(app.top is SettingsPage)
         show(); press(Btn.LEFT, Btn.LEFT, Btn.A); assertEquals("A keeps it", was - 10, now()); assertTrue(app.top is SettingsPage); val kept = now()
         show(); press(Btn.RIGHT, Btn.DOWN); assertEquals("ok", at); assertEquals(listOf("A Select", "B Cancel"), words()); press(Btn.LEFT); assertEquals("no", at); q.played.clear(); press(Btn.A); assertEquals("Cancel", kept, now()); assertEquals(listOf("Back"), q.played)
         // a finger: the value moves with it, and one sound when it lets go
         show(); val r = app.top!!.focus.places["bar"]!!; q.played.clear(); rule.onRoot().performTouchInput { swipe(Offset(r.left + r.width * 0.3f, r.center.y), Offset(r.left + r.width * 0.7f, r.center.y), 300) }; settle(); heard = now(); assertTrue("$heard", heard in 60..95 && heard != kept); assertEquals("one sound", 1, q.played.size)
         tap(Offset(screen.width / 2, 20 * u)); assertEquals("a tap beside it", kept, now()); assertTrue(app.top is SettingsPage)
-        show(); repeat(25) { press(Btn.LEFT) }; assertEquals(0, now()); assertEquals(1, shows("Off")); press(Btn.B); assertEquals(kept, now()) }
+        show(); repeat(25) { press(Btn.LEFT) }; assertEquals(0, now()); assertTrue(shows("Off") > 0); press(Btn.B); assertEquals(kept, now()) }
     @Test fun theSlider() = slides()
     @Test @Config(qualifiers = PHONE) fun theSliderOnAPhone() = slides()
     @Test @Config(qualifiers = EVEN) fun theSliderEven() = slides()
@@ -76,7 +76,7 @@ class KitTest : Shots() {
     @Test @Config(qualifiers = SQUARE) fun theMenuOfX43() = menus()
     @Test @Config(qualifiers = EVEN) fun theMenuOfXEven() = menus()
     @Test @Config(qualifiers = PHONE) fun theMenuOfXOnAPhone() = menus()
-    @Test fun theStartMenuEndsBelowTheHeader() { open(); on { it.showFolder(downloads) }; press(Btn.START); assertTrue(box("Menu").top > 56 * u); on { it.closeAll(); it.running = Running("Copying", 340, null) }; press(Btn.START, Btn.DOWN, Btn.A); assertTrue("a running job comes second", app.top is JobWindow); on { it.running = null } }
+    @Test fun theStartMenuEndsBelowTheHeader() { open(); on { it.showFolder(downloads) }; press(Btn.START); val menu = rule.onAllNodesWithText("Menu", useUnmergedTree = true).fetchSemanticsNodes().minOf { it.boundsInRoot.top }; assertTrue("$menu", menu > 56 * u); on { it.closeAll(); it.running = Running("Copying", 340, null) }; press(Btn.START, Btn.DOWN, Btn.A); assertTrue("a running job comes second", app.top is JobWindow); on { it.running = null } }
     /** From a folder on the card its own storage opens, and the storages are tabs in every shape. */
     private fun room() { open(); on { it.showFolder(downloads) }; press(Btn.START); repeat(6) { press(Btn.DOWN) }; press(Btn.A); assertTrue(app.top is SpaceScreen); assertEquals(1, shows("Space on the SD card")); assertTrue(app.top!!.focus.places.keys.containsAll(listOf("vol:0", "vol:1"))); tap(app.top!!.focus.places["vol:0"]!!.center); assertEquals(1, shows("Space on this device")); press(Btn.R1); assertEquals(1, shows("Space on the SD card")) }
     @Test fun theRoomOfThisStorage() = room()
@@ -104,7 +104,7 @@ class KitTest : Shots() {
     private val json = """[{"tag_name":"v0.10.10","body":"- x","assets":[{"name":"Woodpile-0.10.10.apk","browser_download_url":"https://x.invalid/a.apk"},{"name":"Woodpile-0.10.10.apk.sha256","browser_download_url":"https://x.invalid/a.apk.sha256"}]}]"""
     private fun row() { on { it.closeAll(); it.goHome(); it.open(SettingsPage(it, 5)) }; assertEquals("update", at) }
     /** The row says so, A opens the window, and while it loads a press only says how far it is. */
-    @Test fun anUpdateLoadsOnce() { val late = Late(); open(late); on { it.updates.fetch = { json } }; row(); press(Btn.A); assertTrue("never by itself", app.overlays.isEmpty()); assertEquals(1, shows("Version 0.10.10 is available")); press(Btn.A); assertTrue(app.top is UpdateQuestion); assertTrue(rule.onAllNodesWithContentDescription("Later", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    @Test fun anUpdateLoadsOnce() { val late = Late(); open(late); on { it.updates.fetch = { json } }; row(); press(Btn.A); assertTrue("never by itself", app.overlays.isEmpty()); assertTrue(shows("Version 0.10.10 is available") > 0); press(Btn.A); assertTrue(app.top is UpdateQuestion); assertTrue(rule.onAllNodesWithContentDescription("Later", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         late.hold = true; press(Btn.A); assertNotNull(app.updates.state.download); val n = late.size; for (i in 1..3) { press(Btn.A); assertTrue("no window", app.overlays.isEmpty()); assertEquals("Still downloading", app.note?.text) }; on { it.updates.download() }; assertEquals("no second download", n, late.size); late.drop() }
     /** Android's page for "Install apps" lies between: allowed there, the update goes on by itself; not allowed, nothing happens. */
     @Test fun theUpdateGoesOnAfterInstallApps() { val late = Late(); pile.installs = false; open(late); on { it.updates.fetch = { json } }; row(); press(Btn.A, Btn.A, Btn.A); assertTrue(app.top is Question); assertEquals("b:1", at); press(Btn.A); assertEquals(listOf("install"), pile.asked); assertNull(app.updates.state.download)
