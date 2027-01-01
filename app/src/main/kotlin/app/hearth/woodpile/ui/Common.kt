@@ -1,5 +1,14 @@
 package app.hearth.woodpile.ui
 
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -201,8 +210,20 @@ fun State(title: String, text: String, modifier: Modifier = Modifier, icon: List
 /** A file's name inside a sentence or a title of a window: a long one is cut in the middle, so its end stays. */
 fun inWords(name: String, most: Int = 32): String = Words.short(name) { it.length <= most }
 
+/**
+ * The place of a row of tabs. The kit scrolls to the open tab ([at]) when that or the number of tabs changes, but not when the row gets narrower,
+ * as beside "Copying 45%". So here every new width scrolls it just far enough that the open tab stands clear of the faded ends. It can go once the kit does this.
+ */
+@Composable
+fun tabsPlace(at: Int): LazyListState { val state = rememberLazyListState(); val open by rememberUpdatedState(at); val fade = with(LocalDensity.current) { FireScrollTabsSpec.FADE.toPx() }
+    LaunchedEffect(state) { snapshotFlow { state.layoutInfo.viewportSize.width }.filter { it > 0 }.collectLatest { val i = open; if (i !in 0 until state.layoutInfo.totalItemsCount) return@collectLatest
+        if (state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
+        val l = state.layoutInfo; val tab = l.visibleItemsInfo.firstOrNull { it.index == i } ?: return@collectLatest
+        val start = tab.offset - (if (i > 0) fade else 0f) - l.viewportStartOffset; val end = tab.offset + tab.size + (if (i < l.totalItemsCount - 1) fade else 0f) - l.viewportEndOffset
+        val by = if (start < 0) start else if (end > 0) end else 0f; if (by != 0f) state.scrollBy(by) } }
+    return state }
 /** The tabs of a page below its header or in it, with L1 and R1 beside them while the hints show. [first]: the name of the first item, "[name]:0". */
 @Composable
 fun Tabs(layer: Layer, name: String, words: List<String>, now: Int, modifier: Modifier = Modifier) { val app = layer.app
-    FireScrollTabs(words.mapIndexed { i, w -> FireScrollTab("$i", w) }, "$now", app.pal, modifier, maxWidth = null, keys = app.showsHints, animate = app.animate, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }) { i, tab, on ->
+    FireScrollTabs(words.mapIndexed { i, w -> FireScrollTab("$i", w) }, "$now", app.pal, modifier, state = tabsPlace(now), maxWidth = null, keys = app.showsHints, animate = app.animate, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }) { i, tab, on ->
         FireScrollTabLabel(tab, on, layer.lit("$name:$i"), app.pal, app.animate, Modifier.item(layer, "$name:$i", tab.label)) } }

@@ -180,7 +180,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             FireHeader(side = app.side, right = { Round(this@FolderScreen, "search", FireIcons.search, "Search"); Clock() }) {
                 FireMark(FireApp.Woodpile, pal, 34.dp, label = null)
                 val t = tabs; val keys = app.showsHints
-                FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), maxWidth = null, keys = keys, animate = app.animate,
+                FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), state = tabsPlace(tabOpen), maxWidth = null, keys = keys, animate = app.animate,
                     onL1 = { app.press(Btn.L1) }, onR1 = { app.press(Btn.R1) }) { i, tab, on -> FireScrollTabLabel(tab, on, lit("tab:$i"), pal, app.animate, Modifier.item(this@FolderScreen, "tab:$i", tab.label)) }
             }
         }, left = { ViewButton() }) {

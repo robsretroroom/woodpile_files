@@ -100,11 +100,16 @@ private val THEMES_ABOUT = listOf("Cream and dark brown for the whole app, easy 
 /** After learning the button, or by itself: the letter printed on it. */
 fun App.askLetter(then: () -> Unit = {}) = show(Choose(this, "Which letter is on that button?", listOf("A", "B"), if (letters.confirm == "B") 1 else 0) { i -> change { it.copy(confirmLetter = if (i == 0) "A" else "B") }; say("Confirm button set"); then() })
 
+/** Waits for the button that confirms. A and B are both the answer, so nothing has the focus: "Cancel" is for a finger, and Start cancels with a controller. */
 class LearnWindow(app: App, private val then: () -> Unit = {}) : Window(app, "") {
     override val hints get() = emptyList<Hint>()
     init { app.learning = { b -> app.learning = null; app.close(this); app.change { it.copy(confirmIsB = b, confirmLetter = "", hearthButtons = false) }; app.askLetter(then) } }
-    override fun exists(id: String) = id == "no"; override fun home() = "no"
-    override fun press(id: String) { app.learning = null; app.close(this) }
+    override val noFocus get() = true
+    override fun exists(id: String) = id == "no"; override fun home() = ""
+    override fun dead(id: String) = id != "no"
+    override fun move(dir: Btn) = false
+    override fun press(id: String) { if (id == "no") back() }
+    override fun button(b: Btn): Boolean { if (b != Btn.START) return false; app.sounds.back(); return back() }
     override fun back(): Boolean { app.learning = null; app.close(this); return true }
     @Composable override fun Draw() = Card("Press the button you use to confirm", "Then choose the letter on it.") { Key("no", "Cancel") }
 }

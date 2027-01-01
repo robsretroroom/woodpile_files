@@ -53,7 +53,7 @@ class FitTest : Shots() {
             val p = w.focus.places; val floor = screen.bottom - (if (app.showsHints) 56 * u else 0f)
             fun look(at: String) { val lit = p[w.focus.at]; val b = p.filterKeys(::button)
                 b.forEach { (id, r) -> if (r.height < 44 * u - 1.5f) bad += "$n, $at: the button $id is ${r.height / u} high, not 44"; if (r.top < screen.top || r.bottom > floor + 1 || r.left < screen.left || r.right > screen.right) bad += "$n, $at: the button $id isn't on the screen: $r" }
-                if (lit == null) { bad += "$n, $at: the focus is on ${w.focus.at}, which isn't there"; return }
+                if (w is LearnWindow) { if (w.focus.at != "") bad += "$n: ${w.focus.at} has the focus"; return }; if (lit == null) { bad += "$n, $at: the focus is on ${w.focus.at}, which isn't there"; return }
                 if (lit.top < screen.top - 1 || lit.bottom > floor + 1) bad += "$n, $at: ${w.focus.at} has the focus and isn't on the screen: $lit"
                 if (!button(w.focus.at)) b.forEach { (id, r) -> if (r.overlaps(lit.deflate(2f))) bad += "$n, $at: ${w.focus.at} lies under the button $id" } }
             look("opened")

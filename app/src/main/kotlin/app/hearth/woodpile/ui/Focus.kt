@@ -151,9 +151,11 @@ abstract class Layer(val app: App, first: String = "") {
     }
     /** Called a moment after drawing: an item that was not drawn after all loses the focus to one that was. */
     fun rescue() {
-        settle(); if (rows?.index(focus.at) != null || focus.at in focus.places || focus.places.isEmpty()) return
+        settle(); if (noFocus || rows?.index(focus.at) != null || focus.at in focus.places || focus.places.isEmpty()) return
         val h = home(); focus.at = if (h in focus.places || rows?.index(h) != null) h else focus.places.keys.firstOrNull(::exists) ?: h
     }
+    /** Nothing in here has the focus, on purpose: every button is an answer already. */
+    open val noFocus = false
     /** Shows nothing but a picture or a video right now: no item is drawn on purpose, and any button brings them back. */
     open val bare = false
     /** Whether it lies over the screen below, which then still shows. */

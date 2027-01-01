@@ -146,4 +146,43 @@ class KitTest : Shots() {
     @Test fun aCrashIsAPage() { open(); on { it.crashed("x") }; assertTrue(app.overlays.isEmpty()); assertEquals("go", at); assertEquals(listOf("A Select", "B Continue"), words()); press(Btn.RIGHT); assertEquals("copy", at); press(Btn.A); assertTrue("copy" in pile.asked); press(Btn.B); assertTrue(app.top is HomeScreen) }
     /** Access: why, before Android's page. */
     @Test fun accessSaysWhyFirst() { pile.notes = false; open(); on { it.open(SettingsPage(it, 5)); it.top!!.focus.at = "notes" }; val r = (app.top as SettingsPage).current!!; assertEquals("Not allowed", r.value); assertEquals("Allow in Android settings", r.sub); assertEquals(false, r.ember); press(Btn.A); assertTrue(pile.asked.isEmpty()); assertTrue(app.top is Question); press(Btn.RIGHT); on { it.top!!.focus.at = "b:1" }; press(Btn.A); assertEquals(listOf("notes"), pile.asked) }
+
+    // ---- three points before rc12 went out ----
+    /** While a job runs, the open tab stands there whole and clear of the soft ends, with every number from 9% to 100%. */
+    private fun tabs(shapeHasThem: Boolean = true) { open()
+        fun whole(what: String, id: String) { val r = app.top!!.focus.places[id]; val rows = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }; assertNotNull("$what: it is there", r)
+            val row = rows.single { r!!.center.y in it.top..it.bottom }; val ids = app.top!!.focus.places.keys.filter { it.startsWith(id.substringBefore(':') + ":") }; val k = id.substringAfter(':').toInt(); val n = if (id.startsWith("tab")) app.places().size else app.volumes.size
+            val left = if (k > 0) 33 * u else 0f; val right = if (k < n - 1) 33 * u else 0f; assertTrue("$what: $r clear in $row, of $ids", r!!.left >= row.left + left && r.right <= row.right - right) }
+        val all = app.places()
+        fun through(what: String, id: String) { whole("$what, without a job", id); for (p in listOf(null, 9, 10, 45, 99, 100)) { on { it.running = Running("Unpacking", 100, null).apply { if (p != null) progress = Progress(p, 100, p * 1_000L, 100_000L, "x") } }; settle(); if (p != null) assertEquals(1, shows("Unpacking $p%")); whole("$what, $p%", id) }; on { it.running = null }; settle(); whole("$what, afterwards", id) }
+        if (shapeHasThem) for (i in all.indices) { on { it.goHome(); it.showFolder(all[i].dir) }; settle(); through(all[i].name, "tab:$i") }
+        for ((i, v) in app.volumes.withIndex()) { on { it.goHome(); it.open(SpaceScreen(it, v)) }; settle(); through("Space, ${v.name}", "vol:$i") } }
+    @Test fun theOpenTabStaysWhole() = tabs()
+    @Test @Config(qualifiers = FULL) fun theOpenTabStaysWhole1080() = tabs()
+    @Test @Config(qualifiers = SMALL) fun theOpenTabStaysWholeSmall() = tabs()
+    @Test @Config(qualifiers = SIDE) fun theOpenTabStaysWholeSideways() = tabs()
+    @Test @Config(qualifiers = SQUARE) fun theOpenTabStaysWhole43() = tabs(false)
+    @Test @Config(qualifiers = EVEN) fun theOpenTabStaysWholeEven() = tabs(false)
+    @Test @Config(qualifiers = PHONE) fun theOpenTabStaysWholeOnAPhone() = tabs(false)
+
+    /** Waiting for the confirm button nothing has the focus; a finger on "Cancel" and Start cancel, and the page has its focus back. */
+    private fun waits() { open(s = { it.copy(setupDone = false, setupStep = 0, confirmLetter = "") })
+        for ((page, id) in listOf<Pair<(App) -> Unit, String>>({ _: App -> } to "confirm", { a: App -> a.change { it.copy(setupDone = true, tourDone = true) }; a.goHome(); a.open(SettingsPage(a, 4)) } to "learn")) { on(page); settle(); val was = app.s
+            fun ask() { on { it.top!!.focus.at = id }; press(Btn.A); settle(300); assertTrue(app.top is LearnWindow); assertEquals("nothing has the focus", "", at); assertFalse(app.top!!.lit("no")) }
+            ask(); q.played.clear(); press(Btn.A); assertTrue("A by another way is no answer", app.top is LearnWindow); assertEquals(emptyList<String>(), q.played); for (d in listOf(Btn.DOWN, Btn.RIGHT, Btn.UP, Btn.LEFT, Btn.X, Btn.Y)) press(d); settle(300); assertEquals("", at); assertTrue(app.top is LearnWindow)
+            q.played.clear(); press(Btn.START); assertFalse("Start cancels", app.top is LearnWindow); assertNull(app.learning); assertEquals(listOf("Back"), q.played); assertEquals(id, at)
+            ask(); tap(app.top!!.focus.places["no"]!!.center); assertFalse("a finger cancels", app.top is LearnWindow); assertNull(app.learning); assertEquals(id, at); ask(); press(Btn.B); assertNull(app.learning); assertEquals(id, at); assertEquals("nothing was set", was, app.s) } }
+    @Test fun waitingForTheButton() = waits()
+    @Test @Config(qualifiers = PHONE) fun waitingForTheButtonOnAPhone() = waits()
+
+    /** The words over a video are never cut: with the language where all of them fit, else the short ones. */
+    private fun videoWords(): Boolean { open(); on { it.open(VideoScreen(it, film, StillVideo())) }; settle(); fun natural(t: String): Boolean { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); return l.single().let { !it.isLineEllipsized(0) && !it.didOverflowWidth } }
+        val long = shows("Subtitles: English") == 1; assertEquals(if (long) 1 else 0, shows("Sound: Japanese")); for (t in if (long) listOf("Subtitles: English", "Sound: Japanese", "Speed 1×") else listOf("Subtitles", "Sound", "Speed 1×")) assertTrue("$t is whole", natural(t))
+        val p = app.top!!.focus.places; assertTrue(listOf("text", "sound", "speed").all { p[it]!!.left >= 15 * u && p[it]!!.right <= screen.right - 15 * u }); return long }
+    @Test fun theVideosWords() = assertTrue(videoWords())
+    @Test @Config(qualifiers = SIDE) fun theVideosWordsSideways() = assertTrue(videoWords())
+    @Test @Config(qualifiers = SQUARE) fun theVideosWords43() = assertTrue("there is room", videoWords())
+    @Test @Config(qualifiers = EVEN) fun theVideosWordsEven() = assertFalse(videoWords())
+    @Test @Config(qualifiers = PHONE) fun theVideosWordsOnAPhone() = assertFalse(videoWords())
+    @Test @Config(qualifiers = SMALL_PHONE) fun theVideosWordsOnASmallPhone() = assertFalse(videoWords())
 }

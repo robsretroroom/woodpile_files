@@ -1,5 +1,8 @@
 package app.hearth.woodpile.ui
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,9 +133,12 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
             else if (bars) { Box(Modifier.fillMaxWidth().height(110.dp).background(topShade)); Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (app.showsHints) 220.dp else 170.dp).background(lowShade))
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip(pal)
                     FireHeader(side = app.side, right = { Clock(pal) }) { FireScreenTitle(file.name, pal, Modifier.weight(1f, false), sub = if (from > 0) "Goes on where you stopped" else null, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = lit("back"), backModifier = Modifier.item(this@VideoScreen, "back", "Back"), animate = app.animate, fileName = true) }
-                    Spacer(Modifier.weight(1f)); val short = app.upright // held upright there is no room for the language; the window behind the button shows it
-                    val words = listOfNotNull("text" to if (short) "Subtitles" else if (engine.text < 0) "Subtitles off" else "Subtitles: ${engine.texts.getOrNull(engine.text)}", if (engine.sounds.size > 1) "sound" to (if (short) "Sound" else "Sound: ${engine.sounds.getOrNull(engine.sound) ?: "off"}") else null, "speed" to "Speed ${times(engine.speed)}")
-                    val pills: @Composable (Modifier) -> Unit = { m -> Row(m, Arrangement.spacedBy(10.dp, Alignment.End)) { words.forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.weight(1f, false).item(this@VideoScreen, id, w), animate = app.animate) } } }
+                    Spacer(Modifier.weight(1f)); // where the words with the language don't all fit, as on a phone and a square screen, the short ones stand there; the window behind the button shows the language
+                    fun words(short: Boolean) = listOfNotNull("text" to if (short) "Subtitles" else if (engine.text < 0) "Subtitles off" else "Subtitles: ${engine.texts.getOrNull(engine.text)}", if (engine.sounds.size > 1) "sound" to (if (short) "Sound" else "Sound: ${engine.sounds.getOrNull(engine.sound) ?: "off"}") else null, "speed" to "Speed ${times(engine.speed)}")
+                    val measure = rememberTextMeasurer(); val look = fireText(FireType.BUTTON, Color.Unspecified, FontWeight.SemiBold)
+                    val pills: @Composable (Modifier) -> Unit = { m -> BoxWithConstraints(m) { val room = constraints.maxWidth; val d = LocalDensity.current; val long = words(false)
+                        val fits = with(d) { long.sumOf { (_, w) -> measure.measure(w, look, softWrap = false, maxLines = 1).size.width + 1 + 44.dp.roundToPx() } + 10.dp.roundToPx() * (long.size - 1) } <= room
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.End)) { (if (fits) long else words(true)).forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.weight(1f, false).item(this@VideoScreen, id, w), animate = app.animate) } } } }
                     pills(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 10.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { PlayKey(app, pal, engine.playing, lit("play"), 46.dp, Modifier.item(this@VideoScreen, "play", if (engine.playing) "Pause" else "Play")); Seek(pal, Modifier.weight(1f)) }
                     if (app.showsHints) FireBottomBar(pal, hintsOf(this@VideoScreen), side = app.side, band = false) else Spacer(Modifier.height(20.dp))
