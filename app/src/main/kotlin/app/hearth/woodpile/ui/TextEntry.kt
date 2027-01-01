@@ -86,7 +86,9 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                         // a row's edges (18 each), the gap (14) and the switch (44)
                         val whole = with(d) { wide(SHOW, fireText(FireType.ROW, pal.text, FontWeight.SemiBold)) + 94.dp.roundToPx() } <= room
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FireField(shown(), hint, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)
+                        // the field's edges (18 each) and the caret (3)
+                        val asks = if (wide(hint, fireText(FireType.ROW, pal.sub)) + with(d) { 39.dp.roundToPx() } <= room) hint else "Name"
+                        FireField(shown(), asks, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)
                         if (secret) FireSettingRow(if (whole) SHOW else "Show it", pal, lit("see"), Modifier.item(this@NameQuestion, "see", SHOW), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
                         if (beside) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill(this@NameQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
                         // no room beside each other: under each other, as wide as the field, and what one came for first

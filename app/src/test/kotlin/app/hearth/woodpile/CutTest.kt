@@ -34,7 +34,8 @@ class CutTest : Everything() {
     /** What is wrong on what is open now. [behind]: what stood there before a window opened. */
     private fun look(what: String, behind: List<Word>, bad: MutableList<String>): List<Word> { val all = words(); val new = all.filter { w -> behind.none { it.text == w.text && it.at == w.at } }
         for (w in new) if (w.cut && invented.none { it in w.text }) bad += "$what: cut: ${w.text}"
-        val seen = new.filter { it.text.isNotBlank() }; for (i in seen.indices) for (j in 0 until i) { val a = seen[i]; val b = seen[j]; val x = a.at.intersect(b.at); if (x.width > 2 * u && x.height > 4 * u) bad += "$what: over each other: ${a.text} and ${b.text}" }
+        // the tour's card lies over the page on purpose, which may have scrolled for it
+        val page = if (app.top is Tour) behind.map { it.text }.toSet() else emptySet(); val seen = new.filter { it.text.isNotBlank() && it.text !in page }; for (i in seen.indices) for (j in 0 until i) { val a = seen[i]; val b = seen[j]; val x = a.at.intersect(b.at); if (x.width > 2 * u && x.height > 4 * u) bad += "$what: over each other: ${a.text} and ${b.text}" }
         val p = app.top!!.focus.places.filter { (id, r) -> app.top!!.exists(id) && r.width > 0 && !id.startsWith("tab:") && !id.startsWith("vol:") }
         // a row of a list reaches on behind the edge of its list, but nothing of it is drawn there
         val lists = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
