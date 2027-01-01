@@ -101,8 +101,8 @@ private class SignLook { var short = false }
 /** The size of a title beside a running job: the kit's smaller one where only that is whole in [room] pixels. Without a job everything fits as it is. */
 @Composable
 fun titleSize(title: String, room: Int?): TextUnit { val m = rememberTextMeasurer(); if (room == null || LocalApp.current.running == null) return FireType.SCREEN_TITLE
-    fun fits(size: TextUnit) = m.measure(title, fireTitle(size, Color.Unspecified), softWrap = false, maxLines = 1).size.width <= room
-    return if (!fits(FireType.SCREEN_TITLE) && fits(FireType.SCREEN_TITLE_LONG)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE }
+    val big = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified); val small = fireTitle(FireType.SCREEN_TITLE_LONG, Color.Unspecified); fun fits(s: TextStyle) = m.measure(title, s, softWrap = false, maxLines = 1).size.width <= room
+    return if (!fits(big) && fits(small)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE }
 /** The gap between the parts of the kit's header. */
 private val HEADER_GAP = 12.dp
 /** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
