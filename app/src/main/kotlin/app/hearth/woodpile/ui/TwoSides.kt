@@ -37,9 +37,9 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
     init { from?.read { if (what.size > 0) from.entries.indexOfFirst { it.file == what[0] }.takeIf { it > 3 }?.let { fromRows.last = it } } }
 
     private val buttons get() = app.pageButtons
-    private val bare get() = to?.ready == true && inTo.isEmpty()
+    private val none get() = to?.ready == true && inTo.isEmpty()
     override val busy get() = to?.ready == false
-    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || bare); "back" -> true; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
+    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || none); "back" -> true; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
     override val reading get() = to?.ready == false && !focus.at.startsWith("x:")
     override fun home() = if (toRows.size > 0) "t:0" else if (exists("go")) "go" else "back"
     override val hints get() = if (fromRows.index(focus.at) != null) listOfNotNull(Hint(Btn.L1, "Side", Btn.R1), Hint(Btn.A, if (from?.entries?.getOrNull(fromRows.index(focus.at)!!)?.file in picked) "Unmark" else "Mark"), Hint(Btn.B, "Back"), if (to != null) Hint(Btn.START, "$verb here") else null)
@@ -71,7 +71,7 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
     @Composable override fun Draw() { val pal = app.pal; LaunchedEffect(app.changes) { if (app.changes > 0) { from?.read(); to?.read { settle() } } }
         val title = ask ?: "$verb ${if (picked.size == 1) picked[0].name else Words.count(picked.size) + if (picked.none { it.isDirectory }) " files" else " things"}"
         val toList: @Composable ColumnScope.() -> Unit = { Follow(this@TwoSides, toRows, app.animate); val l = to
-            if (l != null && bare) State("No folders in here", if (then != null) "It can still be this one." else "Files can go right here.", Modifier.weight(1f), FireIcons.folder) { if (!buttons) Pill(this@TwoSides, "go", "$verb here", style = FireButtonStyle.Accent) }
+            if (l != null && none) State("No folders in here", if (then != null) "It can still be this one." else "Files can go right here.", Modifier.weight(1f), FireIcons.folder) { if (!buttons) Pill(this@TwoSides, "go", "$verb here", style = FireButtonStyle.Accent) }
             else LazyColumn(Modifier.weight(1f).fireListFade(toRows.state), toRows.state) { val pl = places; items(if (l == null) pl.size else inTo.size) { i -> val id = "t:$i"
                 if (l == null) FileRow(this@TwoSides, id, pl[i].name, if (pl[i].storage) FireIcons.save else FireIcons.folder, Modifier.item(this@TwoSides, id), sub = app.wayTo(pl[i].dir).joinToString(" › ") { it.first }, right = if (pl[i].storage) Words.size(app.volumes.first { v -> v.root == pl[i].dir }.let(app.device::free)) + " free" else null)
                 else { val e = inTo[i]; LaunchedEffect(e.file) { l.count(e) }; FileRow(this@TwoSides, id, e.name, e.kind.icon, Modifier.item(this@TwoSides, id), sub = l.counts[e.file.path], right = l.counts[e.file.path]) } } } }
