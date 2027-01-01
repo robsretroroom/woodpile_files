@@ -9,6 +9,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import app.hearth.woodpile.archive.Contents
+import app.hearth.woodpile.archive.Item
+import app.hearth.woodpile.files.Progress
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.ui.*
 import org.junit.Assert.*
@@ -46,7 +49,8 @@ class KitTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun nothingBehindTheTourOnAPhone() = behind(0)
 
     // ---- the window for a value ----
-    private fun slides() { open(); var heard = app.s.soundVolume; fun show() = on { it.closeAll(); it.open(SettingsPage(it, 3)); it.top!!.focus.at = "volume"; it.press(Btn.A) }; show(); val was = app.s.soundVolume; fun now() = app.s.soundVolume
+    private fun slides() { open(); var heard = app.s.soundVolume; fun show() = on { it.closeAll(); it.open(SettingsPage(it, 3)); it.top!!.focus.at = "volume"; it.press(Btn.A) }
+        show(); val was = app.s.soundVolume; fun now() = app.s.soundVolume
         assertTrue(app.top is SliderWindow); assertEquals("bar", at); assertEquals(1, shows("$was%")); assertEquals(listOf("LEFT Change", "A Done", "B Cancel"), words())
         press(Btn.RIGHT); assertEquals("heard at once", was + 5, now()); assertEquals("it stays on the bar", "bar", at); press(Btn.B); assertEquals("B brings the old one back", was, now()); assertTrue(app.top is SettingsPage)
         show(); press(Btn.LEFT, Btn.LEFT, Btn.A); assertEquals("A keeps it", was - 10, now()); assertTrue(app.top is SettingsPage); val kept = now()
@@ -61,7 +65,7 @@ class KitTest : Shots() {
 
     // ---- the menu of X ----
     /** Beside its item where there is room, in the middle on a narrow screen, 300 wide and never over the header or the bar. */
-    private fun menus() { open(); val zip = File(downloads, "Two.zip").apply { createNewFile() }; val inside = app.hearth.woodpile.archive.Contents(listOf("one.txt", "two.txt").map { app.hearth.woodpile.archive.Item(it, false, 1, 0) }, false, 2, 1)
+    private fun menus() { open(); val zip = File(downloads, "Two.zip").apply { createNewFile() }; val inside = Contents(listOf("one.txt", "two.txt").map { Item(it, false, 1, 0) }, false, 2, 1)
         fun look(what: String, title: String) { val m = app.top!!; assertTrue("$what: ${m::class.simpleName}", m is ItemMenu); val rows = m.focus.places.filterKeys { it.startsWith("o:") }.values; val l = rows.minOf { it.left } - 8 * u; val r = rows.maxOf { it.right } + 8 * u; assertEquals("$what: 300 wide", 300 * u, r - l, 2f); assertTrue("$what has its name", shows(title) > 0)
             val of = app.screen!!.focus.places[app.screen!!.focus.at]!!; if (app.narrow) assertEquals("$what: in the middle", screen.center.x, (l + r) / 2, 2f) else { assertTrue("$what: $l to $r beside $of", l > of.right || r < of.left || l > of.left + of.width / 3); assertTrue("$what: at its height", rows.minOf { it.top } < of.bottom + 90 * u) }
             assertTrue("$what: below the header", rows.minOf { it.top } > 56 * u); assertEquals("the focus on the first row", "o:0", at); press(Btn.B); assertFalse(app.top is ItemMenu) }
@@ -86,7 +90,8 @@ class KitTest : Shots() {
         assertEquals("Restore the backup from 20 December 2026?", (app.top as Question).title); assertEquals("Cancel has the focus", "b:0", at); assertEquals(was.theme, app.s.theme); press(Btn.A); assertTrue(app.top is SettingsPage); assertEquals("nothing happened", was.copy(), app.s)
         ask(); press(Btn.B); assertEquals("nor with B", was, app.s); ask(); press(Btn.RIGHT, Btn.A); settle(200); assertEquals("Light", app.s.theme); assertEquals(5, app.s.accent); assertEquals(listOf(downloads.path), app.s.pins); assertEquals("what belongs to the device stays", was.lastFolder, app.s.lastFolder); assertTrue(app.s.setupDone); assertEquals("the backup is as it was", whole, f.readText()) }
     /** With real files: only what is marked goes, after the question, and the rest can still be put back. */
-    private fun deletes(controller: Int) = without { val l = listOf("Notes.txt", "Manual G2.pdf", "Campfire.mp3").map { File(downloads, it) }; val sizes = l.map { it.length() }; open(s = { it.copy(controller = controller) }); on { it.trashNow(l) }; on { it.open(TrashScreen(it)) }; val s = app.screen!!; fun lies() = app.trash.list(pile.card).map { it.name }.toSet(); assertEquals(3, lies().size); settle(3500)
+    private fun deletes(controller: Int) = without { val l = listOf("Notes.txt", "Manual G2.pdf", "Campfire.mp3").map { File(downloads, it) }; val sizes = l.map { it.length() }; open(s = { it.copy(controller = controller) }); on { it.trashNow(l) }; on { it.open(TrashScreen(it)) }; val s = app.screen!!; fun lies() = app.trash.list(pile.card).map { it.name }.toSet()
+        assertEquals(3, lies().size); settle(3500)
         val order = app.trash.list(pile.card).sortedByDescending { it.at }.map { it.name }; on { it.screen!!.hold("d:0"); it.screen!!.press("d:1") }; assertEquals(1, shows("2 marked")); val go = order.take(2).toSet()
         fun ask() { if (controller == 0) { assertEquals("in place of the other one", 0, shows("Empty the trash")); assertEquals(1, shows("Delete 2 for good")); tap(s.focus.places["empty"]!!.center) } else { assertTrue("START does nothing while marking", app.top!!.hints.none { it.btn == Btn.START }); press(Btn.START); assertSame(s, app.top); press(Btn.X) } }
         ask(); val w = app.top as Question; assertEquals("Delete 2 for good?", w.title); assertEquals("b:0", at); press(Btn.A); assertEquals("Cancel", 3, lies().size); ask(); press(Btn.RIGHT, Btn.A); settle(300); assertEquals("only those two", 1, lies().size); assertTrue(go.none { it in lies() })
@@ -110,7 +115,7 @@ class KitTest : Shots() {
 
     // ---- the time, and what goes on ----
     /** The sign of a running job stands on every page, and so does the time, with the clock every page has. */
-    private fun everywhere() { open(); on { it.running = Running("Copying", 340, null).apply { progress = app.hearth.woodpile.files.Progress(153, 340, 1_800_000_000, 4_000_000_000, "x") } }
+    private fun everywhere() { open(); on { it.running = Running("Copying", 340, null).apply { progress = Progress(153, 340, 1_800_000_000, 4_000_000_000, "x") } }
         for ((n, go) in listOf<Pair<String, (App) -> Unit>>("home" to { it.goHome() }, "folder" to { it.showFolder(downloads) }, "pictures" to { it.showFolder(lake.parentFile!!) }, "picture" to { it.open(ViewerScreen(it, listOf(lake), lake)) }, "video" to { it.open(VideoScreen(it, film, StillVideo())) }, "trash" to { it.open(TrashScreen(it)) }, "space" to { it.open(SpaceScreen(it, pile.card)) }, "settings" to { it.open(SettingsHome(it)) }, "search" to { it.open(SearchScreen(it, null)) }, "copy" to { it.open(TwoSides(it, listOf(lake), false)) })) {
             on { it.closeAll(); it.goHome(); go(it) }; settle(); assertEquals("$n: the time", 1, shows("16:48")); assertEquals("$n: the sign", 1, shows("Copying 45%")); val s = box("Copying 45%"); assertTrue("$n: whole: $s", s.left > 0 && s.right < screen.right && s.top < 90 * u); val name = app.top!!.focus.places["back"]; if (name != null) assertTrue(s.left > name.right) }; on { it.running = null } }
     @Test fun theSignStandsOnEveryPage() = everywhere()

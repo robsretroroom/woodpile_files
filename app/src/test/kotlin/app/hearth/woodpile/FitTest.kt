@@ -1,6 +1,7 @@
 package app.hearth.woodpile
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,6 +11,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import app.hearth.woodpile.files.*
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.ui.*
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.*
 import org.junit.Test
 import org.robolectric.annotation.Config
