@@ -8,10 +8,15 @@ Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 Paul adds to it until he says "start".
 
-- **After the big check** (Paul's decisions of 1 January; the numbers, words and pictures stand in the kit's repo, `mockups/README.md` on `main`). Where a picture and the guide differ, the guide counts; the words in the pictures are meant exactly.
-  - **2,** waits for kit 44: the kit darkens the accent on Light, the same in every app, and small text in it gets a contrast of 4.5 to 1.
+- **After the big check** (Paul's decisions of 1 January; the numbers, words and pictures stand in the kit's repo, `mockups/README.md` on `main`). Its table counts before the pictures, because it has his later answers; where a picture and the guide differ, the guide counts. The words are meant exactly.
+  - **2,** waits for kit 44: the kit has one function that darkens an app's own accent on Light; Woodpile calls it once. Hearth's accent comes here by its name, not as a colour (`App.accent`), so it goes through the same function. Small text in the accent gets a contrast of 4.5 to 1.
   - **19,** waits for kit 44: one second line for each shared setting, from the kit.
-  - **21:** the chime is for news. New here: it also sounds for the answer to "Check for updates" and, once, when a download is finished. A version found behind an open window is told as soon as that window is closed.
+  - **21,** the chime is for news. Only messages and sounds change, nothing about copying, moving or deleting itself:
+    - New here: it also sounds for the answer to "Check for updates" and, once, when a download is finished.
+    - Other messages: with an ember or a coal they chime in place of the sound of the press, never both. Without one they are silent right after a press ("Hearth sets this", "Mark something first") and chime when they come later by themselves or after a search.
+    - A new version found by itself behind a window, a video, the setup or the tour is told as soon as that is over. It only counts as told once it was really on the screen.
+    - The chime plays only while Woodpile is on the screen, never over a game or another app. A message or a question that comes meanwhile waits, and comes with its chime once when the player is back; of several messages only the newest. The notification about a running copy stays as it is.
+    - Tests: a copy that finishes, one that fails and one that asks, each while Woodpile is away.
   - **22,** waits for kit 44: a preview of the theme in "Look and sound", in the place of "About this setting". Where there is no panel, there is no preview.
   - Woodpile's tiles stay 14 apart: nothing changes.
 - **With kit 44** (planned, not built; wait for Paul's message):
