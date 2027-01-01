@@ -11,7 +11,9 @@ Paul adds to it until he says "start". Nothing is on it.
 ## Open
 
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
-- **Our own choices in rc12, unless Paul says otherwise:** a title that is too long even beside "45%" takes the kit's smaller size (`titleSize`), and the page for a password is called "Password" or "Wrong password" on a square screen. Beside a long folder's name the search field shows only its icon. In the field for a new folder the hint is "Name" where "Name of the folder" doesn't fit. On a square screen the round search button of the first screen goes while a job runs, else the name "Woodpile" is cut; Y and the Start menu search there too. On 4:3 and square the time takes its place from the line beside a folder's name, so "newest first" goes there when it doesn't fit, and by finger on square the size of what is marked. On square with a controller the bar has no room for "Mark" and "Back" beside the button for the view.
+- **Our own choices in rc12, unless Paul says otherwise:** in the field for a new folder the hint is "Name" where "Name of the folder" doesn't fit. On the page for a name or a password the field is no stop for the D-pad, because the keys write into it; on square, right from the lowest keys leads to "Done", which stands where "Cancel" was.
+- **Until the next kit scrolls by itself:** `tabsPlace` in `ui/Common.kt` keeps the open tab whole when the row gets narrower. When the kit does it, this goes out.
+- **The tests of the screens are close to their time:** they took 12 to 22 minutes on GitHub for rc12, and stop at 25. Before many more are added, they have to get quicker or be split.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -27,6 +29,7 @@ He hasn't said yet which of these he has tried.
 - A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6 or newer to the newest, because the installed version makes the backup.
 - Closing with the real back gesture, and a file opened from another app: does one step back lead there? From rc12 on also with the round arrow.
 - An update from rc12 on: does it go on by itself after "Install apps" is allowed?
+- The page for a name or a password on a real square screen.
 - The sound and the feel of the window for the volume, and winding inside a song with a controller.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
@@ -34,7 +37,10 @@ He hasn't said yet which of these he has tried.
 
 ## Paul's decisions that stand nowhere else
 
+- **How he wants it checked:** every page, menu and window to the end first, in 16:9, 4:3, square and on a phone upright and sideways, with large letters, by finger and with a controller (`CutTest`). If words are cut, something overlaps or starts to scroll that didn't before, stop once and show him all of it together: one picture, one list, a proposal for each. Don't correct it alone.
 - The page for free space is called "Space" everywhere; its tabs name the storage, and TalkBack reads both. The sign of a job says "Copying 45%" where the whole title fits beside it, else only "45%", measured with "100%". In the search field "Search everywhere" becomes "Search" where it doesn't fit; the button under an empty search becomes "Everywhere", as the guide says. He decided this against the guide, and the guide chat knows.
+- On a square screen: a title too long even beside "45%" takes the kit's smaller size (`titleSize`), but the name of an open file is cut in the middle; the page for a password is called "Password" or "Wrong password"; the first screen's round search button goes while a job runs, and Y and the Start menu search there too; with a controller the bar has no room for "Mark" and "Back" beside the button for the view. Where not even "Search" fits beside a folder's name, the search field shows only its icon. On 4:3 and square "newest first" goes where the time needs the room, and by finger on square the size of what is marked.
+- The open tab is always whole, also beside a running job. Over a video the long words stand where all of them fit, else "Subtitles" and "Sound". Both are decided by the room, never by the shape.
 - On the page for a name or a password "Done" stands above "Cancel", both as wide as the field, where they don't fit beside each other; the switch says "Show it" where "Show the password" doesn't fit.
 - While the confirm button is learned nothing has the focus; "Cancel" is for a finger, and Start cancels.
 - The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
@@ -53,7 +59,7 @@ He hasn't said yet which of these he has tried.
 - The backup before an update is also made when "Weekly backup" is off. Without a Hearth folder, or when it is gone, Woodpile asks at every update.
 - Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
-- In the setup only "Next" and the last step's "Open my files" have the accent; "Skip" is a glass button. Windows in the setup show no hints. "Confirm button" is a card when it stands alone and a row below Hearth's rows; the other apps follow it.
+- In the setup only "Next" and the last step's "Open my files" (without access to files "Open Woodpile") have the accent; "Skip" is a glass button. Windows in the setup show no hints. "Confirm button" is a card when it stands alone and a row below Hearth's rows; the other apps follow it.
 - Licences leave out lines made only of dashes or equals signs.
 - The words, order and timing of the setup, the tour and the splash are decided.
 - Versions carry the family's number, 0.3.0, not one of their own.
