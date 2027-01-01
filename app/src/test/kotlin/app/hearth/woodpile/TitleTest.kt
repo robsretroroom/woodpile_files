@@ -41,7 +41,7 @@ class TitleTest : Shots() {
     private fun cuts(): List<String> = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0 && it.boundsInRoot.center.y < (if (app.upright) 84 else 56) * u }
         .mapNotNull { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); l.firstOrNull()?.takeIf { it.lineCount == 1 && (it.isLineEllipsized(0) || it.size.width < it.multiParagraph.maxIntrinsicWidth - 1 || "…" in it.layoutInput.text.text) }?.layoutInput?.text?.text }
     /** The sign as it is drawn: read out it is always the long one. */
-    private fun sign(words: String) = rule.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    private fun sign(words: String) = rule.onAllNodesWithText(words, useUnmergedTree = true).fetchSemanticsNodes().last { it.boundsInRoot.width > 0 }.boundsInRoot
     private fun job(verb: String, p: Int) = on { it.running = Running(verb, 100, null).apply { progress = Progress(p, 100, p * 1_000L, 100_000L, "x") } }
     /** On these every width of the number is tried; the sign measures itself the same way on all pages. */
     private val steady = setOf("settings 3", "space", "video", "search")
