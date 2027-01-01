@@ -4,11 +4,13 @@ Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 **Newest released test version: 0.3.0-rc11** (`bcc7959`), kit 42 (`cbb11ad`). There is no full release.
 
-**0.3.0-rc12 is built and tested on `firelight-kit`,** kit 43 (`e81ab4d`), **and waits for Paul's word before it goes out:** restoring asks first now, deleting for good has a new button, and the backup before an update is touched. `docs/GUIDE-CHECK.md` stays: the guide chat checks rc12 against it.
+**0.3.0-rc12 is built and tested on `firelight-kit`,** kit 43 (`e81ab4d`), **and waits for Paul's word before it goes out:** restoring asks first now, deleting for good has a new button, and the backup before an update is touched. The guide chat has checked those three: nothing about the trash, restoring or backups changes any more. `docs/GUIDE-CHECK.md` stays: the guide chat checks rc12 against it.
 
 ## List for the next version
 
-Paul adds to it until he says "start". Nothing is on it.
+Paul adds to it until he says "start".
+
+- **Before rc12 goes out, Paul decides:** while a job runs, its sign cuts titles: "Space on the SD card" in 16:9, on square and on a phone; on square also "Same file twice", "Old installers", "Look and sound" and the words "Search everywhere". Proposed: the sign says only "45%" where the title doesn't fit, and that page is called "Space", because its tabs name the storage.
 
 ## Open
 

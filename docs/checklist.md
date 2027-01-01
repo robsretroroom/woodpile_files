@@ -101,3 +101,6 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 - **The time and the sign of a job on every page:** `KitTest.theSignStandsOnEveryPage…`. Only the kit of the tests sets the time, for pages and pictures alike (`noPageTakesTheTestsClockAlone`).
 - **The search on square screens:** `fireSearchLow`, `fireSearchRows`, `fireSearchKeyHeight` (`KitTest.threeResultsOnASquareScreen`).
 - **Pictures in every shape** of what kit 43 changed: `ShotsShapesTest`.
+- **The open tab stays whole** beside a running job (`tabsPlace`, `ui/Common.kt`, until the kit does it; `KitTest.theOpenTabStaysWhole…`).
+- **While the confirm button is learned nothing has the focus** (`Layer.noFocus`, `LearnWindow`; `KitTest.waitingForTheButton…`).
+- **The words over a video** are the long ones where they all fit, else the short ones (`KitTest.theVideosWords…`).
