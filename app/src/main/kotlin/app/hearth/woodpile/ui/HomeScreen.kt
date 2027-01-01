@@ -85,9 +85,9 @@ class HomeScreen(app: App) : Layer(app, "last") {
 
     @Composable override fun Draw() {
         val pal = app.pal; LaunchedEffect(app.changes, app.s.pins, app.s.lastFolder) { read() }
-        if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
+        if (closed) { Frame(this, header = { FireHeader(side = app.side, right = { Clock(title = "Woodpile", before = 46.dp) }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } }) {
             FireStateScreen("Woodpile can’t see your files yet", "Android asks for it on its own page. Nothing is uploaded.", pal, Modifier.weight(1f), mark = { FireDimMark(FireApp.Woodpile, pal) }) { Pill(this@HomeScreen, "set", "Settings"); Pill(this@HomeScreen, "allow", "Allow access", style = FireButtonStyle.Accent) } }; return }
-        Frame(this, header = { FireHeader(side = app.side, right = { if (app.wideRow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else if (!crowded) Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock() }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
+        Frame(this, header = { FireHeader(side = app.side, right = { if (app.wideRow) { Round(this@HomeScreen, "settings", FireIcons.settings, "Settings"); Round(this@HomeScreen, "trash", FireIcons.trash, "Trash") } else if (!crowded) Round(this@HomeScreen, "search", FireIcons.search, "Search"); Clock(title = "Woodpile", before = 46.dp) }) { FireMark(FireApp.Woodpile, pal, 34.dp, label = null); FireScreenTitle("Woodpile", pal) } },
             left = { FireBarButton("Trash", FireIcons.trash, pal, lit("trash"), Modifier.drawWithContent { if (!trashGives(density)) drawContent() }.item(this@HomeScreen, "trash", "Trash"), animate = app.animate) },
             wide = { Wide(this@HomeScreen, "addpin", "Pin a folder"); Wide(this@HomeScreen, "space", "Free up space") }, end = { WideSearch(this@HomeScreen) }) {
             val gap = FireSpec.GAP; val p = pins

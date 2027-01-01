@@ -25,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.platform.LocalDensity
@@ -68,16 +70,41 @@ fun Title(text: String, size: TextUnit = FireType.CARD_TITLE, color: Color = Loc
 @Composable
 fun Caps(text: String, color: Color = LocalApp.current.pal.sub, modifier: Modifier = Modifier) = BasicText(text.uppercase(), modifier, style = fireCaps(color), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
+/** What stands before a title in a header: the round arrow and its gap. */
+val BEFORE_TITLE = 56.dp
+/**
+ * The time and the battery at the right of a header, and before them the sign of a running job. [title]: what has to stay whole at the left, in [style], with
+ * [before] in front of it. Where it doesn't fit beside "Copying 45%" the sign says only "45%". [onRoom] gets the room that is left for the title, in pixels.
+ */
 @Composable
-fun Clock(pal: FirePal = LocalApp.current.pal) {
-    val app = LocalApp.current; JobSign(app, pal); if (app.upright) return // the strip beside the camera has it
-    val c = LocalClock.current ?: now()
-    FireStatus(c.first, c.second, pal)
+fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp = BEFORE_TITLE, style: TextStyle = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified), onRoom: ((Int) -> Unit)? = null) {
+    val app = LocalApp.current; val job = app.running?.takeIf { app.overlays.none { it is JobWindow } }; val time = !app.upright // held upright the strip beside the camera has it
+    if (job == null && !time && onRoom == null) return
+    val c = if (time) LocalClock.current ?: now() else null
+    if (job == null && onRoom == null) { FireStatus(c!!.first, c.second, pal); return }
+    Layout({ if (job != null) JobSign(app, job, pal, title, before, style); if (c != null) FireStatus(c.first, c.second, pal) }) { parts, room ->
+        // the time first, so the sign knows what is left: a header's row has measured everything else at its right before this
+        val gap = HEADER_GAP.roundToPx(); val loose = room.copy(minWidth = 0, minHeight = 0)
+        val t = if (c != null) parts.last().measure(loose) else null; val taken = if (t != null) t.width + gap else 0
+        val s = if (job != null) parts.first().measure(loose.copy(maxWidth = (room.maxWidth - taken).coerceAtLeast(0))) else null
+        val wide = (s?.width ?: 0) + (if (s != null) taken else t?.width ?: 0); val high = maxOf(s?.height ?: 0, t?.height ?: 0)
+        onRoom?.invoke(room.maxWidth - wide - gap - before.roundToPx())
+        layout(wide, high) { s?.place(0, (high - s.height) / 2); t?.place(wide - t.width, (high - t.height) / 2) } }
 }
+/** The gap between the parts of the kit's header. */
+private val HEADER_GAP = 12.dp
 /** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
 @Composable
-private fun JobSign(app: App, pal: FirePal) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
-    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireWorkEmber(FireWork.Working, pal, animate = app.animate); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL, pal.text) } }
+private fun JobSign(app: App, r: Running, pal: FirePal, title: String?, before: Dp, style: TextStyle) =
+    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireWorkEmber(FireWork.Working, pal, animate = app.animate)
+        val m = rememberTextMeasurer(); val small = fireText(FireType.SMALL, pal.text, FontWeight.Medium); val kept = remember { arrayOfNulls<TextLayoutResult>(1) }
+        fun line(t: String, s: TextStyle = small) = m.measure(t, s, softWrap = false, maxLines = 1)
+        val share = r.progress?.share?.let { "${(it * 100).toInt()}%" }.orEmpty(); val long = "${r.verb} $share".trim()
+        // read out it is always the long one. Measured with "100%", so the two don't change back and forth while the number grows
+        Spacer(Modifier.semantics { text = AnnotatedString(long) }.layout { part, room ->
+            val whole = title == null || line("${r.verb} 100%").size.width + HEADER_GAP.roundToPx() + before.roundToPx() + line(title, style).size.width + 2 <= room.maxWidth
+            val t = line(if (whole) long else share); kept[0] = t; val p = part.measure(Constraints.fixed(t.size.width, t.size.height)); layout(p.width, p.height) { p.place(0, 0) }
+        }.drawBehind { kept[0]?.let { drawText(it) } }) }
 /** The strip beside the camera, held upright, with the time and the battery. It holds the camera's room, so nothing around it leaves that room again. */
 @Composable
 fun Strip(pal: FirePal = LocalApp.current.pal) { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal) } }
@@ -133,9 +160,12 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
 
 /** The round back arrow and the name of a page behind another one. The logo stands only on the start page and in a folder with its tabs. */
 @Composable
-fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, right: @Composable RowScope.() -> Unit = {}) {
+fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, /** What is read out in place of [title]. */ spoken: String? = null, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal
-    FireHeader(side = app.side, right = { right(); Clock() }) {
+    FireHeader(side = app.side, right = { right(); Clock(title = title) }) {
+        if (spoken != null) { FireIconButton(FireIcons.back, "Back", pal, layer.lit("back"), Modifier.item(layer, "back"), animate = app.animate, onTap = { app.touch { app.sounds.back(); app.goBack() } })
+            Title(title, FireType.SCREEN_TITLE, pal.text, Modifier.semantics { contentDescription = spoken }) }
+        else
         FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, fileName = fileName)
     }
 }

@@ -279,11 +279,11 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     @Composable
     private fun Phone() {
         val pal = app.pal
+        val name = if (marking) "${marks.size} marked" else app.nameOf(dir)
         Frame(this, header = {
             FireHeader(side = app.side, right = { if (marking) Pill(this@FolderScreen, "all", if (marks.size == list.entries.size) "None" else "All")
                 // without a controller there is no X and no Start: a finger finds here what only they lead to
-                if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() }; Clock() }) {
-                val name = if (marking) "${marks.size} marked" else app.nameOf(dir)
+                if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() }; Clock(title = name) }) {
                 val title: @Composable (String?) -> Unit = { sub -> FireScreenTitle(name, pal, sub = sub, onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate, fileName = !marking) }
                 val size = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else null
                 // beside the time or "View" there is less room: the longest that fits whole

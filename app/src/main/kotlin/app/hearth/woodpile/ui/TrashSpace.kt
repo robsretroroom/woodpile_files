@@ -100,7 +100,7 @@ class SpaceScreen(app: App, first: Volume) : Layer(app, "u:0") {
     /** The storages, as the tabs of this page. */
     @Composable private fun Stores() = Tabs(this, "vol", app.volumes.map { it.name }, app.volumes.indexOfFirst { it.id == v.id })
     @Composable override fun Draw() { LaunchedEffect(app.changes) { app.work({ app.trash.list(v) }) { trashed = it } }
-        Frame(this, header = { Head(this, "Space on ${if (v.card) "the ${v.name}" else v.name.replaceFirstChar { it.lowercase() }}") { if (!app.narrow && app.volumes.size > 1) Stores() } }) {
+        Frame(this, header = { Head(this, "Space", spoken = "Space, ${v.name}") { if (!app.narrow && app.volumes.size > 1) Stores() } }) {
             val all = rememberScrollState()
             if (app.narrow && app.volumes.size > 1) Row(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(top = 6.dp)) { Stores() }
             if (app.narrow) Column(Modifier.weight(1f).fireListFade(all).verticalScroll(all).padding(horizontal = app.side, vertical = FireSpec.EDGE), Arrangement.spacedBy(14.dp)) { Right(Modifier.fillMaxWidth()); Left(Modifier.fillMaxWidth()) }
