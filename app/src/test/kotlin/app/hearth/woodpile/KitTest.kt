@@ -12,6 +12,7 @@ import androidx.compose.ui.test.swipe
 import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
 import app.hearth.woodpile.files.Progress
+import app.hearth.woodpile.files.TrashItem
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.ui.*
 import org.junit.Assert.*
@@ -92,7 +93,7 @@ class KitTest : Shots() {
     /** With real files: only what is marked goes, after the question, and the rest can still be put back. */
     private fun deletes(controller: Int) = without { val l = listOf("Notes.txt", "Manual G2.pdf", "Campfire.mp3").map { File(downloads, it) }; val sizes = l.map { it.length() }; open(s = { it.copy(controller = controller) }); on { it.trashNow(l) }; on { it.open(TrashScreen(it)) }; val s = app.screen!!; fun lies() = app.trash.list(pile.card).map { it.name }.toSet()
         assertEquals(3, lies().size); settle(3500)
-        val order = app.trash.list(pile.card).sortedByDescending { it.at }.map { it.name }; on { it.screen!!.hold("d:0"); it.screen!!.press("d:1") }; assertEquals(1, shows("2 marked")); val go = order.take(2).toSet()
+        val order = app.trash.list(pile.card).sortedWith(compareByDescending<TrashItem> { it.at }.thenBy { it.name.lowercase() }).map { it.name }; on { it.screen!!.hold("d:0"); it.screen!!.press("d:1") }; assertEquals(1, shows("2 marked")); val go = order.take(2).toSet()
         fun ask() { if (controller == 0) { assertEquals("in place of the other one", 0, shows("Empty the trash")); assertEquals(1, shows("Delete 2 for good")); tap(s.focus.places["empty"]!!.center) } else { assertTrue("START does nothing while marking", app.top!!.hints.none { it.btn == Btn.START }); press(Btn.START); assertSame(s, app.top); press(Btn.X) } }
         ask(); val w = app.top as Question; assertEquals("Delete 2 for good?", w.title); assertEquals("b:0", at); press(Btn.A); assertEquals("Cancel", 3, lies().size); ask(); press(Btn.RIGHT, Btn.A); settle(300); assertEquals("only those two", 1, lies().size); assertTrue(go.none { it in lies() })
         val stays = lies().single(); on { it.screen!!.press("d:0") }; press(Btn.RIGHT); on { it.top!!.focus.at = "b:1" }; press(Btn.A); settle(300); val k = l.indexOfFirst { it.name == stays }; assertTrue("$stays is back, whole", l[k].isFile && l[k].length() == sizes[k]); assertTrue("nothing else came or went", l.filter { it.name != stays }.none { it.exists() }) }

@@ -27,7 +27,7 @@ class TrashScreen(app: App) : Layer(app, "d:0") {
     override val rows = Rows.plain("d") { items.size }
     override val reading get() = !ready
     override val busy get() = !ready
-    private fun read() = app.work({ app.volumes.flatMap { app.trash.list(it) }.sortedByDescending { it.at } }) { items = it; marks.retainAll(it.map { x -> x.id }.toSet()); ready = true; settle() }
+    private fun read() = app.work({ app.volumes.flatMap { app.trash.list(it) }.sortedWith(compareByDescending<TrashItem> { it.at }.thenBy { it.name.lowercase() }) }) { items = it; marks.retainAll(it.map { x -> x.id }.toSet()); ready = true; settle() }
     override fun exists(id: String) = (rows.index(id) ?: -1) in items.indices || id == "back" || (id == "empty" || id == "put") && items.isNotEmpty() && app.pageButtons || id == "none" && items.isEmpty()
     override fun home() = if (items.isNotEmpty()) "d:0" else "none"
     override val hints get() = if (items.isEmpty()) listOf(Hint(Btn.A, "Back")) else { val on = rows.index(focus.at)?.let { items.getOrNull(it) }
