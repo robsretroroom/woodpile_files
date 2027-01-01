@@ -11,8 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
-import app.hearth.woodpile.files.Progress
-import app.hearth.woodpile.files.TrashItem
+import app.hearth.woodpile.files.*
 import app.hearth.woodpile.firelight.FireController
 import app.hearth.woodpile.firelight.FireIcons
 import app.hearth.woodpile.ui.*
@@ -48,7 +47,9 @@ abstract class Everything : Shots() {
             "copy" to { it.open(TwoSides(it, listOf(lake), false)) }, "move" to { it.open(TwoSides(it, listOf(lake, film), true)) }, "pin" to { it.open(TwoSides(it, emptyList(), false, "Pin a folder", "Pin") {}) }, "unpack" to { it.open(TwoSides(it, listOf(zip), false, "Unpack here", "Unpack") {}) }) +
             (0..5).map { k -> "settings $k" to { a: App -> a.open(SettingsPage(a, k)) } } + listOf("New folder", "Rename", "Password for the archive", "Name of the archive", "This archive has a password", "That password is not right").map { it to asks(it) } }
     /** The pages in other states, and the menus over them. */
-    protected fun states(): List<Pair<String, (App) -> Unit>> { val empty = File(pile.inner.root, "Empty").apply { mkdirs() }; fun menu(id: String, go: (App) -> Unit): (App) -> Unit = { go(it); it.top!!.focus.at = id; it.press(Btn.X) }; fun search(d: File?, q: String): (App) -> Unit = { it.open(SearchScreen(it, d)); (it.screen as SearchScreen).ask(q) }
+    protected fun states(): List<Pair<String, (App) -> Unit>> { val empty = File(pile.inner.root, "Empty").apply { mkdirs() }
+        fun menu(id: String, go: (App) -> Unit): (App) -> Unit = { go(it); it.top!!.focus.at = id; it.press(Btn.X) }
+        fun search(d: File?, q: String): (App) -> Unit = { it.open(SearchScreen(it, d)); (it.screen as SearchScreen).ask(q) }
         return listOf<Pair<String, (App) -> Unit>>("an empty folder" to { it.showFolder(empty) }, "a folder's pictures" to { it.showFolder(downloads); (it.screen as FolderScreen).press("view") }, "a song" to { it.showFolder(File(pile.inner.root, "Music")); it.press(Btn.A) }, "found" to search(null, "a"), "found in a folder" to search(downloads, "a"), "nothing found" to search(downloads, "zebra"), "nothing found anywhere" to search(null, "zebra"),
             "a broken video" to { it.open(VideoScreen(it, film, StillVideo(true))) }, "a broken archive" to { it.open(ArchiveScreen(it, File(downloads, "Saves backup.zip"))) }, "stopped" to { it.crashed("x") }, "a licence" to { it.open(LicencePage(it, it.licences().first())) }, "a letter" to { it.askLetter() },
             "X, first screen" to menu("last") { it.goHome() }, "X, a storage" to menu("vol:0") { it.goHome() }, "X, a folder" to menu("f:0") { it.showFolder(downloads) }, "X, a file" to menu("f:2") { it.showFolder(downloads) }, "Start, first screen" to { it.goHome(); it.press(Btn.START) }, "Start, a folder" to { it.showFolder(downloads); it.press(Btn.START) },
