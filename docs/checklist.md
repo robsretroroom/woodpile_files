@@ -1,8 +1,8 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc11
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc12
 
-Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
-1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks, and with a new version it opens the dialog with Later and Update. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
+1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks and says that there is a new version; a press opens the dialog with Later and Update, never by itself. While it loads a press only says how far it is. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
 3. **Pages.** Files, Player, Hearth | Look and sound, Controls, System (`settingsPages`, `ui/SettingsScreens.kt`). Paul said yes to the first three.
 4. **Hints** show from 640 wide on, or with a controller (`showsHints`, `ui/App.kt`).
@@ -16,7 +16,7 @@ Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.m
 12. **Locked rows** say "Set in Hearth", with the kit's lock. The focus stops on each, also on the colours; A does nothing there and "A Select" leaves the bar, and "About this setting" says why and where to change it (`WalkTest.rowsThatHearthSets`): Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
 13. **Match Hearth** takes over theme, accent and sound volume. The buttons are a switch of their own.
 14. **Themes.** Dark, Light, AMOLED and Flare from the kit's palette, no colour of Woodpile's own. Over pictures and videos the look is always Dark.
-15. **Empty, error, download.** An icon that fits the page (`FireDimIcon`), else the logo (`FireDimMark`), a title and a sentence (`Nothing`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; never a coal; `FireDownloading` for copies and the update.
+15. **Empty, error, download.** An icon that fits the page (`FireDimIcon`), else the logo (`FireDimMark`), a title, a sentence and a button that helps (`State`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; never a coal; `FireDownloading` for copies and the update.
 16. **Setup.** Welcome (Hearth's two switches when Hearth is there, then the confirm button), Files, Extras, Look (not with Match Hearth), Done. Without file access the last step says "Almost ready" and where to allow it (`ui/SetupScreen.kt`).
 17. **Artwork words:** not in Woodpile.
 
@@ -58,7 +58,7 @@ Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.m
 
 ## Kit 40
 
-- **The backup before an update** (`Backups.beforeUpdate`, `Updates.ready`): after the download, before Android's window. Only when something changed since the newest, among the ten, silent. When it fails or the Hearth folder is not there, `noBackup` asks, with the focus on "Not now"; without a Hearth folder nothing is asked (`LogicTest.aBackupBeforeEveryUpdate`, `withoutAHearthFolder…`, `withTheCardOut…`, `whenTheBackupFails…`).
+- **The backup before an update** (`Backups.beforeUpdate`, `Updates.ready`): after the download, before Android's window. Only when something changed since the newest, among the ten, silent. When it fails or the Hearth folder is not there, `noBackup` asks, with the focus on "Not now"; without a Hearth folder it asks too (`LogicTest.aBackupBeforeEveryUpdate`, `withoutAHearthFolder…`, `withTheCardOut…`, `whenTheBackupFails…`).
 - **The same order everywhere:** `WalkTest.theSettingsStandInTheGuidesOrder`.
 - **About and Licences:** `AboutWindow`, `LicencesScreen` and `LicencePage` with the kit's parts (`ui/SettingsScreens.kt`).
 - **Icons:** the trash can, the film, the folder, the archive, the lock and the storage; the results of "Free up space" take the icon of their row. The logo stays on "Woodpile can't see your files yet", "Looking inside…" and the search.
@@ -89,3 +89,15 @@ Kit 42 (`cbb11ad`), and the newest guide. What is still open stands in `STATUS.m
 - **The tour and the windows:** Start ends the tour on every card, and hint and button never show together (`StepsTest.startOnlyEndsTheTour…`); buttons beside the main one and "Close" are `Quiet` (`buttonsBesideTheMainOneAreQuiet`).
 - **Two keys in one hint** have an action each: `onFirst` in `hintsOf` (`StepsTest.aTapOnEachOfTwoKeys`).
 - **Android's large letters** change nothing: Woodpile sizes its text by the screen (`StepsTest.largeLettersChangeNothing`).
+
+## Kit 43
+
+- **No button of a window or of the tour is glass or red:** `FitTest.noButtonOfAWindowIsGlass` looks at each one as it is drawn, in every window, and at the code.
+- **The tour's dark layer takes every finger:** `KitTest.nothingBehindTheTour…` taps and pulls beside every card and on what is lit, on four shapes; the card's buttons and the hints work.
+- **The window for a value** is `FireSliderDialog` with `fireSliderHints` (`SliderWindow`, `ui/SettingsScreens.kt`; `KitTest.theSlider…`).
+- **The menus** of X and Start are `FireMenuRows` (`ItemMenu`, `StartMenu`, `ui/Windows.kt`; `KitTest.theMenuOfX…`).
+- **Nothing gets lost,** with real files: `KitTest.restoringAsksFirst`, `deletingTwoForGood…`, `deletingAllMarked`; `LogicTest` for the backup before an update.
+- **An update loads once and goes on after "Install apps":** `KitTest.anUpdateLoadsOnce`, `theUpdateGoesOn…`.
+- **The time and the sign of a job on every page:** `KitTest.theSignStandsOnEveryPage…`. Only the kit of the tests sets the time, for pages and pictures alike (`noPageTakesTheTestsClockAlone`).
+- **The search on square screens:** `fireSearchLow`, `fireSearchRows`, `fireSearchKeyHeight` (`KitTest.threeResultsOnASquareScreen`).
+- **Pictures in every shape** of what kit 43 changed: `ShotsShapesTest`.

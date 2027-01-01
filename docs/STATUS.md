@@ -1,8 +1,10 @@
 # Status
 
-Up to date on 31 December 2026. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
+Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc11** (`bcc7959`), kit 42 (`cbb11ad`). Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest released test version: 0.3.0-rc11** (`bcc7959`), kit 42 (`cbb11ad`). There is no full release.
+
+**0.3.0-rc12 is built and tested on `firelight-kit`,** kit 43 (`e81ab4d`), **and waits for Paul's word before it goes out:** restoring asks first now, deleting for good has a new button, and the backup before an update is touched. `docs/GUIDE-CHECK.md` stays: the guide chat checks rc12 against it.
 
 ## List for the next version
 
@@ -11,7 +13,7 @@ Paul adds to it until he says "start". Nothing is on it.
 ## Open
 
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
-- **Our reading of kit 42, unless Paul says otherwise:** the round arrow on a file from another app leads into Woodpile; B and Android's back lead to that app.
+- **Our own choices in rc12, unless Paul says otherwise:** on a square screen the round search button of the first screen goes while a job runs, else the name "Woodpile" is cut; Y and the Start menu search there too. On 4:3 and square the time takes its place from the line beside a folder's name, so "newest first" goes there when it doesn't fit, and by finger on square the size of what is marked. On square with a controller the bar has no room for "Mark" and "Back" beside the button for the view.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
 - **Watch only:** on 29 December the tests on the newest Android stood still once, without a reason found. It never came back; if it does, the log says which test it was (`tools/on-android.sh`).
@@ -24,8 +26,10 @@ He hasn't said yet which of these he has tried.
 - Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
 - Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
 - Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6, rc7, rc8, rc9 or rc10 to rc11, because the installed version makes the backup.
-- Closing with the real back gesture, and a file opened from another app: does one step back lead there?
+- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6 or newer to the newest, because the installed version makes the backup.
+- Closing with the real back gesture, and a file opened from another app: does one step back lead there? From rc12 on also with the round arrow.
+- An update from rc12 on: does it go on by itself after "Install apps" is allowed?
+- The sound and the feel of the window for the volume, and winding inside a song with a controller.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
 - The setup on a real phone held upright, by touch and with a controller. The top beside a real camera, also with a window open. The large buttons at the bottom of the pages, and the hints with a finger.
@@ -33,16 +37,19 @@ He hasn't said yet which of these he has tried.
 ## Paul's decisions that stand nowhere else
 
 - The closing message in the setup stays 12 above the large buttons. It may lie over the step's text or a card for its 3 seconds; that is no overlap. It never covers the buttons (the newest guide says so).
-- "Cancel" alone, while the confirm button is learned, stays glass. He decides that for all apps together.
+- Every button of a window is quiet or has the accent, never glass and never red; "Cancel" alone, while the confirm button is learned, is quiet too.
+- The round arrow on a file from another app leads back to that app, as B does.
+- With a controller a folder on a narrow screen has no dots, no row "New folder, Newest first" and no Trash and Settings in the header; the button for the view stands at the left of the bar. The four buttons for marked files stay.
+- The Start menu: Settings, a running job, View, Sort by, Home, New folder, Search here, Free up space, Trash.
 - The new finger buttons are only there on a narrow screen without a controller: "View" at the right of a folder's header, not while marking; the three dots at the right of "All" while marking; three dots on every row of an archive, not while marking; "Unpack 2 marked" in place of "Unpack all", without "Add files". Holding works everywhere, also with A: the folder opened last, a storage and a pinned folder open the menu of X.
 - The tour's frame never lies over the hints, unless the card explains something in that bar. After the tour the page and the focus are where they were.
 - "About this setting" is 244 wide and its letters never get smaller; a text that doesn't fit is shortened, and he sees old and new.
 - The first press for closing asks, the second leaves with `moveTaskToBack`, never `finish`.
 - The tour's light ends where the page begins, once the page has scrolled. "Trash" is left out only under a card of the tour whose hints need its place, never under the last card and never outside the tour.
-- On a narrow screen without a controller the line beside a folder's name is the longest that fits whole: "SD card, 23 files", "SD card", nothing. It never says the order there. With a controller, on wide screens and while marking it stays as it was.
+- On a narrow screen without a controller the line beside a folder's name is the longest that fits whole: "SD card, 23 files", "SD card", nothing. It never says the order there. With a controller it may say the order, where that fits.
 - One app for files and media, not two. It opens media from their folders and is no library by artist or cover.
 - The names, the 30 days in the trash, and the green icon, an exception to the guide's warm colours.
-- The backup before an update is also made when "Weekly backup" is off. When a Hearth folder was there once and is gone, Woodpile asks at every update.
+- The backup before an update is also made when "Weekly backup" is off. Without a Hearth folder, or when it is gone, Woodpile asks at every update.
 - Empty and error pages show an icon that fits, else the logo, never a coal. "Woodpile can't see your files yet" keeps the logo.
 - Settings pages Files, Player and Hearth before the shared three; Match Hearth starts switched off; "Restore a backup" belongs in the setup's step Files.
 - In the setup only "Next" and the last step's "Open my files" have the accent; "Skip" is a glass button. Windows in the setup show no hints. "Confirm button" is a card when it stands alone and a row below Hearth's rows; the other apps follow it.

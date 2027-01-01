@@ -127,7 +127,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     @Composable private fun Tile(id: String, name: String, m: Modifier, content: @Composable ColumnScope.(Boolean) -> Unit) {
         val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.TILE_RADIUS); val into = remember { BringIntoViewRequester() }
         if (lit) LaunchedEffect(Unit) { into.bringIntoView() }
-        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = if (id.startsWith("pin:")) 13.dp else 18.dp, vertical = 14.dp)) { content(lit) }
+        Column(m.bringIntoViewRequester(into).fireFocus(lit, FireFocusKind.Grow, FireSpec.TILE_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, name).padding(horizontal = if (id.startsWith("pin:")) 12.dp else 18.dp, vertical = 14.dp)) { content(lit) }
     }
     @Composable private fun Last(m: Modifier) { val l = last; val pal = app.pal; val v = l?.dir?.let { app.volumeOf(it) }
         Tile("last", l?.dir?.let { "Last opened, " + app.nameOf(it) } ?: "", m) { lit -> if (l == null) return@Tile
