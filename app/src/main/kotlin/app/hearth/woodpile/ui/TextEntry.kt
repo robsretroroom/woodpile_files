@@ -177,8 +177,8 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
     @Composable override fun Draw() {
         val pal = app.pal; val size = LocalSize.current; val hints = hintsOf(this); val under = fireSearchBelow(size.width, size.height); below = under
         val key = minOf(fireSearchKey(size.width), (size.width - app.side * 2 - 27.dp) / 10, if (under) 46.dp else (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6); val high = if (flat) minOf(key, fireSearchKeyHeight(size.width, size.height)) else key
-        // the words in the empty field, whole or only "Search"
-        val fieldText = fireText(16.sp, pal.sub); var left by remember { mutableStateOf<Int?>(null) }; val m = rememberTextMeasurer(); val asks = left.let { if (it != null && m.measure(place, fieldText, softWrap = false, maxLines = 1).size.width > it) "Search" else place }
+        // the words in the empty field: whole, or only "Search"; never cut, so beside a long folder's name its icon says it alone
+        val fieldText = fireText(16.sp, pal.sub); var left by remember { mutableStateOf<Int?>(null) }; val m = rememberTextMeasurer(); val asks = left.let { r -> if (r == null) place else listOf(place, "Search").firstOrNull { m.measure(it, fieldText, softWrap = false, maxLines = 1).size.width <= r } ?: "" }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
             FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock(title = place, before = FIELD_BEFORE, style = fieldText, onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
                 onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m, asks) }),
