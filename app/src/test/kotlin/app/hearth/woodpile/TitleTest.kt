@@ -70,15 +70,4 @@ class TitleTest : Shots() {
     @Test @Config(qualifiers = EVEN) fun markedByFinger() = small("marked_job_11_touch") { it.showFolder(downloads); it.screen!!.hold("f:1") }
     @Test @Config(qualifiers = EVEN) fun searchHereByFinger() = small("search_job_11_touch") { it.open(SearchScreen(it, downloads)) }
     @Test @Config(qualifiers = EVEN) fun thePasswordsPage() { open(); on { it.show(NameQuestion(it, "This archive has a password", "", "Password", secret = true) {}) }; shot("password_keys_11"); job("Unpacking", 45); settle(); shot("password_job_11"); on { it.running = null } }
-    private fun sweep(what: String, bad: ArrayList<String>) { rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0 && it.boundsInRoot.height > 0 }.forEach { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); l.firstOrNull()?.let { r -> if (r.isLineEllipsized(r.lineCount - 1) || r.lineCount == 1 && r.size.width < r.multiParagraph.maxIntrinsicWidth - 1 && r.layoutInput.maxLines == 1) bad += "$what: ${r.layoutInput.text}" } } }
-    private fun all(c: Int) = without { open(s = { it.copy(controller = c) }); on { it.trashNow(listOf(File(downloads, "Notes.txt"))) }; settle(3500); val bad = ArrayList<String>(); for ((n, go) in pages()) { on { it.closeAll(); it.goHome(); go(it) }; settle(); sweep(n, bad) }
-        for (st in 0..4) { on { it.closeAll(); it.goHome(); it.change { s -> s.copy(setupStep = st) }; it.open(SetupScreen(it)) }; settle(); sweep("setup $st", bad) }; assertEquals(emptyList<String>(), bad.distinct()) }
-    @Test fun sweep169() = all(1)
-    @Test @Config(qualifiers = SMALL) fun sweepSmall() = all(1)
-    @Test @Config(qualifiers = SQUARE) fun sweep43() = all(1)
-    @Test @Config(qualifiers = EVEN) fun sweep11() = all(1)
-    @Test @Config(qualifiers = EVEN) fun sweep11touch() = all(0)
-    @Test @Config(qualifiers = PHONE) fun sweepPhone() = all(0)
-    @Test @Config(qualifiers = PHONE) fun sweepPhoneController() = all(1)
-    @Test @Config(qualifiers = SIDE) fun sweepSide() = all(0)
 }

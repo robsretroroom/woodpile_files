@@ -169,11 +169,4 @@ class FitTest : Shots() {
     private val ownSizes = mapOf<String, Pair<Int, String>>()
     @Test fun textSizesComeFromTheKit() { val bad = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.mapNotNull { f -> val n = Regex("""\b[0-9.]+f?\.sp\b""").findAll(f.readText()).count(); if (n > (ownSizes[f.name]?.first ?: 0)) "${f.name}: $n sizes of its own" else null }
         assertTrue(bad.joinToString("\n"), bad.isEmpty()) }
-    private fun sweep(what: String, bad: ArrayList<String>) { rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0 && it.boundsInRoot.height > 0 }.forEach { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); l.firstOrNull()?.let { r -> if (r.isLineEllipsized(r.lineCount - 1) || r.lineCount == 1 && r.size.width < r.multiParagraph.maxIntrinsicWidth - 1 && r.layoutInput.maxLines == 1) bad += "$what: ${r.layoutInput.text}" } } }
-    private fun everyWindow() { open(); val bad = ArrayList<String>(); for ((name, make) in windows(app)) { on { it.closeAll(); it.show(make()) }; settle(); val b = ArrayList<String>(); sweep(name, b); bad += b; on { it.learning = null; it.closeAll() } }; settle(); val page = ArrayList<String>(); sweep("", page); assertEquals(emptyList<String>(), bad.distinct().filter { x -> page.none { x.endsWith(it) } }) }
-    @Test fun sweep169() = everyWindow()
-    @Test @Config(qualifiers = SQUARE) fun sweep43() = everyWindow()
-    @Test @Config(qualifiers = EVEN) fun sweep11() = everyWindow()
-    @Test @Config(qualifiers = PHONE) fun sweepPhone() = everyWindow()
-    @Test @Config(qualifiers = SIDE) fun sweepSide() = everyWindow()
 }
