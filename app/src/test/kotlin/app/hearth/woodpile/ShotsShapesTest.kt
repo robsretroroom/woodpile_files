@@ -4,7 +4,6 @@ import app.hearth.woodpile.archive.Contents
 import app.hearth.woodpile.archive.Item
 import app.hearth.woodpile.files.*
 import app.hearth.woodpile.firelight.FireIcons
-import app.hearth.woodpile.firelight.FireIcons
 import app.hearth.woodpile.ui.*
 import org.junit.Test
 import org.robolectric.annotation.Config
