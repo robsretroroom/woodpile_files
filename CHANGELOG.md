@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0-rc12
+- Restoring a backup asks first, and says what is replaced and what stays.
+- In the trash marked files can be deleted for good by finger too: "Delete 2 for good" takes the place of "Empty the trash".
+- Before an update a backup is made even if the weekly one is off. Where there is no Hearth folder for it, Woodpile asks first.
+- An update that is loading can't be started twice. After you allow "Install apps", it goes on by itself.
+- "Check for updates" no longer opens a window by itself: the row says what is new, and a press opens it.
+- The time, the battery and the sign of a running job stand on every page, also over pictures and videos.
+- The volume and other values can be cancelled: B brings the old one back.
+- The menu of X opens beside its item, and looks the same everywhere. The Start menu has a new order and ends below the header.
+- With a controller, folders on narrow screens no longer show buttons that are only for a finger.
+- An empty folder offers "New folder", and every page that shows an error says what to do next.
+- On a square screen three results of a search stand below the keys.
+- Left and right wind inside a song, and in a video the controller reaches the arrow at the top.
+- Under "Access" Woodpile says why it asks before Android's page opens.
+- Messages are shorter, and never show a raw error.
+- Pages have the same room at the sides and between tiles everywhere.
+
+For developers: this version uses the kit at https://github.com/robsretroroom/firelight_kit/tree/e81ab4d
+
 ## 0.3.0-rc11
 - The first screen keeps still when you go to "Pin a folder" or "Free up space". On some screens it moved by a few pixels.
 - With a controller the line beside a folder's name no longer ends in a comma while the files are counted, or when the folder is empty.

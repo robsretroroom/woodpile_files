@@ -1,5 +1,6 @@
 package app.hearth.woodpile.ui
 
+import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +34,9 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
     /** A small menu beside its item dims only half as much. */
     open val light = false
     override val hints get() = listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back"))
+    override fun goesBack(id: String) = id == "back" || id == "no" || id == "ok" || id == "hide"
+    /** A button of a window: never glass. The main one has the accent, every other one is quiet. */
+    @Composable protected fun Key(id: String, label: String, main: Boolean = false) = Pill(this, id, label, style = if (main) FireButtonStyle.Accent else FireButtonStyle.Quiet)
     /** What stands above the buttons, when there is more of it than room. */
     private val inner = ScrollState(0)
     /** Up and down go from one item to the next; where there is none, they scroll what stands above the buttons. */
@@ -48,18 +52,20 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
 /** A window in the middle. Android's click areas stay outside of it: with one around it Compose would crash. */
 @Composable fun Middle(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
 
-/** An answer to a question. [main]: the one with the accent; [safe]: the focus starts here. */
-class Act(val word: String, val main: Boolean = false, val danger: Boolean = false, val run: () -> Unit = {})
+/** An answer to a question. [main]: the one with the accent, also when it deletes something for good. */
+class Act(val word: String, val main: Boolean = false, val run: () -> Unit = {})
 
-open class Question(app: App, private val title: String, val text: String?, private val acts: List<Act>, private val start: Int = acts.lastIndex, private val content: (@Composable ColumnScope.() -> Unit)? = null) : Window(app, "b:$start") {
+open class Question(app: App, val title: String, val text: String?, private val acts: List<Act>, private val start: Int = acts.lastIndex, private val content: (@Composable ColumnScope.() -> Unit)? = null) : Window(app, "b:$start") {
     override fun exists(id: String) = id.startsWith("b:") && id.drop(2).toInt() in acts.indices
     override fun home() = "b:$start"
+    override val hints get() = if (acts.size == 1) listOf(Hint(Btn.A, acts[0].word)) else super.hints
+    override fun goesBack(id: String) = acts.getOrNull(id.drop(2).toIntOrNull() ?: -1)?.word in setOf("Cancel", "Close", "Not now", "Later", "OK")
     override fun press(id: String) { val a = acts[id.drop(2).toInt()]; app.close(this); a.run() }
     @Composable override fun Draw() = Card(title, text, content) {
         // too many for one row on a narrow screen: the row wraps
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            acts.forEachIndexed { i, a -> Pill(this@Question, "b:$i", a.word, style = if (a.danger) FireButtonStyle.Danger else if (a.main) FireButtonStyle.Accent else if (acts.any { it.main || it.danger }) FireButtonStyle.Quiet else FireButtonStyle.Glass) }
+            acts.forEachIndexed { i, a -> Key("b:$i", a.word, a.main) }
         }
     }
 }
@@ -88,12 +94,12 @@ class ClashQuestion(app: App, private val c: Clash, private val answer: (Answer)
     @Composable override fun Draw() {
         val pal = app.pal; val a = c.there; val b = c.coming; val h = app.device.h24()
         val days = Words.daysAgo(a.lastModified(), b.lastModified())
-        Card(if (c.folders) "The folder ${a.name} is already there" else "${a.name} is already there", if (c.folders) "Together puts everything into the one that is there, and asks again for files with the same name." else if (!c.mayReplace) (if (app.hearth.fixed(a)) "It marks the Hearth folder, so it can’t be replaced." else null) else null, content = {
+        Card(if (c.folders) "The folder ${inWords(a.name)} is already there" else "${inWords(a.name)} is already there", if (c.folders) "Together puts everything into the one that is there, and asks again for files with the same name." else if (!c.mayReplace) (if (app.hearth.fixed(a)) "It marks the Hearth folder, so it can’t be replaced." else null) else null, content = {
             if (!c.folders) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
                 Side("There now", a, false, h, Modifier.weight(1f)); Side("New" + if (days > 0) ", ${if (days == 1) "1 day" else "$days days"} later" else if (days < 0) ", ${if (days == -1) "1 day" else "${-days} days"} older" else "", b, true, h, Modifier.weight(1f))
             }
             if (c.others > 0) FireSettingRow(if (c.others == 1) "Same for the other one" else "Same for the other ${c.others}", pal, lit("all"), Modifier.padding(top = 10.dp).follow(this@ClashQuestion, "all").item(this@ClashQuestion, "all"), animate = app.animate) { FireSwitch(all, pal, onFocusFill = lit("all")) }
-        }) { Pill(this@ClashQuestion, "skip", "Skip"); if (c.mayReplace) Pill(this@ClashQuestion, "replace", if (c.folders) "Together" else "Replace"); Pill(this@ClashQuestion, "keep", "Keep both") }
+        }) { Key("skip", "Skip"); if (c.mayReplace) Key("replace", if (c.folders) "Together" else "Replace"); Key("keep", "Keep both", true) }
     }
     @Composable private fun Side(cap: String, f: File, new: Boolean, h: Boolean, m: Modifier) {
         val pal = app.pal; val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
@@ -107,7 +113,7 @@ class JobWindow(app: App, private val r: Running) : Window(app, "hide") {
     override fun exists(id: String) = id == "hide" || id == "stop"
     override fun home() = "hide"
     override fun press(id: String) { if (id == "stop") r.stop.stop() else app.close(this) }
-    @Composable override fun Draw() = Card(r.title, null, gives = false, content = { FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } }) { Pill(this@JobWindow, "stop", "Stop"); Pill(this@JobWindow, "hide", "Hide") }
+    @Composable override fun Draw() = Card(r.title, null, gives = false, content = { if (r.bar) FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } else Txt(r.sub, FireType.BODY, app.pal.sub) }) { Key("stop", "Stop"); Key("hide", "Hide") }
 }
 
 /** What didn't work, with the reasons. */
@@ -121,7 +127,7 @@ class Troubles(app: App, private val o: Outcome) : Window(app, "ok") {
         Card(if (o.done > 0) "Not everything worked" else "That didn’t work", (if (o.done > 0) "${if (o.done == 1) "1 is" else "${o.done} are"} done. " else "") + (if (same != null) why(same) + "." else ""), content = if (l.all { it.path.isEmpty() }) null else ({
             l.take(4).forEach { f -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { FireEmberDot(false, app.pal); Column { FileName(File(f.path).name.ifEmpty { f.path }, fireText(FireType.BODY, androidx.compose.ui.graphics.Color.Unspecified), app.pal.text); if (same == null) Txt(why(f.why), FireType.SMALL, app.pal.sub, lines = 2) } } }
             if (l.size > 4) Txt("and ${l.size - 4} more", FireType.SMALL, app.pal.sub)
-        })) { Pill(this@Troubles, "ok", "OK") }
+        })) { Key("ok", "OK") }
     }
 }
 
@@ -133,7 +139,8 @@ class Choose(app: App, private val title: String, private val words: List<String
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in words.indices) return false; focus.at = "c:$i"; return true }
     @Composable override fun Draw() {
         val sc = rememberScrollState()
-        Middle { FireDialogCard(title, app.pal, buttonsTop = 0.dp, content = {
+        // a high window ends below the time
+        Box(Modifier.fillMaxSize().padding(top = if (app.upright) 0.dp else FireSpec.HEADER, bottom = 8.dp), contentAlignment = Alignment.Center) { FireDialogCard(title, app.pal, buttonsTop = 0.dp, content = {
             Giving(sc) { Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 words.forEachIndexed { i, w ->
                     Box(Modifier.follow(this@Choose, "c:$i")) { FireRow(w, app.pal, lit("c:$i"), Modifier.item(this@Choose, "c:$i", w), sub = subs?.getOrNull(i), ember = if (now >= 0) i == now else null, animate = app.animate) } }
@@ -143,31 +150,40 @@ class Choose(app: App, private val title: String, private val words: List<String
 }
 fun SortMenu(app: App, l: Listing) = Choose(app, "Sort ${app.nameOf(l.dir)} by", Sort.entries.map { it.words }, l.sort.ordinal) { i -> app.change { it.copy(sorts = it.sorts + (l.dir.path to Sort.entries[i])) }; l.resort() }
 
-/**
- * The entries of a menu, each [high] with [gap] between them. When only a little room is missing, the gaps go and the entries get as low
- * as [low], so that all of them fit. Else the list scrolls, and only when the entry with the focus isn't fully there, clear of the fade.
- */
+/** One entry of a menu: its word, its icon, and its value at the right. */
+class Opt(val word: String, val icon: List<String>, val value: String? = null, val run: () -> Unit)
+
+/** The entries of a menu, as in every Firelight app: when not all of them fit, the last one that shows is cut, and the one with the focus is always in view. */
 @Composable
-private fun ColumnScope.Entries(app: App, n: Int, at: Int, high: Dp, low: Dp, gap: Dp, row: @Composable (Int, Dp) -> Unit) = BoxWithConstraints(Modifier.weight(1f, false)) {
-    val fits = high * n + gap * (n - 1) <= maxHeight; val tight = !fits && low * n <= maxHeight
-    val d = LocalDensity.current
-    // in whole pixels, or the rounded entries together would be one pixel too high
-    val h = if (tight) minOf(high, with(d) { kotlin.math.floor((maxHeight / n).toPx()).toDp() }) else high; val g = if (tight) (maxHeight - h * n).coerceAtLeast(0.dp) / maxOf(1, n - 1) else gap
-    val sc = rememberScrollState()
-    LaunchedEffect(at, sc.maxValue, h) { with(d) {
-        if (sc.maxValue == 0) return@LaunchedEffect
-        val to = if (at == 0) 0 else if (at == n - 1) sc.maxValue else sc.value + Math.round(fireAirScroll(((h.roundToPx() + g.roundToPx()) * at).toFloat() - sc.value, h.toPx(), sc.viewportSize.toFloat(), FireSpec.LIST_AIR.toPx()))
-        if (to != sc.value) { if (app.animate) sc.animateScrollTo(to) else sc.scrollTo(to) }
-    } }
-    Column(Modifier.fireListFade(sc).verticalScroll(sc).semantics { testTag = "entries" }, Arrangement.spacedBy(g)) { repeat(n) { row(it, h) } }
+private fun ColumnScope.Entries(l: Layer, name: String, opts: List<Opt>) = FireMenuRows(opts.size, Modifier.semantics { testTag = "entries" }) { k -> val o = opts[k]; val lit = l.lit("$name:$k")
+    MenuRow(l, "$name:$k", o.word, o.icon, modifier = Modifier.follow(l, "$name:$k"), trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit) l.app.pal.onFocusSub else l.app.pal.sub) } }) }
+
+/** The menu of X: what can be done with one item, in a small card beside it, and in the middle on a narrow screen. [of]: the item of the page below that it belongs to. */
+open class ItemMenu(app: App, private val title: String, private val sub: String?, private val opts: List<Opt>, of: String? = app.screen?.focus?.at) : Window(app, "o:0") {
+    override val light = true
+    private val item = of?.let { app.screen?.focus?.places?.get(it) }
+    override fun exists(id: String) = id.startsWith("o:") && id.drop(2).toInt() in opts.indices
+    override fun home() = "o:0"
+    override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
+    override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
+    @Composable override fun Draw() { val pal = app.pal; val item = item
+        val card: @Composable () -> Unit = { FirePopupMenu(pal) {
+            Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { FileName(title, fireTitle(FireType.MENU_TITLE, androidx.compose.ui.graphics.Color.Unspecified), pal.text); if (sub != null) Txt(sub, FireType.SMALL, pal.sub) }
+            Entries(this@ItemMenu, "o", opts) } }
+        Layout(card, Modifier.fillMaxSize().padding(top = if (app.upright) 8.dp else FireSpec.HEADER, bottom = 8.dp)) { m, c -> val p = m[0].measure(c.copy(minWidth = 0, minHeight = 0)); val side = app.side.toPx(); val gap = 8.dp.toPx()
+            layout(c.maxWidth, c.maxHeight) { val o = coordinates?.let { placeOf(it) }
+                if (item == null || app.narrow || o == null) p.place((c.maxWidth - p.width) / 2, (c.maxHeight - p.height) / 2)
+                // at its right, else at its left; over the end of a row that is too wide for both, where its name still shows
+                else { val r = item.translate(-o.left, -o.top); val end = c.maxWidth - side - p.width; val x = if (r.right + gap <= end) r.right + gap else if (r.left - gap - p.width >= side) r.left - gap - p.width else end
+                    p.place(Math.round(x), Math.round(r.top.coerceIn(0f, (c.maxHeight - p.height).toFloat().coerceAtLeast(0f)))) } } }
+    }
 }
 
 /** What can be done with a file, a folder, or everything that is marked. */
-class OptionsMenu(app: App, private val what: List<File>, private val from: FolderScreen?) : Window(app, "o:0") {
-    override val light = true
-    private class Opt(val word: String, val icon: List<String>, val run: () -> Unit)
-    private val one = what.singleOrNull(); private val dir = one?.isDirectory == true
-    private val opts: List<Opt> = buildList {
+class OptionsMenu(app: App, private val what: List<File>, from: FolderScreen?) : ItemMenu(app, what.singleOrNull()?.let { app.nameOf(it) } ?: if (what.isEmpty()) from?.dir?.let(app::nameOf).orEmpty() else "${what.size} marked",
+    what.singleOrNull()?.let { one -> (if (one.isDirectory) "Folder" else Words.size(one.length())) + ", in " + app.nameOf(one.parentFile!!) }, optionsOf(app, what, from), if (what.isEmpty()) null else if (from != null && from.entry() == null) from.rows.id(from.rows.last) else app.screen?.focus?.at)
+private fun optionsOf(app: App, what: List<File>, from: FolderScreen?): List<Opt> { val one = what.singleOrNull(); val dir = one?.isDirectory == true
+    return buildList {
         val clear = { from?.marks?.clear(); Unit }
         if (what.isNotEmpty()) {
             if (one != null && !dir) { add(Opt("Open with", FireIcons.openWith) { if (!app.device.openWith(one)) app.say("No app opens this kind of file", null) }); if (Archives.isArchive(one.name)) add(Opt("Unpack", FireIcons.archive) { app.show(UnpackQuestion(app, one, null)) }) }
@@ -179,24 +195,6 @@ class OptionsMenu(app: App, private val what: List<File>, private val from: Fold
             if (one != null) add(Opt("Details", FireIcons.system) { app.show(Details(app, one)) })
             add(Opt("Delete", FireIcons.trash) { app.askTrash(what) { clear() } })
         } else if (from != null) { add(Opt("New folder", FireIcons.folder) { from.newFolder() }); val d = from.dir; val p = d.path in (app.s.pins ?: emptyList()); if (app.volumes.none { it.root == d }) add(Opt(if (p) "Unpin this folder" else "Pin this folder", FireIcons.bookmark) { app.pin(d, !p) }) }
-    }
-    override fun exists(id: String) = id.startsWith("o:") && id.drop(2).toInt() in opts.indices
-    override fun home() = "o:0"
-    override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
-    override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
-    @Composable override fun Draw() {
-        val pal = app.pal
-        run {
-            Box(Modifier.fillMaxSize().padding(horizontal = app.side, vertical = 8.dp), contentAlignment = Alignment.BottomEnd) {
-                FirePopupMenu(pal) {
-                    val name = one?.let { app.nameOf(it) } ?: if (what.isEmpty()) from?.dir?.let(app::nameOf).orEmpty() else "${what.size} marked"
-                    Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { Title(name, FireType.MENU_TITLE); if (one != null) Txt((if (dir) "Folder" else Words.size(one.length())) + ", in " + app.nameOf(one.parentFile!!), FireType.SMALL, pal.sub) }
-                    Entries(app, opts.size, focus.at.drop(2).toIntOrNull() ?: 0, 41.dp, 35.dp, 0.dp) { k, h -> val o = opts[k]; val lit = lit("o:$k")
-                        Row(Modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, 14.dp, pal, app.animate).height(h).fireFocusFill(lit, pal, RoundedCornerShape(14.dp), app.animate).item(this@OptionsMenu, "o:$k", o.word).padding(horizontal = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                            FireIcon(o.icon, fireInk(lit, pal.onFocusAccent, pal.text, app.animate), size = 19.dp); Txt(o.word, FireType.ROW, fireInk(lit, pal.onFocus, pal.text, app.animate)) } }
-                }
-            }
-        }
     }
 }
 fun rename(app: App, f: File, then: (File) -> Unit = {}) {
@@ -210,16 +208,15 @@ fun nameTrouble(e: Throwable, name: String): String = when (val w = whyOf(e)) { 
 /** The menu of the app itself, on Start. */
 class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override val light = true
-    private class Opt(val word: String, val icon: List<String>, val value: String? = null, val run: () -> Unit)
     private val opts: List<Opt> = buildList {
         add(Opt("Settings", FireIcons.settings) { app.open(SettingsHome(app)) }) // the first row in every Firelight app
         app.running?.let { r -> add(Opt(r.title, FireIcons.activity) { app.show(JobWindow(app, r)) }) }
         val f = from as? FolderScreen
         if (f != null) {
-            add(Opt("Home", FireIcons.home) { app.goHome() }); add(Opt("Search here", FireIcons.search) { app.open(SearchScreen(app, f.dir)) }); add(Opt("New folder", FireIcons.folder) { f.newFolder() })
             add(Opt("View", if (f.grid) FireIcons.grid else FireIcons.list, f.viewWord) { f.turnView() }); add(Opt("Sort by", FireIcons.sortBy, f.list.sort.words) { app.show(SortMenu(app, f.list)) })
+            add(Opt("Home", FireIcons.home) { app.goHome() }); if (!f.list.gone) add(Opt("New folder", FireIcons.folder) { f.newFolder() }); add(Opt("Search here", FireIcons.search) { app.open(SearchScreen(app, f.dir)) })
         } else add(Opt("Search", FireIcons.search) { app.open(SearchScreen(app, null)) })
-        add(Opt("Free up space", FireIcons.biggest) { app.volumes.firstOrNull()?.let { app.open(SpaceScreen(app, it)) } }); add(Opt("Trash", FireIcons.trash) { app.open(TrashScreen(app)) })
+        add(Opt("Free up space", FireIcons.biggest) { (f?.let { app.volumeOf(it.dir) } ?: app.volumes.firstOrNull())?.let { app.open(SpaceScreen(app, it)) } }); add(Opt("Trash", FireIcons.trash) { app.open(TrashScreen(app)) })
     }
     override fun exists(id: String) = id.startsWith("m:") && id.drop(2).toInt() in opts.indices
     override fun home() = "m:0"
@@ -227,22 +224,23 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override fun button(b: Btn) = if (b == Btn.START) { app.sounds.back(); app.close(this); true } else false
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "m:$i"; return true }
     @Composable override fun Draw() {
-        run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.BottomEnd) {
-            FireMenuPanel("Menu", app.pal) { Entries(app, opts.size, focus.at.drop(2).toIntOrNull() ?: 0, 48.dp, 48.dp, 2.dp) { k, _ -> val o = opts[k]; MenuRow(this@StartMenu, "m:$k", o.word, o.icon, trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit("m:$k")) app.pal.onFocusSub else app.pal.sub) } }) } }
+        run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = FireSpec.HEADER), contentAlignment = Alignment.BottomEnd) {
+            FireMenuPanel("Menu", app.pal) { Entries(this@StartMenu, "m", opts) }
         } }
     }
 }
 
 /** Everything about one file or folder. */
 class Details(app: App, private val f: File) : Window(app, "ok") {
+    override val hints get() = listOf(Hint(Btn.A, "Close"))
     override fun exists(id: String) = id == "ok"; override fun home() = "ok"; override fun press(id: String) = app.close(this)
     @Composable override fun Draw() {
         val s by produceState<Size?>(null) { value = kotlinx.coroutines.withContext(app.io) { runCatching { sizeOf(f.toPath()) }.getOrNull() } }
         val facts by produceState<Pair<String, String>?>(null) { value = kotlinx.coroutines.withContext(app.io) { Facts.of(app, Entry(f, f.name, f.isDirectory, 0, 0)) } }
-        Card(f.name, null, content = {
+        Card(inWords(f.name, 48), null, content = {
             val l = listOfNotNull("Kind" to if (f.isDirectory) "Folder" else Kind.words(f.name), "Size" to (s?.let { Words.size(it.bytes) + if (f.isDirectory) ", ${Words.files(it.files)}" else "" } ?: "Counting…"), facts, "Changed" to Words.moment(f.lastModified(), app.device.h24()), "Where" to app.wayTo(f.parentFile ?: f).joinToString(" › ") { it.first })
             l.forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(16.dp)) { Txt(k, FireType.BODY, app.pal.sub, Modifier.width(110.dp)); Txt(v, FireType.BODY, modifier = Modifier.weight(1f), lines = 3) } }
-        }) { Pill(this@Details, "ok", "Close", style = FireButtonStyle.Quiet) }
+        }) { Key("ok", "Close") }
     }
 }
 
@@ -263,7 +261,7 @@ class PackQuestion(app: App, private val what: List<File>, private val then: () 
     @Composable override fun Draw() = Card("Pack ${app.things(what)}", null, content = {
         FireSettingRow("Kind", app.pal, lit("kind"), Modifier.follow(this@PackQuestion, "kind").item(this@PackQuestion, "kind"), animate = app.animate) { FireSettingValue(Packs.words[Packs.all.indexOf(kind)], app.pal, lit("kind"), animate = app.animate) }
         if (kind == Packs.ZIP) FireSettingRow("Password", app.pal, lit("lock"), Modifier.follow(this@PackQuestion, "lock").item(this@PackQuestion, "lock"), sub = "Without it nobody can open the archive, not even you", animate = app.animate) { FireSwitch(password != null, app.pal, onFocusFill = lit("lock")) }
-    }) { Pill(this@PackQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@PackQuestion, "go", "Next", style = FireButtonStyle.Accent) }
+    }) { Key("no", "Cancel"); Key("go", "Next", true) }
 }
 
 /** Where to unpack to. [only]: what is marked in the archive, null for everything. */
@@ -279,7 +277,7 @@ class UnpackQuestion(app: App, private val f: File, private val only: Set<String
         "else" -> { app.close(this); app.open(TwoSides(app, listOf(f), false, "Unpack here", "Unpack") { to -> unpack(app, f, to, Archives.title(f.name), only, password, after) }) }
         else -> { app.close(this); unpack(app, f, dir, if (id == "new") Archives.title(f.name) else null, only, password, after) }
     } }
-    @Composable override fun Draw() = Card("Unpack " + if (only == null) f.name else if (only.size == 1) only.first().substringAfterLast('/') else "${only.size} things", null, bare = true, content = {
+    @Composable override fun Draw() = Card("Unpack " + if (only == null) inWords(f.name) else if (only.size == 1) inWords(only.first().substringAfterLast('/')) else "${only.size} things", null, bare = true, content = {
         MenuRow(this@UnpackQuestion, "new", "Into a new folder", FireIcons.folder, app.nameOf(dir) + ", " + Archives.title(f.name), Modifier.follow(this@UnpackQuestion, "new"))
         MenuRow(this@UnpackQuestion, "here", "Right here", FireIcons.archive, (if (files != null) "${Words.files(files)} go" else "Everything goes") + " straight into " + app.nameOf(dir), Modifier.follow(this@UnpackQuestion, "here"))
         MenuRow(this@UnpackQuestion, "else", "Somewhere else", FireIcons.openWith, "Choose the folder", Modifier.follow(this@UnpackQuestion, "else"))
@@ -304,7 +302,7 @@ object Packs {
 class UpdateQuestion(app: App) : Window(app, "yes") {
     override fun exists(id: String) = id == "yes" || id == "no"; override fun home() = "yes"
     override fun press(id: String) { app.close(this); if (id == "yes") app.updates.download() }
-    @Composable override fun Draw() = Middle { FireUpdateDialog(app.updates.state, fireUpdateNotes(app.updates.release?.notes.orEmpty()), app.pal, laterFocused = lit("no"), updateFocused = lit("yes"), laterModifier = Modifier.item(this@UpdateQuestion, "no", "Not now"), updateModifier = Modifier.item(this@UpdateQuestion, "yes", "Update"), animate = app.animate) }
+    @Composable override fun Draw() = Middle { FireUpdateDialog(app.updates.state, fireUpdateNotes(app.updates.release?.notes.orEmpty()), app.pal, laterFocused = lit("no"), updateFocused = lit("yes"), laterModifier = Modifier.item(this@UpdateQuestion, "no", "Later"), updateModifier = Modifier.item(this@UpdateQuestion, "yes", "Update"), animate = app.animate) }
 }
 class ChangesWindow(app: App, private val log: String) : Window(app, "ok") {
     private val scroll = androidx.compose.foundation.ScrollState(0)

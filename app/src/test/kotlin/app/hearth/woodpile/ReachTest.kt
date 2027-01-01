@@ -50,7 +50,7 @@ class ReachTest : Shots() {
         Spot("a folder in a folder", { at(it, folder) }, acts = one() + pin),
         Spot("two marked files", { at(it, zip); val f = it.screen as FolderScreen; f.marks += zip; f.marks += File(downloads, "Notes.txt") }, true, file() + share),
         Spot("an empty folder", { it.showFolder(empty) }, acts = listOf(new, pin)),
-        Spot("inside an archive", { it.goHome(); it.open(ArchiveScreen(it, real, inside)) }, acts = listOf(Act("Unpack this one", "Unpack one.txt") { it.top is UnpackQuestion && says("Unpack one.txt") }, Act("Unpack all", "Unpack all") { it.top is UnpackQuestion && says("Unpack Two.zip") }, Act("Add files", "Add files") { it.top is PickFiles })),
+        Spot("inside an archive", { it.goHome(); it.open(ArchiveScreen(it, real, inside)) }, acts = listOf(Act("Unpack this one", "Unpack") { it.top is UnpackQuestion && says("Unpack one.txt") }, Act("Unpack all", "Unpack all") { it.top is UnpackQuestion && says("Unpack Two.zip") }, Act("Add files", "Add files") { it.top is PickFiles })),
         Spot("inside an archive, two marked", { it.goHome(); it.open(ArchiveScreen(it, real, inside)); val s = it.screen as ArchiveScreen; s.marks += "one.txt"; s.marks += "two.txt" }, true, listOf(Act("Unpack the marked ones", "Unpack 2 marked") { it.top is UnpackQuestion && says("Unpack 2 things") })),
     )
     private val real get() = File(pile.inner.root, "Two.zip")

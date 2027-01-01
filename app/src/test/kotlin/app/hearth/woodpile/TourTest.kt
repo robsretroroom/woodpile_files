@@ -25,7 +25,7 @@ class TourTest : Shots() {
         for ((id, r) in b) if (t.exists(id) && (r.height < 44 * u - 1.5f || r.left < card.left || r.right > card.right || r.bottom > card.bottom)) bad += "$where: the button $id: $r"
         val l = t.items(u).map { it.first }; if (l.isEmpty() && !(t.step == 3 && !app.showsHints)) bad += "$where: no frame. The card is ${card.width / u} x ${card.height / u}, last ${h.focus.places["last"]!!.let { "${it.top / u} to ${it.bottom / u}" }}, page ${h.view.top / u} to ${h.view.bottom / u}"
         println("TOURCARD $where: ${l.size} frames, ${minOf(h.newest, h.newestAll)} files, ${card.width / u} wide")
-        val inBar = t.step >= 3 || t.step == 2 && h.pins.isEmpty() && app.narrow && !app.square
+        val inBar = t.step >= 3 || t.step == 2 && h.pins.isEmpty() && app.narrow && !app.small
         for (r in l) { if (r.inflate(12 * u - 1).overlaps(card)) bad += "$where: the card $card lies on $r"; if (r.left < 0 || r.top < 0 || r.right > s.right || r.bottom > s.bottom) bad += "$where: the frame $r leaves the screen"
             if (!inBar && (r.bottom + 12 * u > h.view.bottom + 1.5f || r.top < h.view.top - 1.5f)) bad += "$where: $r isn't clear of the bar: ${h.view}" }
         // the frame stands where the thing itself is drawn

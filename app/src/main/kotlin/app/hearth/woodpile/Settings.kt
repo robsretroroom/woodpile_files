@@ -30,7 +30,7 @@ data class Settings(
     val prereleaseSet: Boolean = false,
     val setupDone: Boolean = false, val setupStep: Int = 0, /** What was set by hand in the setup that is running: "match", "layout", "confirm". */ val setupByHand: List<String> = emptyList(), val tourDone: Boolean = false,
     val lastFolder: String = "", val lastSweep: Long = 0, /** After a leap of the clock nothing leaves the trash before this. */ val trashHold: Long = 0, val lastBackup: Long = 0, val lastPrint: String = "",
-    val lastCheck: Long = 0, val toldVersion: String = "", val hearthFolder: String = "",
+    val lastCheck: Long = 0, val toldVersion: String = "", /** When "Install apps" was asked for because of an update: it goes on once Android allows it. */ val updateWaits: Long = 0, val hearthFolder: String = "",
     val hearthTheme: String = "", val hearthAccent: String = "", val hearthConfirm: String = "", val hearthLetter: String = "", val hearthVolume: Int = -1,
     /** Where videos were stopped, in milliseconds. The newest last. */
     val places: Map<String, Long> = emptyMap(),
@@ -38,7 +38,7 @@ data class Settings(
 ) {
     companion object {
         /** What a backup leaves out. A test fails when a new setting is in neither. */
-        val DEVICE = setOf("confirmLetter", "prereleaseSet", "setupDone", "setupStep", "setupByHand", "tourDone", "lastFolder", "lastSweep", "trashHold", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "hearthFolder",
+        val DEVICE = setOf("confirmLetter", "prereleaseSet", "setupDone", "setupStep", "setupByHand", "tourDone", "lastFolder", "lastSweep", "trashHold", "lastBackup", "lastPrint", "lastCheck", "toldVersion", "updateWaits", "hearthFolder",
             "hearthTheme", "hearthAccent", "hearthConfirm", "hearthLetter", "hearthVolume", "places", "unfinished")
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
     }

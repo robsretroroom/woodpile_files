@@ -112,6 +112,7 @@ class Media3Video(private val ctx: Context) : VideoEngine() {
         x.addListener(object : androidx.media3.common.Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 // the device's decoder failed: once more with Woodpile's own, from the same place
+                android.util.Log.w("Woodpile", e)
                 if (!own && Decoders.isDecoder(e)) { own = true; make(x.currentPosition, true) } else { playing = false; trouble = if (e.errorCode in 3000..3999) "The file is damaged, or of a kind Woodpile doesn’t know." else if (e.errorCode in 2000..2999) "The file can’t be read. Is the storage still there?" else "Neither this device nor Woodpile can play it." }
             }
             override fun onIsPlayingChanged(on: Boolean) { playing = x.playWhenReady && x.playbackState != androidx.media3.common.Player.STATE_ENDED }

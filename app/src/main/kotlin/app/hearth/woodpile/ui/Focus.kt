@@ -103,6 +103,8 @@ data class Hint(val btn: Btn, val word: String, val with: Btn? = null)
 @Stable
 abstract class Layer(val app: App, first: String = "") {
     val focus = Focus(first)
+    /** Where the bar or the buttons at the bottom of the page begin, in pixels from the top: a message stands above them. */
+    var low by mutableStateOf<Float?>(null)
     /** The list that takes up and down, when there is one. */
     open val rows: Rows? = null
     open val hints: List<Hint> get() = emptyList()
@@ -116,6 +118,12 @@ abstract class Layer(val app: App, first: String = "") {
     abstract fun press(id: String)
     /** This item can't be changed: A does nothing on it, without a sound. A finger still gets an answer from [press]. */
     open fun dead(id: String) = false
+    /** This only leads back, closes or hides something: it sounds like B. */
+    open fun goesBack(id: String) = id == "back"
+    /** Something that is only read: a finger gives it the focus, and nothing else happens. */
+    open fun still(id: String) = false
+    /** Something is being read or looked for: the line under the header shows it. */
+    open val busy: Boolean get() = false
     /** A held, or a long tap. */
     open fun holds(id: String) = false
     open fun hold(id: String) {}
@@ -170,7 +178,7 @@ fun Modifier.item(layer: Layer, id: String, label: String? = null): Modifier = c
         .focusProperties { canFocus = false }
         .combinedClickable(remember { MutableInteractionSource() }, indication = null,
             onLongClick = if (layer.holds(id)) ({ layer.app.touch { layer.focus.at = id; layer.hold(id) } }) else null,
-            onClick = { layer.app.touch { if (layer.exists(id)) { layer.focus.at = id; layer.settle(); layer.press(id) } } })
+            onClick = { if (layer.still(id)) { layer.app.touched = true; if (layer.exists(id)) layer.focus.at = id } else layer.app.touch { if (layer.exists(id)) { layer.focus.at = id; layer.settle(); if (layer.goesBack(id)) layer.app.sounds.back(); layer.press(id) } } })
 }
 
 /** Only the topmost layer shows its focus: two things never look focused at once. */

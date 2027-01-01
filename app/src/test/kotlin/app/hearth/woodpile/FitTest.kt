@@ -36,10 +36,10 @@ class FitTest : Shots() {
             "JobWindow" to { JobWindow(a, Running("Copying", 340, null).apply { progress = Progress(11, 340, 1_200_000_000, 4_000_000_000, long) }) },
             "Troubles, few" to { Troubles(a, Outcome(12, 0, listOf(Failure("/a/$long", Why.TOO_BIG)), false)) }, "Troubles, many" to { Troubles(a, Outcome(12, 0, Why.entries.map { Failure("/a/$long", it) }, false)) },
             "Choose, order" to { SortMenu(a, Listing(a, downloads)) }, "Choose, with lines" to { Choose(a, "Kind of archive", Packs.words, 0, Packs.subs) {} }, "Choose, long" to { Choose(a, long, List(14) { "Entry $it" }, -1) {} },
-            "OptionsMenu" to { OptionsMenu(a, listOf(zip), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
-            "UnpackQuestion" to { UnpackQuestion(a, zip, null, files = 1200) }, "UpdateQuestion" to { UpdateQuestion(a) }, "ChangesWindow" to { ChangesWindow(a, a.changesText()!!) }, "CrashScreen" to { CrashScreen(a, "x") },
+            "ItemMenu, a file" to { OptionsMenu(a, listOf(zip), null) }, "ItemMenu, a long name" to { OptionsMenu(a, listOf(named), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
+            "UnpackQuestion" to { UnpackQuestion(a, zip, null, files = 1200) }, "UpdateQuestion" to { UpdateQuestion(a) }, "ChangesWindow" to { ChangesWindow(a, a.changesText()!!) },
             "NameQuestion, a name" to { NameQuestion(a, "Name of the archive", long, "Name") {} }, "NameQuestion, a password" to { NameQuestion(a, "That password is not right", "secret", "Password", secret = true) {} },
-            "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "AboutWindow" to { AboutWindow(a) }, q("Question, no backup") { noBackup(a, Backups.Before.OUT) {} }, q("Question, a failed backup") { noBackup(a, Backups.Before.FAILED) {} }) }
+            "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "AboutWindow" to { AboutWindow(a) }, q("Question, no backup") { noBackup(a, Backups.Before.OUT) {} }, q("Question, a failed backup") { noBackup(a, Backups.Before.FAILED) {} }, q("Question, no folder") { noBackup(a, Backups.Before.NONE) {} }, "JobWindow, counted" to { JobWindow(a, Running("Deleting", 340, null).apply { progress = Progress(11, 340, 0, 0, long) }) }) }
     /** The items that are buttons; everything else is a row of a list. */
     private fun button(id: String) = id.startsWith("b:") || id in setOf("keep", "skip", "replace", "stop", "hide", "ok", "no", "yes", "go", "done", "copy")
     private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
@@ -66,6 +66,20 @@ class FitTest : Shots() {
         val known = all.map { it.first.substringBefore(',') }.toSet(); val there = sources.flatMap { f -> Regex("""class (\w+)\(.*\) : Window\(app""").findAll(f.readText()).map { it.groupValues[1] } }.toSet(); assertTrue(there.size > 14); assertEquals(there, known) }
     @Test @Config(qualifiers = SMALL) fun everyWindowFitsOnTheSmallestScreen() = fit(1, true)
     @Test @Config(qualifiers = SMALL_PHONE) fun everyWindowFitsOnASmallPhone() = fit(0, false)
+
+    /** On a window every button is quiet or has the accent: never glass, and never red. Looked at as it is drawn, in every window, and in the tour. */
+    @Test fun noButtonOfAWindowIsGlass() { open(); on { it.updates.fetch = { json }; it.updates.check(true) }; val f = File("build/tmp/glass.png"); val bad = ArrayList<String>(); var n = 0
+        fun near(a: Int, b: Int) = listOf(16, 8, 0).all { kotlin.math.abs((a shr it and 255) - (b shr it and 255)) <= 5 }
+        fun look(name: String, w: Layer, buttons: (String) -> Boolean) { val ids = w.focus.places.keys.filter { buttons(it) && w.exists(it) }
+            for (id in ids) { val other = w.focus.places.keys.firstOrNull { it != id && w.exists(it) }; if (other != null) on { w.focus.at = other }; settle(); rule.onRoot().captureRoboImage(f.path); val p = android.graphics.BitmapFactory.decodeFile(f.path); val r = w.focus.places[id]!!; val c = p.getPixel((r.left + 9 * u).toInt(), r.center.y.toInt()); n++
+                // the quiet look is the text's colour, thinly, on the solid window: read beside the button
+                val ground = p.getPixel((r.left - 5 * u).toInt(), r.center.y.toInt()); val ok = other == null && near(c, app.pal.focusFill.toArgb()) || near(c, app.pal.accent.toArgb()) || listOf(16, 8, 0).all { (c shr it and 255) - (ground shr it and 255) in 8..60 }
+                if (!ok) bad += "$name: $id is ${Integer.toHexString(c)} on ${Integer.toHexString(ground)}" } }
+        for ((name, make) in windows(app)) { lateinit var w: Window; on { w = make(); it.show(w) }; settle(); if (!(w is NameQuestion && (w as NameQuestion).page)) look(name, w, ::button); on { it.learning = null; it.closeAll() } }
+        on { it.startTour() }; for (i in 0..4) { look("the tour's card ${i + 1}", app.top!!) { it in setOf("next", "back", "skip") }; on { it.top!!.focus.at = "next" }; if (i < 4) press(Btn.A) }
+        assertEquals("", bad.joinToString("\n")); assertTrue("$n buttons", n > 40)
+        // and by its name in the code: no other look can come in
+        val code = sources.filter { "/firelight/" !in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }; val names = Regex("""class (\w+)\(.*: Window\(app""").findAll(code).map { it.groupValues[1] }.toList() + listOf("Question", "Window"); for (w in names) assertFalse("$w has a button of the page's look", Regex("""(Pill|Round|Wide)\(this@$w\b""").containsMatchIn(code)); assertFalse("FireButtonStyle.Danger" in code) }
 
     // ---- every list ----
     /** Lists that scroll without a fade: the file, and why. There is none at the moment. */

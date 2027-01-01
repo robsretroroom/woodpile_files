@@ -54,7 +54,8 @@ class Updates(private val app: App, private val dir: File) {
         }
     }
 
-    fun check(asked: Boolean) {
+    /** [asked]: with "Check for updates". The row says what came of it, and never a window by itself. */
+    fun check(asked: Boolean, then: (() -> Unit)? = null) {
         if (state.download != null) return
         if (asked) state = state.copy(answer = FireUpdateAnswer.Looking)
         val tests = app.testVersions
@@ -63,16 +64,22 @@ class Updates(private val app: App, private val dir: File) {
                 app.change { it.copy(lastCheck = app.device.now()) }
                 val new = x != null && newer(x.version, app.version); release = if (new) x else null
                 state = state.copy(answer = if (new) null else if (asked) FireUpdateAnswer.UpToDate else state.answer, available = if (new) x!!.version else null)
-                if (new && asked) app.show(UpdateQuestion(app)) else if (new && app.s.toldVersion != x!!.version && app.overlays.isEmpty() && app.s.tourDone && app.screen !is VideoScreen && app.screen !is SetupScreen) { app.change { it.copy(toldVersion = x.version) }; app.say("Woodpile ${x.version} is there. See Settings, System", true, true) }
-            }.onFailure { if (asked) state = state.copy(answer = FireUpdateAnswer.Unreachable) }
+                if (then != null) then() else if (new && !asked && app.s.toldVersion != x!!.version && app.overlays.isEmpty() && app.s.tourDone && app.screen !is VideoScreen && app.screen !is SetupScreen) { app.change { it.copy(toldVersion = x.version) }; app.say("Woodpile ${x.version} is available. See Settings, System", true, true) }
+            }.onFailure { app.log(it); if (asked) state = state.copy(answer = FireUpdateAnswer.Unreachable) }
         }
     }
     fun automatic() { val now = app.device.now(); if (app.s.autoUpdate && app.s.setupDone && (now < app.s.lastCheck || now - app.s.lastCheck > 24 * 3600_000L)) check(false) }
 
     private var stop = Stopper()
+    /** What a press on the row does: the window of the new version, a look for one, or how far the download is. Never a second download. */
+    fun press() { val d = state.download; if (d != null) app.say(fireStillDownloading(d.progress), null) else if (state.available != null) app.show(UpdateQuestion(app)) else check(true) }
+    /** Back from Android's page for "Install apps": when it is allowed now, the update goes on by itself. Android may have closed Woodpile meanwhile. */
+    fun goOn() { val t = app.s.updateWaits; if (t == 0L) return; app.change { it.copy(updateWaits = 0) }; if (app.device.now() - t !in 0..30 * 60_000L || !app.device.hasInstall()) return
+        if (release != null) download() else check(false) { download() } }
+
     fun download() {
-        val r = release ?: return
-        if (!app.device.hasInstall()) { app.show(Question(app, "Let Woodpile install apps?", "Android asks for it once, for APK files and for new versions of Woodpile.", listOf(Act("Not now"), Act("Continue", main = true) { app.device.askInstall() }))); return }
+        val r = release ?: return; if (state.download != null) return
+        if (!app.device.hasInstall()) { app.show(Question(app, "Let Woodpile install apps?", "Android asks for it once, for APK files and for new versions of Woodpile.", listOf(Act("Not now"), Act("Continue", main = true) { app.change { it.copy(updateWaits = app.device.now()) }; app.device.askInstall() }))); return }
         if (r.apk == null || r.sha == null) { app.say("This release has no app to download", false); return }
         stop = Stopper(); state = state.copy(download = FireDownload(null))
         app.work({
@@ -83,17 +90,17 @@ class Updates(private val app: App, private val dir: File) {
                 if (d.digest().joinToString("") { "%02x".format(it) } != want) { f.delete(); throw IOException("checksum") }
                 f
             }
-        }) { x -> x.onSuccess(::ready).onFailure { state = state.copy(download = null); app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
+        }) { x -> x.onSuccess(::ready).onFailure { app.log(it); state = state.copy(download = null); app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
     }
     /** The download is there: first a backup, silent when it works, then Android's own window. Without one it asks. */
-    fun ready(apk: File) = app.backups.beforeUpdate { r -> state = state.copy(download = null); if (r == Backups.Before.SAFE || r == Backups.Before.NONE) install(apk) else { app.show(noBackup(app, r) { install(apk) }); app.sounds.message() } }
+    fun ready(apk: File) = app.backups.beforeUpdate { r -> state = state.copy(download = null); if (r == Backups.Before.SAFE) install(apk) else { app.show(noBackup(app, r) { install(apk) }); app.sounds.message() } }
     private fun install(apk: File) { if (!app.device.install(apk)) app.say("Android didn’t open the installer", false) }
     /** The installer is done or was cancelled long ago: the file is of no use any more. */
     fun clear() { dir.listFiles()?.forEach { if (app.device.now() - it.lastModified() > 24 * 3600_000L || app.device.installed(it) == true) it.delete() } }
 }
 
 /** The backup before an update didn't work. The focus starts on "Not now". */
-fun noBackup(app: App, r: Backups.Before, go: () -> Unit) = Question(app, "Update without a backup?", if (r == Backups.Before.OUT) "The Hearth folder is not there, so your settings could not be backed up. Its SD card may be out." else "Your settings could not be backed up into the Hearth folder. There may be no room on its storage.", listOf(Act("Not now"), Act("Update anyway", main = true, run = go)), 0)
+fun noBackup(app: App, r: Backups.Before, go: () -> Unit) = Question(app, "Update without a backup?", if (r == Backups.Before.NONE) "There is no Hearth folder, so Woodpile has no place for a backup of your settings." else if (r == Backups.Before.OUT) "The Hearth folder is not there, so your settings could not be backed up. Its SD card may be out." else "Your settings could not be backed up into the Hearth folder. There may be no room on its storage.", listOf(Act("Not now"), Act("Update anyway", main = true, run = go)), 0)
 
 /** CHANGELOG.md, as it was when this version was built. */
 fun App.changesText(): String? = device.asset("licences/CHANGELOG.md")

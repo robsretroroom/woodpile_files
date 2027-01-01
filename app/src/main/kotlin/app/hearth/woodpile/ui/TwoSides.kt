@@ -36,16 +36,18 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
     private val verb = word ?: if (move) "Move" else "Copy"
     init { from?.read { if (what.size > 0) from.entries.indexOfFirst { it.file == what[0] }.takeIf { it > 3 }?.let { fromRows.last = it } } }
 
-    private val buttons get() = app.narrow || !app.showsHints || app.touched
-    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || inTo.isEmpty()); "back" -> true; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
+    private val buttons get() = app.pageButtons
+    private val bare get() = to?.ready == true && inTo.isEmpty()
+    override val busy get() = to?.ready == false
+    override fun exists(id: String) = fromRows.index(id)?.let { two && it < fromRows.size } ?: toRows.index(id)?.let { it < toRows.size } ?: when (id) { "go" -> to != null && (buttons || bare); "back" -> true; "new" -> to != null && buttons; "up" -> to != null && app.narrow; else -> false }
     override val reading get() = to?.ready == false && !focus.at.startsWith("x:")
-    override fun home() = if (toRows.size > 0) "t:0" else "go"
-    override val hints get() = if (fromRows.index(focus.at) != null) listOf(Hint(Btn.L1, "Side", Btn.R1), Hint(Btn.A, "Mark"), Hint(Btn.B, "Back"), Hint(Btn.START, "$verb here"))
-        else listOfNotNull(if (two) Hint(Btn.L1, "Side", Btn.R1) else null, Hint(Btn.A, "Open"), if (to != null) Hint(Btn.X, "New folder") else null, Hint(Btn.B, "Back"), if (to != null) Hint(Btn.START, "$verb here") else null)
+    override fun home() = if (toRows.size > 0) "t:0" else if (exists("go")) "go" else "back"
+    override val hints get() = if (fromRows.index(focus.at) != null) listOfNotNull(Hint(Btn.L1, "Side", Btn.R1), Hint(Btn.A, if (from?.entries?.getOrNull(fromRows.index(focus.at)!!)?.file in picked) "Unmark" else "Mark"), Hint(Btn.B, "Back"), if (to != null) Hint(Btn.START, "$verb here") else null)
+        else listOfNotNull(if (two) Hint(Btn.L1, "Side", Btn.R1) else null, Hint(Btn.A, if (toRows.index(focus.at) != null) "Open" else "Select"), if (to != null) Hint(Btn.X, "New folder") else null, Hint(Btn.B, "Back"), if (to != null) Hint(Btn.START, "$verb here") else null)
     private fun open(d: File?, on: File? = null) { focus.at = "t:0"; toRows.last = 0; if (d == null) { to = null; places.indexOfFirst { it.dir == on }.takeIf { it >= 0 }?.let { focus.at = "t:$it" }; return }
         val l = Listing(app, d, Sort.NAME); to = l; l.read { if (to === l) { inTo.indexOfFirst { it.file == on }.takeIf { it >= 0 }?.let { focus.at = "t:$it" }; settle() } } }
     override fun press(id: String) { val x = fromRows.index(id); val t = toRows.index(id); when {
-        x != null -> from!!.entries[x].file.let { if (!picked.remove(it)) picked += it }
+        x != null -> from!!.entries[x].file.let { if (picked.remove(it)) app.sounds.back() else picked += it }
         t != null -> open(if (to == null) places[t].dir else inTo[t].file)
         id == "up" -> up(); id == "back" -> { app.sounds.back(); app.close(this) }; id == "new" -> make(); id == "go" -> go() } }
     private fun up() { val d = to?.dir ?: return; if (app.volumes.any { it.root == d }) open(null, d) else open(d.parentFile, d) }
@@ -69,19 +71,19 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
     @Composable override fun Draw() { val pal = app.pal; LaunchedEffect(app.changes) { if (app.changes > 0) { from?.read(); to?.read { settle() } } }
         val title = ask ?: "$verb ${if (picked.size == 1) picked[0].name else Words.count(picked.size) + if (picked.none { it.isDirectory }) " files" else " things"}"
         val toList: @Composable ColumnScope.() -> Unit = { Follow(this@TwoSides, toRows, app.animate); val l = to
-            if (l != null && l.ready && inTo.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("No folders in here", if (then != null) "It can still be this one." else "Files can go right here.", Modifier.weight(1f), FireIcons.folder); if (!buttons) Pill(this@TwoSides, "go", "$verb here", Modifier.padding(bottom = 16.dp), FireButtonStyle.Accent) }
+            if (l != null && bare) State("No folders in here", if (then != null) "It can still be this one." else "Files can go right here.", Modifier.weight(1f), FireIcons.folder) { if (!buttons) Pill(this@TwoSides, "go", "$verb here", style = FireButtonStyle.Accent) }
             else LazyColumn(Modifier.weight(1f).fireListFade(toRows.state), toRows.state) { val pl = places; items(if (l == null) pl.size else inTo.size) { i -> val id = "t:$i"
                 if (l == null) FileRow(this@TwoSides, id, pl[i].name, if (pl[i].storage) FireIcons.save else FireIcons.folder, Modifier.item(this@TwoSides, id), sub = app.wayTo(pl[i].dir).joinToString(" › ") { it.first }, right = if (pl[i].storage) Words.size(app.volumes.first { v -> v.root == pl[i].dir }.let(app.device::free)) + " free" else null)
                 else { val e = inTo[i]; LaunchedEffect(e.file) { l.count(e) }; FileRow(this@TwoSides, id, e.name, e.kind.icon, Modifier.item(this@TwoSides, id), sub = l.counts[e.file.path], right = l.counts[e.file.path]) } } } }
         val toWay = to?.let { app.wayTo(it.dir).map { p -> p.first } } ?: listOf("Choose a place")
-        Frame(this, header = { Head(this, title) }, left = if (!buttons) null else ({ if (to != null) { Pill(this@TwoSides, "new", "New folder"); Pill(this@TwoSides, "go", "$verb here", style = FireButtonStyle.Accent) } }), wide = if (to == null) null else ({ Wide(this@TwoSides, "new", "New folder"); Wide(this@TwoSides, "go", "$verb here", main = true) })) {
-            if (two) Row(Modifier.weight(1f).padding(horizontal = app.side).padding(top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Frame(this, header = { Head(this, title, fileName = ask == null && picked.size == 1) }, left = if (!buttons) null else ({ if (to != null) { Pill(this@TwoSides, "new", "New folder"); Pill(this@TwoSides, "go", "$verb here", style = FireButtonStyle.Accent) } }), wide = if (to == null) null else ({ Wide(this@TwoSides, "new", "New folder"); Wide(this@TwoSides, "go", "$verb here", main = true) })) {
+            if (two) Row(Modifier.weight(1f).padding(horizontal = app.side, vertical = FireSpec.EDGE), verticalAlignment = Alignment.CenterVertically) {
                 val l = from!!
                 Side("From", app.wayTo(l.dir).map { it.first }, focus.at.startsWith("x:"), Modifier.weight(1f).fillMaxHeight()) { Follow(this@TwoSides, fromRows, app.animate); LaunchedEffect(l.ready) { if (fromRows.last > 0) fromState.scrollToItem((fromRows.last - 2).coerceAtLeast(0)) }
                     LazyColumn(Modifier.weight(1f).fireListFade(fromState), fromState) { items(l.entries.size) { i -> val e = l.entries[i]; if (e.folder) LaunchedEffect(e.file) { l.count(e) }; FileRow(this@TwoSides, "x:$i", e.name, e.kind.icon, Modifier.item(this@TwoSides, "x:$i"), right = if (e.folder) l.counts[e.file.path] else Words.size(e.size), picked = e.file in picked) } } }
                 Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) { Box(Modifier.requiredSize(40.dp).background(pal.accent, CircleShape), contentAlignment = Alignment.Center) { FireIcon(FireIcons.move, pal.onAccent, size = 20.dp) } }
                 Side("To", toWay, !focus.at.startsWith("x:"), Modifier.weight(1f).fillMaxHeight(), toList)
-            } else Side(if (then != null) "Folder" else "To", toWay, true, Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (app.narrow) 12.dp else app.side, vertical = 6.dp)) { if (app.narrow && to != null) FileRow(this@TwoSides, "up", "One up", FireIcons.up, Modifier.item(this@TwoSides, "up")); toList() }
+            } else Side(if (then != null) "Folder" else "To", toWay, true, Modifier.weight(1f).fillMaxWidth().padding(horizontal = app.side, vertical = FireSpec.EDGE)) { if (app.narrow && to != null) FileRow(this@TwoSides, "up", "One up", FireIcons.up, Modifier.item(this@TwoSides, "up")); toList() }
         }
     }
 }

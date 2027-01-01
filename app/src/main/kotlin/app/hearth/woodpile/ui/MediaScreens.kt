@@ -56,9 +56,9 @@ class ViewerScreen(app: App, start: List<File>, first: File) : Layer(app, "pic")
     private val now get() = list.getOrNull(i)
     var bars by mutableStateOf(true); private set; private var zoom by mutableFloatStateOf(1f); private var pan by mutableStateOf(Offset.Zero); private var box = androidx.compose.ui.unit.IntSize.Zero
     override val bare = true
-    override fun exists(id: String) = id == "pic" || id == "back"; override fun home() = "pic"
-    override val hints get() = listOf(Hint(Btn.L1, "Previous, next", Btn.R1), Hint(Btn.L2, "Zoom", Btn.R2), Hint(Btn.X, "Options"), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
-    override fun press(id: String) { if (id == "back") { app.sounds.back(); back() } else if (!bars) bars = true else if (zoom > 1f) reset() else to(2.5f) }
+    override fun exists(id: String) = id == "pic"; override fun home() = "pic"
+    override val hints get() = listOfNotNull(if (list.size > 1) Hint(Btn.L1, "Previous, next", Btn.R1) else null, if (zoom > 1f) Hint(Btn.L2, "Zoom", Btn.R2) else Hint(Btn.R2, "Closer"), Hint(Btn.A, if (zoom > 1f) "Whole picture" else "Zoom"), Hint(Btn.X, "Options"), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
+    override fun press(id: String) { if (!bars) bars = true else if (zoom > 1f) reset() else to(2.5f) }
     private fun reset() { zoom = 1f; pan = Offset.Zero }
     private fun to(z: Float) { zoom = z.coerceIn(1f, 8f); keep() }
     private fun keep() { val x = box.width * (zoom - 1) / 2; val y = box.height * (zoom - 1) / 2; pan = Offset(pan.x.coerceIn(-x, x), pan.y.coerceIn(-y, y)) }
@@ -74,7 +74,7 @@ class ViewerScreen(app: App, start: List<File>, first: File) : Layer(app, "pic")
             if (bars && f != null) {
                 Box(Modifier.fillMaxWidth().height(110.dp).background(topShade)); Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (app.showsHints) 170.dp else 110.dp).background(lowShade))
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip(pal)
-                    FireHeader(side = app.side, right = { if (!app.showsHints || app.touched) FireIconButton(FireIcons.more, "Options", pal, false, onTap = { app.press(Btn.X); app.touched = true }); val c = LocalClock.current; if (c != null && !app.upright) FireStatus(c.first, c.second, pal) }) { FireScreenTitle(f.name, pal, Modifier.weight(1f, false), sub = "${i + 1} of ${if (list.size == 1) "1 picture" else "${Words.count(list.size)} pictures"}", onBack = { app.touch { app.sounds.back(); back() } }, animate = app.animate, fileName = true) }
+                    FireHeader(side = app.side, right = { if (!app.showsHints || app.touched) FireIconButton(FireIcons.more, "Options", pal, false, onTap = { app.press(Btn.X); app.touched = true }); Clock(pal) }) { FireScreenTitle(f.name, pal, Modifier.weight(1f, false), sub = "${i + 1} of ${if (list.size == 1) "1 picture" else "${Words.count(list.size)} pictures"}", onBack = { app.touch { app.sounds.back(); app.goBack() } }, animate = app.animate, fileName = true) }
                     Spacer(Modifier.weight(1f))
                     if (list.size > 1) { val r = if (app.narrow) 2 else 3; Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { for (k in i - r..i + r) { val g = list.getOrNull(k); if (g == null) Spacer(Modifier.size(if (app.narrow) 48.dp else 66.dp, 44.dp)) else FirePictureTile(pal, k == i && app.top === this@ViewerScreen, false, Modifier.size(if (k == i) (if (app.narrow) 70.dp else 88.dp) else if (app.narrow) 48.dp else 66.dp, if (k == i) 58.dp else 44.dp).pointerInput(g) { detectTapGestures { app.touch { turn(k - i) } } }, radius = if (k == i) 14.dp else 10.dp, animate = app.animate) { Thumb(Entry(g, g.name, false, 0, 0), 200) } } } }
                     if (app.showsHints) FireBottomBar(pal, hintsOf(this@ViewerScreen), side = app.side, band = false)
@@ -99,12 +99,13 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
     private val music = app.player.playing.also { if (it) app.player.toggle() }
     init { engine.open(file, from) }
     override val bare get() = !bars && engine.trouble == null
-    override fun exists(id: String) = if (engine.trouble != null) id == "other" || id == "close" else id == "play" || id == "at" || id == "speed" || id == "text" || id == "sound" && engine.sounds.size > 1 || id == "back" && app.narrow
+    override fun exists(id: String) = if (engine.trouble != null) id == "other" || id == "close" else id == "play" || id == "at" || id == "speed" || id == "text" || id == "sound" && engine.sounds.size > 1 || id == "back"
+    override fun goesBack(id: String) = id == "back" || id == "close"
     override fun home() = if (engine.trouble != null) "close" else "play"
     override val hints get() = if (engine.trouble != null) listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back")) else listOf(Hint(Btn.A, if (focus.at == "play" || focus.at == "at") (if (engine.playing) "Pause" else "Play") else "Select"), Hint(Btn.L1, "10 seconds", Btn.R1), Hint(Btn.L2, "1 minute", Btn.R2), Hint(Btn.Y, "Hide all"), Hint(Btn.B, "Back"))
     private fun wake(): Boolean { used++; val was = bars; bars = true; return was }
     override fun press(id: String) { if (!wake()) { if (focus.at == "play" || focus.at == "at") engine.toggle(); return }; when (id) {
-        "play", "at" -> engine.toggle(); "back", "close" -> { app.sounds.back(); back() }; "other" -> { val f = file; app.close(this); leave(); if (!app.device.openWith(f)) app.say("No other app plays this", null) }
+        "play", "at" -> engine.toggle(); "back", "close" -> { app.sounds.back(); app.goBack() }; "other" -> { val f = file; app.close(this); leave(); if (!app.device.openWith(f)) app.say("No other app plays this", null) }
         "speed" -> { val l = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f); app.show(Choose(app, "Speed", l.map(::times), l.indexOf(engine.speed)) { engine.pickSpeed(l[it]) }) }
         "sound" -> app.show(Choose(app, "Sound", engine.sounds, engine.sound) { engine.pickSound(it) })
         "text" -> if (engine.texts.isEmpty()) app.say("This video has no subtitles", null) else app.show(Choose(app, "Subtitles", listOf("Off") + engine.texts, engine.text + 1) { engine.pickText(it - 1) }) } }
@@ -126,7 +127,7 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
             if (t != null) FireBackdrop(pal) { Column(Modifier.fillMaxSize()) { FireStateScreen("This video can’t be played", t, pal, Modifier.weight(1f), mark = { FireDimIcon(FireIcons.video, pal) }) { FireButton("Open with another app", pal, lit("other"), Modifier.item(this@VideoScreen, "other")); FireButton("Back", pal, lit("close"), Modifier.item(this@VideoScreen, "close")) }; if (app.showsHints) FireBottomBar(pal, hintsOf(this@VideoScreen), side = app.side) } }
             else if (bars) { Box(Modifier.fillMaxWidth().height(110.dp).background(topShade)); Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (app.showsHints) 220.dp else 170.dp).background(lowShade))
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip(pal)
-                    FireHeader(side = app.side, right = { val c = LocalClock.current; if (c != null && !app.upright) FireStatus(c.first, c.second, pal) }) { FireScreenTitle(file.name, pal, Modifier.weight(1f, false), sub = if (from > 0) "Goes on where you stopped" else null, onBack = { app.touch { app.sounds.back(); back() } }, animate = app.animate, fileName = true) }
+                    FireHeader(side = app.side, right = { Clock(pal) }) { FireScreenTitle(file.name, pal, Modifier.weight(1f, false), sub = if (from > 0) "Goes on where you stopped" else null, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = lit("back"), backModifier = Modifier.item(this@VideoScreen, "back", "Back"), animate = app.animate, fileName = true) }
                     Spacer(Modifier.weight(1f)); val short = app.upright // held upright there is no room for the language; the window behind the button shows it
                     val words = listOfNotNull("text" to if (short) "Subtitles" else if (engine.text < 0) "Subtitles off" else "Subtitles: ${engine.texts.getOrNull(engine.text)}", if (engine.sounds.size > 1) "sound" to (if (short) "Sound" else "Sound: ${engine.sounds.getOrNull(engine.sound) ?: "off"}") else null, "speed" to "Speed ${times(engine.speed)}")
                     val pills: @Composable (Modifier) -> Unit = { m -> Row(m, Arrangement.spacedBy(10.dp, Alignment.End)) { words.forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.weight(1f, false).item(this@VideoScreen, id, w), animate = app.animate) } } }
@@ -142,6 +143,9 @@ fun PlayKey(app: App, pal: FirePal, playing: Boolean, lit: Boolean, size: androi
 
 // ---- music ----
 
+/** Left and right wind the song by 10 seconds. */
+fun app.hearth.woodpile.player.Player.wind(dir: Btn): Boolean { if (dir != Btn.LEFT && dir != Btn.RIGHT) return false; seek((at + if (dir == Btn.LEFT) -10_000 else 10_000).coerceIn(0, maxOf(0, length))); return true }
+
 private fun App.songTitle() = player.title?.takeIf { it.isNotBlank() } ?: player.song?.nameWithoutExtension.orEmpty()
 /** The song beside the list. */
 @Composable
@@ -149,10 +153,10 @@ fun SongPanel(l: Layer) { val app = l.app; val pal = app.pal; val p = app.player
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.62f).clip(RoundedCornerShape(FireSpec.CARD_RADIUS)).then(if (c == null) Modifier.card(app, FireSpec.CARD_RADIUS) else Modifier), contentAlignment = Alignment.Center) { if (c != null) Image(remember(c) { c.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else FireIcon(FireIcons.music, pal.sub, size = 56.dp, stroke = 1.4f) }
         Column(Modifier.padding(start = 4.dp, top = 10.dp)) { Title(app.songTitle(), FireType.CARD_TITLE_NARROW); Txt(p.artist?.takeIf { it.isNotBlank() } ?: if (app.s.background) "Keeps playing when you leave" else "Stops when you leave", FireType.SMALL, pal.sub) }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Txt(Words.long(p.at), FireType.SMALL); Position(app, pal, if (p.length > 0) p.at.toFloat() / p.length else 0f, Modifier.weight(1f)) { p.seek((it * p.length).toLong()) }; Txt(Words.long(p.length), FireType.SMALL) }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Txt(Words.long(p.at), FireType.SMALL); Position(app, pal, if (p.length > 0) p.at.toFloat() / p.length else 0f, Modifier.weight(1f).item(l, "song.at", "Position"), l.lit("song.at")) { p.seek((it * p.length).toLong()) }; Txt(Words.long(p.length), FireType.SMALL) }
         Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Round(l, "song.prev", FireIcons.previous, "Previous song"); PlayKey(app, pal, p.playing, l.lit("song.play"), 50.dp, Modifier.item(l, "song.play", if (p.playing) "Pause" else "Play")); Round(l, "song.next", FireIcons.next, "Next song") }
     } }
 /** The song on a phone, above the bar. */
 @Composable
 fun SongStrip(l: Layer) { val app = l.app; val p = app.player; Column(Modifier.padding(top = 8.dp).fillMaxWidth().card(app, FireSpec.CARD_RADIUS).padding(horizontal = 16.dp, vertical = 8.dp)) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Column(Modifier.weight(1f)) { Title(app.songTitle(), FireType.CARD_TITLE_NARROW); Txt("${Words.long(p.at)} of ${Words.long(p.length)}", FireType.SMALL, app.pal.sub) }; Round(l, "song.prev", FireIcons.previous, "Previous song"); PlayKey(app, app.pal, p.playing, l.lit("song.play"), 44.dp, Modifier.item(l, "song.play", if (p.playing) "Pause" else "Play")); Round(l, "song.next", FireIcons.next, "Next song") }
-    Position(app, app.pal, if (p.length > 0) p.at.toFloat() / p.length else 0f, Modifier.fillMaxWidth()) { p.seek((it * p.length).toLong()) } } }
+    Position(app, app.pal, if (p.length > 0) p.at.toFloat() / p.length else 0f, Modifier.fillMaxWidth().item(l, "song.at", "Position"), l.lit("song.at")) { p.seek((it * p.length).toLong()) } } }

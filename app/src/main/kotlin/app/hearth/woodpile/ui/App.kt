@@ -1,5 +1,6 @@
 package app.hearth.woodpile.ui
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -33,7 +34,10 @@ import java.util.concurrent.CompletableFuture
 @Stable
 class Running(val verb: String, val files: Int, /** The name when it is a single file. */ val single: String?, val stop: Stopper = Stopper()) {
     var progress by mutableStateOf<Progress?>(null)
-    val title: String get() { val p = progress; return if (single != null) "$verb $single" else if (p != null && p.filesTotal > 0) "$verb ${Words.count(minOf(p.files + 1, p.filesTotal))} of ${Words.count(p.filesTotal)}" else "$verb…" }
+    /** Files are copied, one after the other: the window with the bar. Every other job has the line under the header. */
+    val bar = verb in BAR
+    companion object { private val BAR = setOf("Copying", "Moving", "Unpacking", "Packing") }
+    val title: String get() { val p = progress; return if (single != null) "$verb ${inWords(single)}" else if (p != null && p.filesTotal > 0) "$verb ${Words.count(minOf(p.files + 1, p.filesTotal))} of ${Words.count(p.filesTotal)}" else "$verb…" }
     val sub: String get() { val p = progress ?: return "Getting ready"; return if (p.bytesTotal > 0) "${Words.size(p.bytes)} of ${Words.size(p.bytesTotal)}" + (if (single == null && p.name.isNotEmpty()) " · ${p.name}" else "") else p.name }
 }
 
@@ -82,8 +86,10 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Where the hints of the bar stand, by their button: the tour and the Start menu point at them. */
     val hintPlaces = HashMap<String, androidx.compose.ui.geometry.Rect>()
     var hintStamp by mutableIntStateOf(0)
+    /** The screen in the app's own units. */
+    var size by mutableStateOf(androidx.compose.ui.unit.DpSize(830.dp, 467.dp))
     /** Woodpile is on screen again: something may have changed while it was away. */
-    fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); if (s.setupDone) { if (!had) tourWhenNew(); daily() }; top?.settle() }
+    fun back() { val had = grants.files; grants = Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall()); if (!had && grants.files) firstPins(); refresh(); (screen as? SetupScreen)?.look(); updates.clear(); updates.goOn(); if (s.setupDone) { if (!had) tourWhenNew(); daily() }; top?.settle() }
     var narrow by mutableStateOf(false); var upright by mutableStateOf(false)
     /** No room for a licence's text beside the list. */
     var licencesNarrow by mutableStateOf(false)
@@ -98,8 +104,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Which keyboard a text gets: held upright a finger gets Android's; held sideways the app's own stand there, but not on a phone without a controller. */
     val ownKeys get() = if (upright) controller && !touched else controller || !narrow
     val showsHints get() = !narrow || controller
-    /** A 4:3 screen with a controller: small, but wide enough for a button of the app and the hints in one line. */
-    val square get() = narrow && !upright && showsHints
+    /** A narrow screen with a controller: one button of the app at the left of the bar, and no buttons that the hints have too. */
+    val small get() = narrow && showsHints
 
     val disk = object : Disk() { override fun there(path: java.nio.file.Path) = device.there(path.toFile()) }
     val hearth = HearthRules(HearthFolder.NAME, HearthFolder.MARKER, HearthFolder.ROMS, HearthFolder.SAVES, HearthFolder.BACKUPS, HearthFolder.SAVES_SKEWER) { volumes.map { it.root } + listOfNotNull(s.hearthFolder.takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { device.there(it) }) }
@@ -158,7 +164,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         if (b.isDir) { if (t.move(b)) { sounds.move(); if (s.vibration) device.vibrate(); atEdge = false } else { if (!again || !atEdge) sounds.edge(); atEdge = true }; return@other }
         sounds.once {
             when (b) {
-                Btn.A -> { t.settle(); if ((!t.reading || t.exists(t.focus.at)) && !t.dead(t.focus.at)) { sounds.select(); t.press(t.focus.at) } }
+                Btn.A -> { t.settle(); if ((!t.reading || t.exists(t.focus.at)) && !t.dead(t.focus.at)) { sounds.select(); if (t.goesBack(t.focus.at)) sounds.back(); t.press(t.focus.at) } }
                 Btn.B -> { sounds.back(); goBack() }
                 else -> if (t.button(b)) { if (b == Btn.L1 || b == Btn.R1) sounds.tab() else sounds.select() }
             }
@@ -208,10 +214,10 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         if (running != null) { say("Woodpile is still ${running!!.verb.lowercase()} something", null); return }
         val r = Running(verb, n, single); running = r
         // short ones need no window
-        if (!quiet) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this, r)) }
+        if (!quiet && r.bar) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this, r)) }
         scope.launch {
             val o = withContext(io) {
-                try { job(r.stop, { c -> ask(r, c) }, { p -> r.progress = p }) } catch (e: Throwable) { Outcome(0, 0, listOf(Failure("", whyOf(e, disk))), false) }
+                try { job(r.stop, { c -> ask(r, c) }, { p -> r.progress = p }) } catch (e: Throwable) { log(e); Outcome(0, 0, listOf(Failure("", whyOf(e, disk))), false) }
             }
             running = null
             overlays.removeAll { it is JobWindow || it is ClashQuestion }; top?.settle()
@@ -219,9 +225,12 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         }
     }
 
+    /** What Android really said goes here, never on the screen. */
+    fun log(e: Throwable) { android.util.Log.w("Woodpile", e) }
+
     private fun ask(r: Running, c: Clash): Answer {
         val f = CompletableFuture<Answer>()
-        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); sounds.message() }
+        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP && r.bar) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); sounds.message() }
         while (true) { r.stop.check(); try { return f.get(200, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.TimeoutException) {} }
     }
 
@@ -251,16 +260,18 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         show(TrashQuestion(this, what, owner, then))
     }
     fun trashNow(what: List<File>, then: () -> Unit = {}) {
-        run("Deleting", what.size, null, { st, _, rep -> mover.trash(what, st, rep) }) { o -> then(); device.changed(what); tell(o, if (o.done == 1) "${o.trashed.first().name} is in the trash" else "${Words.count(o.done)} are in the trash") }
+        run("Deleting", what.size, null, { st, _, rep -> mover.trash(what, st, rep) }) { o -> then(); device.changed(what); tell(o, if (o.done == 1) "${inWords(o.trashed.first().name)} is in the trash" else "${Words.count(o.done)} are in the trash") }
     }
 
-    fun things(l: List<File>, n: Int = l.size): String { val d = l.count { it.isDirectory }; return when { l.size == 1 && n == 1 -> l[0].name; d == 0 -> Words.files(n); d == l.size -> Words.folders(n); else -> "$n things" } }
+    fun things(l: List<File>, n: Int = l.size): String { val d = l.count { it.isDirectory }; return when { l.size == 1 && n == 1 -> inWords(l[0].name); d == 0 -> Words.files(n); d == l.size -> Words.folders(n); else -> "$n things" } }
 
     fun start() {
         if (stack.isEmpty()) { stack += HomeScreen(this); if (!s.setupDone) open(SetupScreen(this)) else firstPins() }
         work({ journal.recover() }) { l -> if (l.isNotEmpty()) say(if (l.size == 1) when (l[0]) { "copy" -> "The last copy was not finished. Nothing was lost"; "move" -> "The last move was not finished. Nothing was lost"; "unpack" -> "Unpacking was not finished"; "pack" -> "Packing was not finished"; else -> "The last job was not finished. Nothing was lost" } else "Some jobs were not finished. Nothing was lost", null, true); changes++ }
         if (s.setupDone) { tourWhenNew(); daily() }
     }
+    /** The last run ended in a crash: its page stands over everything, and what else would begin by itself waits until it is closed. */
+    fun crashed(report: String) { if (overlays.removeAll { it is Tour }) change { it.copy(tourDone = false) }; open(CrashScreen(this, report)) }
     /** Once a day: what is 30 days old leaves the trash, a backup when one is due, a look for updates. */
     fun daily() {
         val now = device.now()
@@ -295,7 +306,7 @@ fun why(w: Why): String = when (w) {
     Why.DAMAGED -> "The archive is damaged or not complete"; Why.PASSWORD -> "The password is not right"; Why.LOCKED_KIND -> "Woodpile can’t open older RAR files with a password"
     Why.KIND -> "Woodpile can’t unpack this kind of archive"; Why.OUTSIDE -> "The archive wants to write outside the folder, so nothing was unpacked"; Why.PART -> "A part of the archive is missing"
     Why.LINKS -> "There are links in this archive, and adding files would lose them. The archive stays as it is"
-    Why.OTHER -> "It didn’t work"
+    Why.OTHER -> "It didn’t work. Try it again, or start the device anew"
 }
 
 /** One press, one sound: the one that says most. */

@@ -26,11 +26,12 @@ class Tour(app: App) : Layer(app, "next") {
         else -> "Deleted files stay here for 30 days. Until then you can put them back." }
     override fun exists(id: String) = id == "next" || id == "back" && step > 0 || id == "skip" && step < 4 && !keys
     override fun home() = "next"
+    override fun goesBack(id: String) = id == "back" || id == "skip"
     override val hints get() = listOfNotNull(Hint(Btn.A, if (step < 4) "Next" else "Open my files"), if (step > 0) Hint(Btn.B, "Back") else null, if (step == 3) Hint(Btn.X, "Options") else null, if (step < 4) Hint(Btn.START, "Skip tour") else null)
     private fun end() { app.close(this); (app.screen as? HomeScreen)?.let { it.focus.at = it.home() } }
-    override fun press(id: String) { when (id) { "back" -> { app.sounds.back(); step-- }; "skip" -> end(); else -> if (step < 4) step++ else end() }; focus.at = "next" }
+    override fun press(id: String) { when (id) { "back" -> { app.sounds.back(); step-- }; "skip" -> { app.sounds.back(); end() }; else -> if (step < 4) step++ else end() }; focus.at = "next" }
     override fun back(): Boolean { if (step > 0) { step--; focus.at = "next" } else end(); return true }
-    override fun button(b: Btn): Boolean { if (b != Btn.START) return false; end(); return true }
+    override fun button(b: Btn): Boolean { if (b != Btn.START) return false; app.sounds.back(); end(); return true }
 
     /** Where the page stood before the tour, and what the frame goes round now. */
     private val was = (app.screen as? HomeScreen)?.scroll?.value ?: 0
@@ -60,7 +61,7 @@ class Tour(app: App) : Layer(app, "next") {
             // (held sideways those beside the storages; more of them stand in rows of their own below)
             2 -> { val l = if (app.narrow) all("pin:") else (0..2).mapNotNull { p["pin:$it"]?.let(::page) }; val rows = l.map { it.top }.distinct()
                 if (l.isNotEmpty()) rows.indices.reversed().map { n -> Way(listOf(round(l.filter { it.top <= rows[n] }) to tile), true) }
-                else p["addpin"]?.let { val moves = !app.narrow || app.square; listOf(Way(listOf((if (moves) page(it) else it) to it.height / 2), moves)) }.orEmpty() }
+                else p["addpin"]?.let { val moves = !app.narrow || app.small; listOf(Way(listOf((if (moves) page(it) else it) to it.height / 2), moves)) }.orEmpty() }
             3 -> listOf(Way(listOfNotNull(app.hintPlaces["X"]?.takeIf { keys }?.let { Rect(it.left - 3 * density, it.top - 3 * density, it.right + 12 * density, it.bottom + 3 * density) }).map { it to it.height / 2 }, false))
             else -> listOf(Way(listOfNotNull(p["trash"]).map { it to it.height / 2 }, false)) } }
 
@@ -79,7 +80,7 @@ class Tour(app: App) : Layer(app, "next") {
                 val from = kotlin.math.ceil(o.bottom - v.bottom - 1f).toInt().coerceAtLeast(0); val to = kotlin.math.floor(o.top + air - v.top + 1f).toInt().coerceAtMost(most); if (from > to) return null
                 listOf(was.coerceIn(from, to), from, to) }
             for (s in stands) { val m = o.translate(0f, -s.toFloat()); val (x, y) = card(m) ?: continue; return Plan(if (w.moves) s else h?.scroll?.value ?: 0, w.items.map { it.first.translate(0f, if (w.moves) -s.toFloat() else 0f) to it.second }, Math.round(x), Math.round(y), cw, w.newest,
-                // at its beginning the page has 10 of air above the first tile; scrolled, a tile stands right below the header
+                // at its beginning the page has 12 of air above the first tile; scrolled, a tile stands right below the header
                 if (w.moves && h != null && s > 0) h.view.top else 0f) }
         return null }
 

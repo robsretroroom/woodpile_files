@@ -50,7 +50,7 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     val base = LocalDensity.current; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
     val per = unit(w, h, base.density)
     val uw = w / per; val uh = h / per
-    app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT; app.licencesNarrow = uw < FIRE_LICENCES_WIDE.value
+    app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT; app.licencesNarrow = uw < FIRE_LICENCES_WIDE.value; DpSize(uw.dp, uh.dp).let { if (app.size != it) app.size = it }
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
@@ -58,6 +58,7 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
         FireBackdrop(pal) {
             val s = app.screen
             if (app.animate) Crossfade(s, animationSpec = tween(160), label = "screen") { it?.Draw() } else key(s) { s?.Draw() }
+            Line(app)
             // the newest thing over the page; those under it wait
             val t = app.overlays.lastOrNull()
             if (t != null) key(t) { Over(app, t) }
@@ -72,9 +73,17 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     }
 }
 
+/** The line under the header: something is read or looked for, or a job runs that is only counted. What is over in a moment shows none. */
+@Composable
+private fun Line(app: App) { val s = app.screen ?: return; val r = app.running?.takeIf { !it.bar }
+    val works = s !is SetupScreen && s !is ViewerScreen && s !is VideoScreen && s !is CrashScreen && (s.busy || r != null); var late by remember { mutableStateOf(!app.animate) }
+    LaunchedEffect(works) { if (app.animate) { late = false; if (works) { kotlinx.coroutines.delay(300); late = true } } }
+    if (works && late) Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { if (app.upright) Spacer(Modifier.height(stripHeight())); Spacer(Modifier.height(FireSpec.HEADER)); FireLoadingLine(app.pal, Modifier.fillMaxWidth(), progress = if (s.busy) null else r?.progress?.share, animate = app.animate) } }
+
 /** What a message at the bottom stands over: the bar with the hints, or the large buttons, in the setup wherever they begin. */
 private fun under(app: App, high: androidx.compose.ui.unit.Dp, per: Float): androidx.compose.ui.unit.Dp {
     (app.screen as? SetupScreen)?.let { s -> s.focus.stamp; val top = s.focus.places.filterKeys { it == "next" || it == "open" || it == "back" }.values.minOfOrNull { it.top }; return if (top == null) FireTouchSpec.HEIGHT else high - (top / per).dp }
+    app.screen?.low?.let { return high - (it / per).dp }
     return if (app.narrow && !app.showsHints) FireTouchSpec.HEIGHT else if (app.showsHints) FireSpec.BAR else 0.dp
 }
 

@@ -45,6 +45,8 @@ val LocalClock = compositionLocalOf<Pair<String, Int?>?> { null }
 val App.side: Dp get() = if (narrow) 16.dp else 28.dp
 /** The actions at the bottom of a page are one large row: on a narrow screen without a controller. */
 val App.wideRow: Boolean get() = narrow && !showsHints
+/** The page shows buttons for what the hints say too: for a finger. With a controller on a narrow screen the hints and the Start menu have it all. */
+val App.pageButtons: Boolean get() = if (narrow) !showsHints else touched
 
 @Composable
 fun Txt(text: String, size: TextUnit = FireType.BODY, color: Color = LocalApp.current.pal.text, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Medium, lines: Int = 1) =
@@ -56,15 +58,15 @@ fun Title(text: String, size: TextUnit = FireType.CARD_TITLE, color: Color = Loc
 fun Caps(text: String, color: Color = LocalApp.current.pal.sub, modifier: Modifier = Modifier) = BasicText(text.uppercase(), modifier, style = fireCaps(color), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
-fun Clock() {
-    val app = LocalApp.current; JobSign(app); if (app.upright) return // the strip beside the camera has it
+fun Clock(pal: FirePal = LocalApp.current.pal) {
+    val app = LocalApp.current; JobSign(app, pal); if (app.upright) return // the strip beside the camera has it
     val c = LocalClock.current ?: now()
-    FireStatus(c.first, c.second, app.pal)
+    FireStatus(c.first, c.second, pal)
 }
 /** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
 @Composable
-private fun JobSign(app: App) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
-    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireEmberDot(true, app.pal); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL) } }
+private fun JobSign(app: App, pal: FirePal) { val r = app.running ?: return; if (app.overlays.any { it is JobWindow }) return
+    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireWorkEmber(FireWork.Working, pal, animate = app.animate); Txt(r.verb + (r.progress?.share?.let { " ${(it * 100).toInt()}%" } ?: ""), FireType.SMALL, pal.text) } }
 /** The strip beside the camera, held upright, with the time and the battery. It holds the camera's room, so nothing around it leaves that room again. */
 @Composable
 fun Strip(pal: FirePal = LocalApp.current.pal) { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal) } }
@@ -94,14 +96,15 @@ fun hintsOf(layer: Layer): List<FireHint> {
     if (app.top !== layer && app.top !is StartMenu) return emptyList()
     // the order of every bar goes by the button's role, not by the letter printed on it
     val roles = java.util.IdentityHashMap<FireHint, String>()
-    return fireInOrder(layer.hints.map { h -> FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onFirst = h.with?.let { { app.press(h.btn); app.touched = true } }, onClick = { app.press(h.with ?: h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it]!! }
+    return fireInOrder(layer.hints.map { h -> if (h.btn.isDir) FireHint("\u25C0\u25B6", h.word) else FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onFirst = h.with?.let { { app.press(h.btn); app.touched = true } }, onClick = { app.press(h.with ?: h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it].orEmpty() }
 }
 private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 
-/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints; [beside]: both fit in one line.
- *  [wide]: the same buttons as [FireWideButton]s, the main one last, for a narrow screen without a controller, with [end] (Search) at the right. */
+/** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints.
+ *  [wide]: the buttons of the page as [FireWideButton]s, the main one last, for a narrow screen without a controller, with [end] (Search) at the right. With a
+ *  controller they aren't there: the hints and the Start menu do the same. Only with [keep] they stay, above the hints. */
 @Composable
-fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, beside: Boolean = !layer.app.narrow, wide: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, wide: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, keep: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val app = layer.app
     Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
         Strip()
@@ -109,16 +112,11 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
         Column(Modifier.weight(1f).fillMaxWidth(), content = content)
         val hints = hintsOf(layer)
         val bar = app.showsHints && layer.hints.isNotEmpty()
-        if (left != null && !beside && bar) {
-            // too narrow for both beside each other: the buttons get a row of their own
-            Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
-            HintBar(layer, hints)
-        } else if (left != null && app.wideRow && wide != null) {
-            FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, top = FireWideSpec.TOP, bottom = FireWideSpec.EDGE), end = end, buttons = wide)
-        } else if (left != null && !beside) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = app.side, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = left)
-        } else if (left != null || bar) HintBar(layer, hints, left)
-        else Spacer(Modifier.height(FireSpec.EDGE))
+        Column(Modifier.fillMaxWidth().onGloballyPositioned { layer.low = placeOf(it).top }) {
+            if (wide != null && (app.wideRow || keep && app.narrow)) FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, top = if (app.wideRow) FireWideSpec.TOP else 0.dp, bottom = if (app.wideRow) FireWideSpec.EDGE else 6.dp), end = end, buttons = wide)
+            if (!app.wideRow && (left != null || bar)) HintBar(layer, hints, left)
+            else if (!app.wideRow || wide == null) Spacer(Modifier.height(FireSpec.EDGE))
+        }
     }
 }
 
@@ -127,7 +125,7 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
 fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal
     FireHeader(side = app.side, right = { right(); Clock() }) {
-        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); layer.back() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, fileName = fileName)
+        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, fileName = fileName)
     }
 }
 
@@ -163,21 +161,21 @@ fun FileName(name: String, style: TextStyle, color: Color, modifier: Modifier = 
 
 /** One file or folder in a list. The one with the focus stands in the serif. [picked]: while something can be marked, an ember stands in place of the icon, lit when this is marked; the names of the others step back. */
 @Composable
-fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier: Modifier = Modifier, sub: String? = null, middle: String? = null, right: String? = null, picked: Boolean? = null, tall: Boolean = layer.app.narrow, playing: Boolean = false, lit: Boolean = layer.lit(id), trailing: (@Composable () -> Unit)? = null) {
+fun FileRow(layer: Layer, id: String, name: String, icon: List<String>, modifier: Modifier = Modifier, sub: String? = null, middle: String? = null, right: String? = null, picked: Boolean? = null, tall: Boolean = layer.app.narrow, playing: Boolean = false, lit: Boolean = layer.lit(id), /** A result of a search: its name keeps the plain font. */ plain: Boolean = false, /** In place of [sub] where that doesn't fit whole. */ short: String? = null, high: Dp = if (tall) 60.dp else 44.dp, trailing: (@Composable () -> Unit)? = null) {
     val app = layer.app; val pal = app.pal; val shape = RoundedCornerShape(FireSpec.ROW_RADIUS); val a = app.animate
     val fg = fireInk(lit, pal.onFocus, pal.text, a); val fgSub = fireInk(lit, pal.onFocusSub, pal.sub, a)
     Row(
-        modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, a).height(if (tall) 60.dp else 44.dp).clip(shape)
+        modifier.fillMaxWidth().fireFocus(lit, FireFocusKind.Dense, FireSpec.ROW_RADIUS, pal, a).height(high).clip(shape)
             .fireFocusFill(lit, pal, shape, a).padding(start = 16.dp, end = if (trailing != null) 6.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (picked != null || playing) Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) { FireEmberDot(picked ?: true, pal) } else FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, a), size = 20.dp)
         Column(Modifier.weight(1f)) {
-            val ink = if (picked == false) fireInk(lit, pal.onFocus, pal.sub, a) else fg; val serif = lit && !tall
+            val ink = if (picked == false) fireInk(lit, pal.onFocus, pal.sub, a) else fg; val serif = lit && !plain
             // with the focus the whole name scrolls by; standing still it is cut in the middle
             if (lit && a) BasicText(name, Modifier.fireLongName(true, true), style = if (serif) fireTitle(FireType.FILE_NAME_FOCUSED, ink) else fireText(FireType.ROW, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             else FileName(name, if (serif) fireTitle(FireType.FILE_NAME_FOCUSED, Color.Unspecified) else fireText(FireType.ROW, Color.Unspecified), ink)
-            if (tall && sub != null) Txt(sub, FireType.SMALL, fgSub)
+            if (tall && sub != null) { if (short == null) Txt(sub, FireType.SMALL, fgSub) else BoxWithConstraints { val m = rememberTextMeasurer(4); Txt(if (m.measure(sub, fireText(FireType.SMALL, fgSub), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth) sub else short, FireType.SMALL, fgSub) } }
         }
         if (!tall && middle != null) Txt(middle, FireType.SMALL, fgSub)
         if ((!tall || !app.narrow) && right != null) Box(Modifier.widthIn(min = 62.dp), contentAlignment = Alignment.CenterEnd) { Txt(right, FireType.SMALL, fgSub) }
@@ -195,13 +193,16 @@ fun RowDots(layer: Layer, id: String, label: String, row: Boolean) { val app = l
 fun MenuRow(layer: Layer, id: String, label: String, icon: List<String>? = null, sub: String? = null, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) =
     FireRow(label, layer.app.pal, layer.lit(id), modifier.item(layer, id, label), sub, icon, animate = layer.app.animate, trailing = trailing)
 
-/** Nothing here, or something went wrong: an icon that fits the page, else the logo; what it means and what can be done. */
+/** Nothing here, or something went wrong: an icon that fits the page, else the logo; what it means, and one or two buttons that help, the first with the focus. */
 @Composable
-fun Nothing(title: String, text: String, modifier: Modifier = Modifier, icon: List<String>? = null) {
-    val pal = LocalApp.current.pal
-    Column(modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Box(Modifier.padding(bottom = 6.dp)) { if (icon != null) FireDimIcon(icon, pal) else FireDimMark(FireApp.Woodpile, pal) }
-        Title(title)
-        BasicText(text, style = fireText(FireType.BODY, pal.sub).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-    }
-}
+fun State(title: String, text: String, modifier: Modifier = Modifier, icon: List<String>? = null, buttons: @Composable RowScope.() -> Unit = {}) { val pal = LocalApp.current.pal
+    FireStateScreen(title, text, pal, modifier, mark = { if (icon != null) FireDimIcon(icon, pal) else FireDimMark(FireApp.Woodpile, pal) }, buttons = buttons) }
+
+/** A file's name inside a sentence or a title of a window: a long one is cut in the middle, so its end stays. */
+fun inWords(name: String, most: Int = 32): String = Words.short(name) { it.length <= most }
+
+/** The tabs of a page below its header or in it, with L1 and R1 beside them while the hints show. [first]: the name of the first item, "[name]:0". */
+@Composable
+fun Tabs(layer: Layer, name: String, words: List<String>, now: Int, modifier: Modifier = Modifier) { val app = layer.app
+    FireScrollTabs(words.mapIndexed { i, w -> FireScrollTab("$i", w) }, "$now", app.pal, modifier, maxWidth = null, keys = app.showsHints, animate = app.animate, onL1 = { app.press(Btn.L1); app.touched = true }, onR1 = { app.press(Btn.R1); app.touched = true }) { i, tab, on ->
+        FireScrollTabLabel(tab, on, layer.lit("$name:$i"), app.pal, app.animate, Modifier.item(layer, "$name:$i", tab.label)) } }

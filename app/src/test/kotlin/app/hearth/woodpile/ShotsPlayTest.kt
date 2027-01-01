@@ -48,8 +48,8 @@ class ShotsPlayTest : Shots() {
     @Test @Config(qualifiers = SQUARE) fun licencesSquare() { open(); on { it.open(LicencesScreen(it, it.licences())) }; press(Btn.DOWN); shot("licences_43") }
     @Test fun updateNoBackup() { open(); on { it.open(SettingsPage(it, 5)); it.show(noBackup(it, Backups.Before.OUT) {}) }; shot("update_no_backup") }
     private val json = """[{"tag_name":"v0.3.1","body":"**Small things.** Make a backup first.\n\n- Copies are faster.\n- The trash shows the way back.\n- Two small fixes.","assets":[{"name":"Woodpile-0.3.1.apk","browser_download_url":"https://x/a.apk"},{"name":"Woodpile-0.3.1.apk.sha256","browser_download_url":"https://x/a.apk.sha256"}]}]"""
-    @Test fun update() { open(); on { it.updates.fetch = { json }; it.open(SettingsPage(it, 5)); it.updates.check(true) }; shot("update") }
-    @Test fun updateLater() { open(); on { it.updates.fetch = { json }; it.open(SettingsPage(it, 5)); it.updates.check(true) }; press(Btn.B); shot("update_row") }
+    @Test fun update() { open(); on { it.updates.fetch = { json }; it.open(SettingsPage(it, 5)); it.updates.check(true) }; press(Btn.A); shot("update") }
+    @Test fun updateLater() { open(); on { it.updates.fetch = { json }; it.open(SettingsPage(it, 5)); it.updates.check(true) }; shot("update_row") }
     @Test fun changes() { open(); on { it.show(ChangesWindow(it, it.changesText()!!)) }; shot("changes") }
-    @Test fun crash() { open(); on { it.show(CrashScreen(it, "x")) }; shot("crash") }
+    @Test fun crash() { open(); on { it.crashed("x") }; shot("crash") }
 }

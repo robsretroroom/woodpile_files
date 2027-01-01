@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         FireController.start(this); FireSounds.init(applicationContext)
         getSystemService(StorageManager::class.java).registerStorageVolumeCallback(mainExecutor, cards)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (app.splash) app.endSplash() else app.touch { app.sounds.back(); app.goBack(android = true) } } })
-        if (app.stack.isEmpty()) { app.start(); Crash.take(application)?.let { app.show(CrashScreen(app, it)) } }
+        if (app.stack.isEmpty()) { app.start(); Crash.take(application)?.let(app::crashed) }
         app.link.applySound()
         if (b == null) received(intent)
         setContent {

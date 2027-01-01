@@ -1,5 +1,6 @@
 package app.hearth.woodpile.ui
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,27 +76,33 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     val tabOpen: Int get() = tabs.indices.filter { i -> (dir.path + "/").startsWith(tabs[i].dir.path + "/") }.maxByOrNull { tabs[it].dir.path.length } ?: -1
 
     override val reading get() = !list.ready
+    override val busy get() = !list.ready
+    /** The folder was read, and nothing is in it. */
+    private val nothing get() = list.ready && !list.gone && list.entries.isEmpty()
+    private val winds get() = focus.at == "song.at"
     override fun exists(id: String) = when {
         rows.index(id) != null -> rows.index(id)!! < list.entries.size
         id.startsWith("tab:") -> !app.narrow && id.drop(4).toInt() in tabs.indices
         id.startsWith("way:") -> !app.narrow && id.drop(4).toInt() < app.wayTo(dir).size - 1
-        id.startsWith("more:") -> app.narrow && !marking
-        id == "search" -> !app.narrow || !marking; id == "back" -> app.narrow
-        id == "all" -> app.narrow && marking; id == "new" || id == "sort" -> app.narrow && !marking
-        id == "view" -> !app.narrow || app.wideRow && !marking; id == "dots" -> app.wideRow && marking; id in listOf("copy", "move", "share", "delete") -> app.narrow && marking
-        id == "again" -> list.gone
-        id == "song.prev" || id == "song.play" || id == "song.next" -> showsSong
+        id.startsWith("more:") -> app.wideRow && !marking
+        id == "search" -> !app.narrow || app.wideRow && !marking; id == "back" -> app.narrow
+        id == "all" -> app.narrow && marking; id == "new" || id == "sort" -> app.wideRow && !marking
+        id == "view" -> !app.narrow || !marking; id == "dots" -> app.wideRow && marking; id in listOf("copy", "move", "share", "delete") -> app.narrow && marking
+        id == "again" || id == "leave" -> list.gone; id == "make" -> nothing
+        id == "song.at" || id == "song.prev" || id == "song.play" || id == "song.next" -> showsSong
         else -> false
     }
-    override fun home() = if (list.entries.isNotEmpty()) "f:0" else if (list.gone) "again" else if (app.narrow) "back" else "tab:" + tabOpen.coerceAtLeast(0)
+    override fun home() = if (list.entries.isNotEmpty()) "f:0" else if (list.gone) "again" else if (nothing) "make" else if (app.narrow) "back" else "tab:" + tabOpen.coerceAtLeast(0)
     val showsSong get() = app.player.song != null && !marking
 
     override val hints: List<Hint> get() = when {
-        marking -> listOf(Hint(Btn.A, "Mark"), Hint(Btn.X, "Options"), Hint(Btn.Y, if (marks.size == list.entries.size) "None" else "All"), Hint(Btn.B, "Stop marking"))
+        marking -> listOf(Hint(Btn.A, if (entry() == null) "Select" else if (entry()!!.file in marks) "Unmark" else "Mark"), Hint(Btn.X, "Options"), Hint(Btn.Y, if (marks.size == list.entries.size) "None" else "All"), Hint(Btn.B, "Stop marking"))
         else -> listOfNotNull(
             if (list.entries.isEmpty()) null else if (current?.kind == Kind.MUSIC && app.player.song != null) Hint(Btn.L2, "Song", Btn.R2) else if (list.sort == Sort.NEWEST || list.sort == Sort.OLDEST) Hint(Btn.L2, "Day", Btn.R2) else if (list.sort == Sort.NAME) Hint(Btn.L2, "Letter", Btn.R2) else null,
-            Hint(Btn.A, if (current != null && current!!.file == app.player.song && entry() != null) (if (app.player.playing) "Pause" else "Play") else "Open"),
-            Hint(Btn.X, "Options"), if (list.entries.isEmpty()) null else Hint(Btn.Y, "Mark"), Hint(Btn.START, "Menu"), Hint(Btn.B, "Back"),
+            // the tabs stand only on a wide screen, with their keys beside them
+            if (app.narrow && tabs.size > 1) Hint(Btn.L1, "Folder", Btn.R1) else null,
+            Hint(Btn.A, if (focus.at == "song.at" || focus.at == "song.play" || entry() != null && entry()!!.file == app.player.song) (if (app.player.playing) "Pause" else "Play") else if (entry() != null) "Open" else "Select"),
+            if (list.gone) null else Hint(Btn.X, "Options"), if (list.entries.isEmpty()) null else Hint(Btn.Y, "Mark"), Hint(Btn.START, "Menu"), Hint(Btn.B, "Back"),
         )
     }
 
@@ -106,13 +113,13 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
             id.startsWith("way:") -> app.wayTo(dir).getOrNull(id.drop(4).toInt())?.let { (_, f) -> enter(f, app.wayTo(dir).getOrNull(id.drop(4).toInt() + 1)?.second) }
             id == "search" -> app.open(SearchScreen(app, dir))
             id == "back" -> { app.sounds.back(); back() }
-            id == "again" -> { app.refresh(); reread() }
-            id == "new" -> newFolder(); id == "sort" -> app.show(SortMenu(app, list))
+            id == "again" -> { app.refresh(); reread() }; id == "leave" -> { app.sounds.back(); back() }
+            id == "new" || id == "make" -> newFolder(); id == "sort" -> app.show(SortMenu(app, list))
             id == "view" -> turnView()
             id == "all" -> all(); id == "dots" -> options()
             id == "copy" || id == "move" -> app.open(TwoSides(app, marks.toList(), id == "move"))
             id == "share" -> share(marks.toList()); id == "delete" -> app.askTrash(marks.toList()) { marks.clear() }
-            id == "song.prev" -> app.player.previous(); id == "song.next" -> app.player.next(); id == "song.play" -> app.player.toggle()
+            id == "song.prev" -> app.player.previous(); id == "song.next" -> app.player.next(); id == "song.play" || id == "song.at" -> app.player.toggle()
             else -> entry(id)?.let { e -> if (marking) mark(e) else openEntry(e) }
         }
     }
@@ -126,7 +133,10 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         if (e.folder) { enter(e.file); return }
         openFile(app, e.file, list.entries.filter { !it.folder }.map { it.file })
     }
-    fun mark(e: Entry) { if (!marks.remove(e.file)) marks += e.file }
+    fun mark(e: Entry) { if (marks.remove(e.file)) app.sounds.back() else marks += e.file }
+    /** On the line of a song left and right wind it. */
+    override fun move(dir: Btn): Boolean = if (winds && app.player.wind(dir)) true else super.move(dir)
+    override fun goesBack(id: String) = id == "back" || id == "leave"
     fun all() { if (marks.size == list.entries.size) marks.clear() else { marks.clear(); marks.addAll(list.entries.map { it.file }) } }
     override fun holds(id: String) = entry(id) != null
     override fun hold(id: String) { entry(id)?.let(::mark) }
@@ -134,7 +144,7 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
 
     override fun button(b: Btn): Boolean {
         when (b) {
-            Btn.X -> options()
+            Btn.X -> if (list.gone) return false else options()
             Btn.Y -> if (marking) all() else current?.let { if (rows.index(focus.at) == null) focus.at = rows.id(rows.last); mark(it) } ?: return false
             Btn.L1, Btn.R1 -> { val t = tabs; if (t.isEmpty()) return false; val n = tabOpen; val i = if (n < 0) 0 else (n + (if (b == Btn.L1) -1 else 1)).mod(t.size); before.clear(); before += dir to focus.at; go(t[i].dir, null); if (before.size > 1) before.removeAt(0) }
             Btn.L2, Btn.R2 -> { if (current?.kind == Kind.MUSIC && app.player.song != null) { if (b == Btn.L2) app.player.previous() else app.player.next() } else return leap(b == Btn.R2) }
@@ -168,14 +178,14 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         val size = LocalSize.current; val panel = size.width >= 760.dp
         if (app.narrow) Phone() else Frame(this, header = {
             FireHeader(side = app.side, right = { Round(this@FolderScreen, "search", FireIcons.search, "Search"); Clock() }) {
-                FireMark(FireApp.Woodpile, pal, 30.dp, label = null)
+                FireMark(FireApp.Woodpile, pal, 34.dp, label = null)
                 val t = tabs; val keys = app.showsHints
                 FireScrollTabs(t.mapIndexed { i, p -> FireScrollTab("$i", p.name, lineBefore = p.storage && i > 0 && !t[i - 1].storage) }, "$tabOpen", pal, Modifier.weight(1f, false), maxWidth = null, keys = keys, animate = app.animate,
                     onL1 = { app.press(Btn.L1) }, onR1 = { app.press(Btn.R1) }) { i, tab, on -> FireScrollTabLabel(tab, on, lit("tab:$i"), pal, app.animate, Modifier.item(this@FolderScreen, "tab:$i", tab.label)) }
             }
         }, left = { ViewButton() }) {
-            if (!grid || panel.not()) Row(Modifier.fillMaxWidth().padding(horizontal = app.side + 6.dp).height(26.dp), verticalAlignment = Alignment.CenterVertically) { Way(Modifier.weight(1f)); Txt(summary(), FireType.SMALL, pal.sub) }
-            if (grid) Grid(Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(horizontal = app.side).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (!grid || panel.not() || nothing) Row(Modifier.fillMaxWidth().padding(horizontal = app.side + 6.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) { Way(Modifier.weight(1f)); Txt(summary(), FireType.SMALL, pal.sub) }
+            if (list.gone || nothing) Bare(Modifier.weight(1f)) else if (grid) Grid(Modifier.weight(1f)) else Row(Modifier.weight(1f).padding(horizontal = app.side).padding(bottom = FireSpec.EDGE), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Rowss(Modifier.weight(1f).fillMaxHeight())
                 if (panel) Column(Modifier.width(244.dp).fillMaxHeight()) { if (showsSong && current?.kind != Kind.PICTURE && current?.kind != Kind.VIDEO) SongPanel(this@FolderScreen) else current?.takeIf { !marking }?.let { Preview(it) } ?: if (marking) MarkedPanel() else Unit }
             }
@@ -184,12 +194,16 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
 
     @Composable private fun ViewButton() = Round(this, "view", if (grid) FireIcons.list else FireIcons.grid, "View: $viewWord")
 
-    /** Beside the folder's [name], in a header [wide] pixels wide: the place with the number of files, else the place, else nothing. */
+    /** Nothing in here, or the storage is out. */
+    @Composable private fun Bare(m: Modifier) = if (list.gone) State("This storage is not there", "The SD card may be out. Nothing was deleted.", m, FireIcons.save) { Pill(this@FolderScreen, "again", "Try again"); Pill(this@FolderScreen, "leave", "Back") }
+        else State("Nothing in here", "This folder is empty.", m, FireIcons.folder) { Pill(this@FolderScreen, "make", "New folder") }
+
+    /** Beside the folder's [name], in a header [wide] pixels wide: the longest that fits whole. With a controller the place, the number of files and the order; without one the order stands on its button. */
     @Composable private fun longest(name: String, wide: Int): String? { val place = app.wayTo(dir).dropLast(1).lastOrNull()?.first; val ask = androidx.compose.ui.text.rememberTextMeasurer(); val serif = fireTitle(FireType.SCREEN_TITLE, app.pal.text); val sans = fireText(FireType.BODY, app.pal.sub)
         fun long(t: String, s: androidx.compose.ui.text.TextStyle) = ask.measure(t, s, softWrap = false, maxLines = 1).size.width
         // as FireScreenTitle stands: the arrow (44), 12, the name, 14, and this; 2 pixels for what is rounded
         val room = wide - with(androidx.compose.ui.platform.LocalDensity.current) { (44.dp + 12.dp + 14.dp).toPx() } - 2 - long(name, serif)
-        return listOf(listOfNotNull(place, amount()).joinToString(", "), place ?: "").firstOrNull { it.isNotEmpty() && long(it, sans) <= room } }
+        return listOfNotNull(if (app.wideRow) null else listOfNotNull(place, summary().ifEmpty { null }).joinToString(", "), listOfNotNull(place, amount()).joinToString(", "), place ?: "").firstOrNull { it.isNotEmpty() && long(it, sans) <= room } }
 
     /** "23 files", or null before they are counted. */
     private fun amount(): String? { val l = list; return if (!l.ready || l.gone) null else if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else null }
@@ -202,7 +216,8 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         Row(m.padding(end = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             w.takeLast(4).forEachIndexed { k, (n, _) -> val i = k + w.size - minOf(4, w.size); val last = i == w.lastIndex; val lit = lit("way:$i"); val shape = RoundedCornerShape(50)
                 if (k > 0) FireIcon(FireIcons.forward, pal.sub, size = 12.dp)
-                Txt(n, FireType.SMALL, if (lit) pal.onFocus else if (last) pal.text else pal.sub, (if (last) Modifier else Modifier.item(this@FolderScreen, "way:$i", n)).fireFocus(lit, FireFocusKind.Dense, 12.dp, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate).padding(horizontal = 6.dp, vertical = 2.dp).weight(1f, false))
+                // as high as a finger needs, and drawn as small as before
+                Txt(n, FireType.SMALL, if (lit) pal.onFocus else if (last) pal.text else pal.sub, (if (last) Modifier else Modifier.reach(40.dp).item(this@FolderScreen, "way:$i", n).height(40.dp).wrapContentHeight()).fireFocus(lit, FireFocusKind.Dense, 12.dp, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate).padding(horizontal = 6.dp, vertical = 2.dp).weight(1f, false))
             }
         }
     }
@@ -211,15 +226,13 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
     fun Rowss(m: Modifier) {
         val l = list; val now = app.device.now(); val h24 = app.device.h24()
         Follow(this, rows, app.animate)
-        Box(m.card(app).padding(horizontal = 6.dp, vertical = 6.dp)) {
-            if (l.gone) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { Nothing("This storage is not there", "The SD card may be out. Nothing was deleted.", Modifier.weight(1f), FireIcons.save); Pill(this@FolderScreen, "again", "Look again", Modifier.padding(bottom = 16.dp)) }
-            else if (l.ready && l.entries.isEmpty()) Nothing("Nothing in here", "Options can make a new folder.", icon = FireIcons.folder)
-            else LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(vertical = 2.dp)) {
+        Box(m.card(app).padding(horizontal = 6.dp)) {
+            LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = LIST_PAD) {
                 items(l.entries.size, key = { l.entries[it].file.path }) { i -> val e = l.entries[i]; val id = rows.id(i)
                     if (e.folder) LaunchedEffect(e.file) { l.count(e) }
                     val n = if (e.folder) l.counts[e.file.path].orEmpty() else Words.size(e.size); val d = Words.date(e.time, now, h24)
                     FileRow(this@FolderScreen, id, e.name, e.kind.icon, Modifier.item(this@FolderScreen, id), sub = listOf(n, d).filter { it.isNotEmpty() }.joinToString(" · "), middle = d, right = n, picked = if (marking) e.file in marks else null, playing = e.file == app.player.song,
-                        trailing = if (app.narrow && !marking) ({ Box(Modifier.size(44.dp).item(this@FolderScreen, "more:$i", "Options of ${e.name}"), contentAlignment = Alignment.Center) { FireIcon(FireIcons.more, fireInk(lit(id), app.pal.onFocusSub, app.pal.sub, app.animate), size = 22.dp) } }) else null)
+                        trailing = if (app.wideRow && !marking) ({ RowDots(this@FolderScreen, "more:$i", "Options of ${e.name}", lit(id)) }) else null)
                 }
             }
         }
@@ -227,16 +240,16 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
 
     @Composable
     private fun Grid(m: Modifier) {
-        val pal = app.pal; val l = list; val gap = if (app.narrow) 12.dp else 14.dp
+        val pal = app.pal; val l = list; val gap = 14.dp
         Follow(this, rows, app.animate)
-        LazyColumn(m.fillMaxWidth().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(start = app.side, end = app.side, top = 4.dp, bottom = FireSpec.EDGE)) {
+        LazyColumn(m.fillMaxWidth().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(start = app.side, end = app.side, top = FireSpec.EDGE, bottom = FireSpec.EDGE)) {
             groups.forEach { g ->
-                item(key = "h" + g.title) { Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp, bottom = 8.dp)) { Caps(g.title, pal.text, Modifier.weight(1f)); val c = current; val here = c != null && rows.index(focus.at)?.let { i -> g.lines.any { i in it } } == true
+                item(key = "h" + g.title) { Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 8.dp)) { Caps(g.title, pal.text, Modifier.weight(1f)); val c = current; val here = c != null && rows.index(focus.at)?.let { i -> g.lines.any { i in it } } == true
                     FileName(if (here) "${c!!.name}, ${if (c.folder) "folder" else Words.size(c.size)}" else g.note, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), pal.sub) } }
                 items(g.lines.size, key = { l.entries.getOrNull(g.lines[it].first)?.file?.path ?: "x$it" }) { n -> val r = g.lines[n]
                     Row(Modifier.fillMaxWidth().padding(bottom = gap), Arrangement.spacedBy(gap)) {
                         for (i in r) { val e = l.entries.getOrNull(i) ?: continue; val id = rows.id(i)
-                            FirePictureTile(pal, lit(id), e.file in marks, Modifier.weight(1f).aspectRatio(1.44f).item(this@FolderScreen, id, e.name), radius = 14.dp, animate = app.animate) { Thumb(e) } }
+                            FirePictureTile(pal, lit(id), e.file in marks, Modifier.weight(1f).aspectRatio(1.44f).item(this@FolderScreen, id, e.name), radius = 14.dp, animate = app.animate) { Thumb(e, lit = lit(id) && app.animate) } }
                         repeat(columns - r.count()) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -269,47 +282,39 @@ class FolderScreen(app: App, start: File, focusOn: File? = null) : Layer(app, "f
         Frame(this, header = {
             FireHeader(side = app.side, right = { if (marking) Pill(this@FolderScreen, "all", if (marks.size == list.entries.size) "None" else "All")
                 // without a controller there is no X and no Start: a finger finds here what only they lead to
-                if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() } }) {
+                if (app.wideRow) { if (marking) Round(this@FolderScreen, "dots", FireIcons.more, "Options of ${marks.size} marked") else ViewButton() }; Clock() }) {
                 val name = if (marking) "${marks.size} marked" else app.nameOf(dir)
-                val title: @Composable (String?) -> Unit = { sub -> FireScreenTitle(name, pal, sub = sub, onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate) }
+                val title: @Composable (String?) -> Unit = { sub -> FireScreenTitle(name, pal, sub = sub, onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@FolderScreen, "back"), animate = app.animate, fileName = !marking) }
                 val size = if (marking) Words.size(list.entries.filter { it.file in marks }.sumOf { it.size }) else null
-                if (!app.wideRow) title(size ?: listOfNotNull(app.wayTo(dir).dropLast(1).lastOrNull()?.first, summary().ifEmpty { null }).joinToString(", "))
-                // beside "View" there is less room, and the order stands on its button below: the longest that fits whole
-                else BoxWithConstraints { title(size ?: longest(name, constraints.maxWidth)) }
+                // beside the time or "View" there is less room: the longest that fits whole
+                BoxWithConstraints { title(size ?: longest(name, constraints.maxWidth)) }
             }
-        }, left = {
-            if (marking) listOf(Triple("copy", "Copy", FireIcons.copy), Triple("move", "Move", FireIcons.move), Triple("share", "Share", FireIcons.share), Triple("delete", "Delete", FireIcons.trash)).forEach { (id, w, ic) -> BigKey(this@FolderScreen, id, w, ic, Modifier.weight(1f)) }
-            else { Pill(this@FolderScreen, "new", "New folder"); Pill(this@FolderScreen, "sort", list.sort.words); Spacer(Modifier.weight(1f)); Round(this@FolderScreen, "search", FireIcons.search, "Search") }
-        }, wide = {
+        }, left = if (marking) null else ({ ViewButton() }), keep = marking, wide = {
             if (marking) { Wide(this@FolderScreen, "copy", "Copy", icon = FireIcons.copy); Wide(this@FolderScreen, "move", "Move", icon = FireIcons.move); Wide(this@FolderScreen, "share", "Share", icon = FireIcons.share); Wide(this@FolderScreen, "delete", "Delete", icon = FireIcons.trash) }
             else { Wide(this@FolderScreen, "new", "New folder"); Wide(this@FolderScreen, "sort", list.sort.words) }
         }, end = if (marking) null else ({ WideSearch(this@FolderScreen) })) {
-            Column(Modifier.weight(1f).padding(horizontal = if (grid) 0.dp else 12.dp).padding(bottom = 6.dp)) {
-                if (grid) Grid(Modifier.weight(1f)) else Rowss(Modifier.weight(1f).fillMaxWidth())
-                if (showsSong) SongStrip(this@FolderScreen)
+            Column(Modifier.weight(1f).padding(horizontal = if (grid) 0.dp else app.side).padding(top = if (grid) 0.dp else FireSpec.EDGE, bottom = if (grid && !showsSong) 0.dp else FireSpec.EDGE)) {
+                if (list.gone || nothing) Bare(Modifier.weight(1f)) else if (grid) Grid(Modifier.weight(1f)) else Rowss(Modifier.weight(1f).fillMaxWidth())
+                if (showsSong) Box(Modifier.padding(horizontal = if (grid) app.side else 0.dp)) { SongStrip(this@FolderScreen) }
             }
         }
     }
 }
 
-/** A button with its icon over its word, for a phone's bar. */
-@Composable
-fun BigKey(layer: Layer, id: String, word: String, icon: List<String>, m: Modifier) {
-    val app = layer.app; val pal = app.pal; val lit = layer.lit(id); val shape = RoundedCornerShape(18.dp)
-    Column(m.fireFocus(lit, FireFocusKind.Dense, 18.dp, pal, app.animate).height(58.dp).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(layer, id, word), Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        FireIcon(icon, fireInk(lit, pal.onFocusAccent, pal.text, app.animate), size = 20.dp); Txt(word, FireType.SMALL, fireInk(lit, pal.onFocus, pal.text, app.animate))
-    }
-}
+/** The room above the first and below the last row of a list, inside its box. */
+val LIST_PAD = PaddingValues(vertical = FireSpec.EDGE)
+/** A finger reaches it in this height, while it takes only the room it is drawn in. */
+fun Modifier.reach(high: androidx.compose.ui.unit.Dp) = layout { m, c -> val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)); val h = high.roundToPx(); val room = minOf(h, c.maxHeight); layout(p.width, room) { p.place(0, (room - h) / 2) } }
 
 /** A small picture of a file: the picture itself, a moment of a video, or its icon. */
 @Composable
-fun Thumb(e: Entry, px: Int = 320) {
+fun Thumb(e: Entry, px: Int = 320, /** It has the focus: a long name scrolls by. */ lit: Boolean = false) {
     val pal = LocalApp.current.pal
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (e.kind == Kind.PICTURE || e.kind == Kind.VIDEO) {
             FireIcon(e.kind.icon, pal.sub, size = 26.dp)
             AsyncImage(ImageRequest.Builder(LocalContext.current).data(e.file).memoryCacheKey(e.file.path + e.time).size(px).build(), e.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { FireIcon(e.kind.icon, pal.text, size = 26.dp); FileName(e.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), pal.sub, Modifier.padding(horizontal = 8.dp)) }
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { FireIcon(e.kind.icon, pal.text, size = 26.dp); if (lit) Txt(e.name, FireType.SMALL, pal.sub, Modifier.padding(horizontal = 8.dp).fireLongName(true, true)) else FileName(e.name, fireText(FireType.SMALL, androidx.compose.ui.graphics.Color.Unspecified), pal.sub, Modifier.padding(horizontal = 8.dp)) }
     }
 }
 

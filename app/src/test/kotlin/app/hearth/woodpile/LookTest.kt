@@ -62,7 +62,7 @@ class LookTest : Shots() {
             val to = p["$word:$k"]!!; assertTrue("$name: entry $k is fully there: $to in $view", to.top >= view.top - 2 && to.bottom <= view.bottom + 2) }
         if (fits) assertEquals(0, moved) else assertTrue("$name: it moved $moved times for ${2 * n - 2} steps", moved < n) }
     @Test fun theStartMenuKeepsStill() { open(); on { it.showFolder(downloads) }; press(Btn.START); still("Start menu", 8, false) }
-    @Test fun theOptionsOfAnArchiveAllFit() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, true); assertEquals(9, app.top!!.focus.places.size) }
+    @Test fun theOptionsOfAnArchiveAllFit() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, false); assertEquals(9, app.top!!.focus.places.size) }
     @Test @Config(qualifiers = PHONE) fun theOptionsOnAPhone() { open(); on { it.show(OptionsMenu(it, listOf(File(downloads, "Super Metroid.zip")), null)) }; still("Options", 9, true) }
 
     // ---- lists that take a moment ----

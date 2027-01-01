@@ -44,8 +44,9 @@ class WalkTest : Shots() {
         on { it.goHome(); it.open(SearchScreen(it, null)) }; sound("search")
         // windows
         on { it.goHome(); it.showFolder(downloads) }
-        for (w in listOf<(App) -> Layer>({ OptionsMenu(it, listOf(File(downloads, "Campfire.mp3")), null) }, { StartMenu(it, it.screen!!) }, { PackQuestion(it, listOf(File(downloads, "Campfire.mp3"))) {} }, { UnpackQuestion(it, File(downloads, "Super Metroid.zip"), null) }, { TrashQuestion(it, listOf(File(downloads, "Campfire.mp3")), "Cauldron") {} }, { SliderWindow(it, "Volume", 40) {} }, { CrashScreen(it, "x") },
+        for (w in listOf<(App) -> Layer>({ OptionsMenu(it, listOf(File(downloads, "Campfire.mp3")), null) }, { StartMenu(it, it.screen!!) }, { PackQuestion(it, listOf(File(downloads, "Campfire.mp3"))) {} }, { UnpackQuestion(it, File(downloads, "Super Metroid.zip"), null) }, { TrashQuestion(it, listOf(File(downloads, "Campfire.mp3")), "Cauldron") {} }, { SliderWindow(it, "Volume", 40) {} },
             { ClashQuestion(it, Clash(File(downloads, "Campfire.mp3"), File(downloads, "Speedrun.mp4"), false, true, 3)) {} })) { on { it.show(w(it)) }; reach(app.top!!::class.simpleName!!); on { it.closeAll() } }
+        on { it.goHome(); it.crashed("x") }; reach("crash"); press(Btn.B); assertTrue(app.top is HomeScreen)
         on { it.startTour() }; for (i in 1..5) { sound("tour $i"); press(Btn.A) }; assertTrue("the tour is over", app.overlays.isEmpty()); sound("after the tour")
     }
     @Test fun everythingCanBeReached() = everywhere(false)
@@ -109,7 +110,7 @@ class WalkTest : Shots() {
         pile.notes = false; File(pile.card.root, "Hearth/Backups/woodpile-backup-20261220-101010.json").writeText(Backups.text(Settings(theme = "Light", accent = 3, matchHearth = true, confirmIsB = false)))
         open(s = { it.copy(setupDone = false) }) { it.withHearth() }
         val s = app.screen as SetupScreen; press(Btn.UP); on { a -> a.top!!.focus.at = "match" }; press(Btn.A, Btn.A); assertFalse(app.s.matchHearth) // set by hand, and off again
-        on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals(SetupScreen.Step.FILES, s.step); assertEquals("the backup is offered first", "backup", at); press(Btn.A); settle(100)
+        on { a -> a.top!!.focus.at = "next" }; press(Btn.A); assertEquals(SetupScreen.Step.FILES, s.step); assertEquals("the backup is offered first", "backup", at); press(Btn.A); assertEquals("it asks, with the focus on Cancel", "b:0", at); press(Btn.A); assertEquals("nothing happened", "Dark", app.s.theme); press(Btn.A, Btn.RIGHT, Btn.A); settle(100)
         assertEquals("the setup goes on", SetupScreen.Step.EXTRAS, s.step); assertEquals("and stands on what comes next", "note", at); assertEquals("Light", app.s.theme); assertFalse("set by hand, so it stays", app.s.matchHearth); assertFalse(app.s.setupDone); sound("after the backup")
         press(Btn.B); assertEquals(SetupScreen.Step.FILES, s.step); assertNotEquals("backup", at); sound("one step back")
     }

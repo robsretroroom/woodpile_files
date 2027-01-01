@@ -39,8 +39,10 @@ class SetupScreen(app: App) : Layer(app, "") {
         Step.FILES -> id == "next" || id == "back" || id == "access" || id == "backup" && backupName != null
         Step.EXTRAS -> id == "next" || id == "back" || id == "note" || id == "install"
         Step.LOOK -> id == "next" || id == "back" || id.startsWith("theme:") && id.drop(6).toInt() in THEMES.indices || id.startsWith("acc:") && id.drop(4).toInt() in Accents.colors.indices
-        Step.DONE -> id == "back" || id == "open"
+        Step.DONE -> id == "back" || id == "open" || id in tasks
     }
+    /** What can still be allowed on the last step, what is missing first. Nothing when all of it is there. */
+    private val tasks: List<String> get() { val l = listOf("access", "note", "install"); val open = l.filter { !done(it) }; return if (open.size < 2) open else open + l.filter { done(it) } }
     /** What comes next on this step: the first thing still to do, else the way on. */
     override fun home(): String = when (step) {
         Step.WELCOME -> if (app.link.there) (if (app.s.matchHearth) "next" else "match") else if (asksButton && app.s.confirmLetter.isEmpty()) "confirm" else "next"
@@ -55,6 +57,7 @@ class SetupScreen(app: App) : Layer(app, "") {
     override fun back(): Boolean { if (step != Step.WELCOME) { go(-1); return true }; if (again) { app.close(this); return true }; app.askClose(); return true }
 
     private fun byHand(what: String) = app.change { it.copy(setupByHand = (it.setupByHand - what) + what) }
+    override fun goesBack(id: String) = id == "back"
     override fun press(id: String) { when {
         id == "next" -> go(1); id == "back" -> { app.sounds.back(); go(-1) }
         id == "match" -> { byHand("match"); app.change { it.copy(matchHearth = !it.matchHearth) }; app.link.applySound() }
@@ -63,7 +66,7 @@ class SetupScreen(app: App) : Layer(app, "") {
         id == "access" -> if (app.grants.files) focus.at = home() else app.device.askFiles()
         id == "note" -> if (app.grants.notes) focus.at = home() else app.device.askNotifications()
         id == "install" -> if (app.grants.install) focus.at = home() else app.device.askInstall()
-        id == "backup" -> backup?.let { f -> app.backups.restore(f, { n -> keep(app.s, n) }) { restored = true; look(); go(1) } }
+        id == "backup" -> backup?.let { f -> app.backups.askRestore(f, { n -> keep(app.s, n) }) { restored = true; look(); go(1) } }
         id.startsWith("theme:") -> app.change { it.copy(theme = THEMES[id.drop(6).toInt()]) }
         id.startsWith("acc:") -> app.change { it.copy(accent = id.drop(4).toInt()) }
         id == "open" -> finish()
@@ -99,27 +102,31 @@ class SetupScreen(app: App) : Layer(app, "") {
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
             Strip()
             FireSetupFrame(FireApp.Woodpile, pal, l.map { it.word }, i, title(), modifier = Modifier.weight(1f), text = text(), compact = app.narrow, upright = tall, animate = app.animate, content = {
-                if (step != Step.DONE) Column(Modifier.weight(1f, false).wider().fireListFade(scroll).verticalScroll(scroll).padding(vertical = 8.dp, horizontal = FireSpec.EDGE), Arrangement.spacedBy(12.dp)) { when (step) {
-                    Step.WELCOME -> { if (app.link.there) { Row("match", "Match Hearth", "Colours, accent and sound volume come from Hearth", app.s.matchHearth); Row("layout", "Use Hearth’s button layout", "The same button confirms in both", app.s.hearthButtons) }
-                        if (asksButton) { val sub = if (app.s.confirmLetter.isNotEmpty()) "${app.letters.value}. Press to change" else "Press here, then press the button you use to confirm"
-                            // below Hearth's two rows it is a row like them, else a card as in the other steps
-                            if (app.link.there) Row("confirm", "Confirm button", sub, null) else Cards { m -> Opt("confirm", "Confirm button", sub, m, null) } } }
-                    Step.FILES -> { val a = app.grants.files; Cards { m -> Opt("access", "File access", if (a) "Allowed" else "Android asks on its own page", m, FireSetupTask(a, !a)); val b = backupName; if (b != null) Opt("backup", "Restore a backup", "Found in the Hearth folder, from $b", m, null) else if (restored) Opt("backup.done", "Backup restored", "Your settings and pinned folders are back", m, FireSetupTask(true)) } }
-                    Step.EXTRAS -> { val n = app.grants.notes; val k = app.grants.install; Cards { m -> Opt("note", "Notifications", if (n) "Allowed" else "Long copies, and buttons for your music", m, FireSetupTask(n, !n)); Opt("install", "Install apps", if (k) "Allowed" else "For APK files and new versions of Woodpile", m, FireSetupTask(k, n && !k)) } }
+                if (step == Step.WELCOME && app.link.there) FireSetupRows(pal, Modifier.weight(1f, false), scroll) {
+                    Row("match", FireHearthWords.MATCH, FireHearthWords.matchSub(), app.s.matchHearth); Row("layout", FireHearthWords.LAYOUT, FireHearthWords.LAYOUT_SUB, app.s.hearthButtons); if (asksButton) Row("confirm", FireHearthWords.CONFIRM, confirmSub(), null) }
+                else if (step == Step.DONE) { val t = tasks; if (t.size == 1) Column(Modifier.weight(1f, false).wider().fireListFade(scroll).verticalScroll(scroll).padding(vertical = 8.dp, horizontal = FireSpec.EDGE)) { Cards { m -> Task(t[0], m) } }
+                    else if (t.size > 1) FireSetupRows(pal, Modifier.weight(1f, false), scroll) { t.forEach { id -> val (n, sub) = task(id); val ok = done(id); FireSettingRow(n, pal, lit(id), Modifier.follow(this@SetupScreen, id).item(this@SetupScreen, id, n), sub = if (ok) "Allowed" else sub, ember = ok, animate = app.animate) } } }
+                else Column(Modifier.weight(1f, false).wider().fireListFade(scroll).verticalScroll(scroll).padding(vertical = 8.dp, horizontal = FireSpec.EDGE), Arrangement.spacedBy(12.dp)) { when (step) {
+                    // below Hearth's two rows it is a row like them, else a card as in the other steps
+                    Step.WELCOME -> if (asksButton) Cards { m -> Opt("confirm", FireHearthWords.CONFIRM, confirmSub(), m, null) }
+                    Step.FILES -> { val a = app.grants.files; Cards { m -> Task("access", m, !a); val b = backupName; if (b != null) Opt("backup", "Restore a backup", "Found in the Hearth folder, from $b", m, null) else if (restored) Opt("backup.done", "Backup restored", "Your settings and pinned folders are back", m, FireSetupTask(true)) } }
+                    Step.EXTRAS -> { val n = app.grants.notes; val k = app.grants.install; Cards { m -> Task("note", m, !n); Task("install", m, n && !k) } }
                     else -> { Themes(this@SetupScreen, app.s.theme); FireSettingGroupPlain("Accent colour · " + Accents.words(focus.at.removePrefix("acc:").toIntOrNull() ?: app.accent)); Swatches(this@SetupScreen, if (app.narrow) 3.dp else 9.dp) }
                 } }
             }) {
                 if (step != Step.WELCOME) Wide(this@SetupScreen, "back", "Back", key = if (app.controller) app.letter(Btn.B) else null)
-                when (step) { Step.DONE -> Wide(this@SetupScreen, "open", "Open my files", main = true)
+                when (step) { Step.DONE -> Wide(this@SetupScreen, "open", if (app.grants.files) "Open my files" else "Open Woodpile", main = true)
                     // "Skip" is no main action: it stays glass
                     else -> { val word = fireSetupNext(step == Step.FILES || step == Step.EXTRAS, if (step == Step.FILES) app.grants.files else app.grants.notes && app.grants.install); Wide(this@SetupScreen, "next", word, main = word == "Next") } }
             }
         }
     }
-    @Composable private fun Row(id: String, title: String, sub: String, on: Boolean?) { val pal = app.pal; val lit = lit(id); val shape = RoundedCornerShape(FireSpec.CARD_RADIUS)
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().follow(this, id).fireFocus(lit, FireFocusKind.Grow, FireSpec.CARD_RADIUS, pal, app.animate).clip(shape).fireFocusFill(lit, pal, shape, app.animate, Modifier.fireGlass(pal, shape)).item(this, id, title).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(title, FireType.SETUP_CHOICE, fireInk(lit, pal.onFocus, pal.text, app.animate), weight = FontWeight.SemiBold); Txt(sub, FireType.SMALL, fireInk(lit, pal.onFocusSub, pal.sub, app.animate), lines = 2) }
-            if (on != null) FireSwitch(on, pal, onFocusFill = lit) } }
+    /** A task of the setup: its name, and what it is for. */
+    private fun task(id: String) = when (id) { "access" -> "File access" to "Android asks on its own page"; "note" -> "Notifications" to "Long copies, and buttons for your music"; else -> "Install apps" to "For APK files and new versions of Woodpile" }
+    @Composable private fun Task(id: String, m: Modifier, next: Boolean = true) { val (n, sub) = task(id); val ok = done(id); Opt(id, n, if (ok) "Allowed" else sub, m, FireSetupTask(ok, next)) }
+    private fun confirmSub() = if (app.s.confirmLetter.isNotEmpty()) FireHearthWords.confirmSet(app.letters.confirm) else FireHearthWords.CONFIRM_SUB
+    /** One of Hearth's rows on the first step. */
+    @Composable private fun Row(id: String, title: String, sub: String, on: Boolean?) = FireSettingRow(title, app.pal, lit(id), Modifier.follow(this, id).item(this, id, title), sub = sub, animate = app.animate) { if (on != null) FireSwitch(on, app.pal, onFocusFill = lit(id)) }
     /** Two cards beside each other and equally high; under each other on a phone held upright. One alone is as wide as half the row. */
     @Composable private fun Cards(content: @Composable (Modifier) -> Unit) {
         if (tall) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.fillMaxWidth()) }
@@ -136,4 +143,4 @@ class SetupScreen(app: App) : Layer(app, "") {
 @Composable
 fun Themes(l: Layer, now: String) { val app = l.app; val pal = app.pal; val shape = RoundedCornerShape(50)
     Row(Modifier.fireGlass(pal, shape).padding(3.dp)) { THEMES.forEachIndexed { i, t -> val lit = l.lit("theme:$i"); val on = t == now
-        Box(Modifier.fireFocus(lit, FireFocusKind.Grow, 17.dp, pal, app.animate).height(34.dp).clip(shape).fireFocusFill(lit, pal, shape, app.animate, if (on) Modifier.background(pal.text.copy(alpha = 0.14f), shape) else Modifier).item(l, "theme:$i", t).padding(horizontal = if (app.narrow) 11.dp else 16.dp), contentAlignment = Alignment.Center) { Txt(t, FireType.SMALL, fireInk(lit, pal.onFocus, pal.text, app.animate)) } } } }
+        Box(Modifier.fireFocus(lit, FireFocusKind.Dense, 17.dp, pal, app.animate).height(34.dp).clip(shape).fireFocusFill(lit, pal, shape, app.animate, if (on) Modifier.background(pal.text.copy(alpha = 0.14f), shape) else Modifier).item(l, "theme:$i", t).padding(horizontal = if (app.narrow) 11.dp else 16.dp), contentAlignment = Alignment.Center) { Txt(t, FireType.SMALL, fireInk(lit, pal.onFocus, pal.text, app.animate)) } } } }

@@ -47,7 +47,9 @@ class Backups(private val app: App) {
             if (new) app.change { it.copy(lastBackup = app.device.now(), lastPrint = t) }; then(r) } }
     fun due(s: Settings, now: Long): Boolean = s.weeklyBackup && s.setupDone && (s.lastBackup > now || now - s.lastBackup >= WEEK) && text(s) != s.lastPrint
     fun weekly() { val now = app.device.now(); if (due(app.s, now)) app.work({ runCatching { write() }.getOrNull() }) { f -> if (f != null) app.change { it.copy(lastBackup = now, lastPrint = text(it)) } } }
-    fun now() = app.work({ runCatching { write() } }) { r -> r.onSuccess { f -> if (f == null) app.say("Hearth folder not found", false) else { app.change { it.copy(lastBackup = app.device.now(), lastPrint = text(it)) }; app.say("Backup saved in the Hearth folder") } }.onFailure { app.say("The backup could not be saved", false) } }
+    fun now() = app.work({ runCatching { write() } }) { r -> r.onSuccess { f -> if (f == null) app.say("Hearth folder not found", false) else { app.change { it.copy(lastBackup = app.device.now(), lastPrint = text(it)) }; app.say("Backup saved in the Hearth folder") } }.onFailure { app.log(it); app.say("The backup could not be saved. There may be no room", false) } }
+    /** Asks first: what the backup replaces, and what stays. */
+    fun askRestore(f: File, keep: (Settings) -> Settings = { it }, then: () -> Unit = {}) = app.show(Question(app, "Restore the backup from ${day(f)}?", "Your settings and pinned folders of today are replaced by the ones in the backup. What belongs to this device stays.", listOf(Act("Cancel"), Act("Restore", main = true) { restore(f, keep, then) }), 0))
     /** [keep] puts back what was set by hand in this setup. */
     fun restore(f: File, keep: (Settings) -> Settings = { it }, then: () -> Unit = {}) = app.work({ runCatching { f.readText() }.getOrNull() }) { t -> val n = t?.let { merged(app.s, it) }; if (n == null) app.say("This backup can’t be read", false) else { app.change { keep(n) }; app.link.applySound(); app.refresh(); app.say("Restored"); then() } }
 }
