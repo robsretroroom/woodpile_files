@@ -138,7 +138,7 @@ class VideoScreen(app: App, val file: File, val engine: VideoEngine = app.newVid
                     val measure = rememberTextMeasurer(); val look = fireText(FireType.BUTTON, Color.Unspecified, FontWeight.SemiBold)
                     val pills: @Composable (Modifier) -> Unit = { m -> BoxWithConstraints(m) { val room = constraints.maxWidth; val d = LocalDensity.current; val long = words(false)
                         val fits = with(d) { long.sumOf { (_, w) -> measure.measure(w, look, softWrap = false, maxLines = 1).size.width + 1 + 44.dp.roundToPx() } + 10.dp.roundToPx() * (long.size - 1) } <= room
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.End)) { (if (fits) long else words(true)).forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.weight(1f, false).item(this@VideoScreen, id, w), animate = app.animate) } } } }
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.End)) { (if (fits) long else words(true)).forEach { (id, w) -> FireButton(w, pal, lit(id), Modifier.item(this@VideoScreen, id, w), animate = app.animate) } } } }
                     pills(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 10.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(bottom = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { PlayKey(app, pal, engine.playing, lit("play"), 46.dp, Modifier.item(this@VideoScreen, "play", if (engine.playing) "Pause" else "Play")); Seek(pal, Modifier.weight(1f)) }
                     if (app.showsHints) FireBottomBar(pal, hintsOf(this@VideoScreen), side = app.side, band = false) else Spacer(Modifier.height(20.dp))

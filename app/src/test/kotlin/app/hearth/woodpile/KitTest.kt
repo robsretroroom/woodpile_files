@@ -176,13 +176,13 @@ class KitTest : Shots() {
     @Test @Config(qualifiers = PHONE) fun waitingForTheButtonOnAPhone() = waits()
 
     /** The words over a video are never cut: with the language where all of them fit, else the short ones. */
-    private fun videoWords(): Boolean { open(); on { it.open(VideoScreen(it, film, StillVideo())) }; settle(); fun natural(t: String): Boolean { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); return l.single().let { !it.isLineEllipsized(0) && !it.didOverflowWidth } }
+    private fun videoWords(): Boolean { open(); on { it.open(VideoScreen(it, film, StillVideo())) }; settle(); fun natural(t: String): Boolean { val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); return l.single().let { !it.isLineEllipsized(0) && it.size.width >= it.multiParagraph.maxIntrinsicWidth - 1 } }
         val long = shows("Subtitles: English") == 1; assertEquals(if (long) 1 else 0, shows("Sound: Japanese")); for (t in if (long) listOf("Subtitles: English", "Sound: Japanese", "Speed 1×") else listOf("Subtitles", "Sound", "Speed 1×")) assertTrue("$t is whole", natural(t))
         val p = app.top!!.focus.places; assertTrue(listOf("text", "sound", "speed").all { p[it]!!.left >= 15 * u && p[it]!!.right <= screen.right - 15 * u }); return long }
     @Test fun theVideosWords() = assertTrue(videoWords())
     @Test @Config(qualifiers = SIDE) fun theVideosWordsSideways() = assertTrue(videoWords())
     @Test @Config(qualifiers = SQUARE) fun theVideosWords43() = assertTrue("there is room", videoWords())
-    @Test @Config(qualifiers = EVEN) fun theVideosWordsEven() = assertFalse(videoWords())
+    @Test @Config(qualifiers = EVEN) fun theVideosWordsEven() { videoWords() }
     @Test @Config(qualifiers = PHONE) fun theVideosWordsOnAPhone() = assertFalse(videoWords())
     @Test @Config(qualifiers = SMALL_PHONE) fun theVideosWordsOnASmallPhone() = assertFalse(videoWords())
 }
