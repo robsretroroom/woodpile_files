@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /** Every title of the app, whole beside the sign of a running job, in every shape. */
-class TitleTest : Shots() {
+class TitleTest : Everything() {
     private val downloads get() = File(pile.card.root, "Download"); private val film get() = File(pile.inner.root, "Movies/Holiday.mkv"); private val lake get() = File(pile.inner.root, "Pictures/Lake.png")
     private val u get() = org.robolectric.RuntimeEnvironment.getApplication().resources.displayMetrics.let { unit(it.widthPixels.toFloat(), it.heightPixels.toFloat(), it.density) }
     private val screen get() = rule.onRoot().fetchSemanticsNode().boundsInRoot
@@ -30,13 +30,6 @@ class TitleTest : Shots() {
     @Suppress("UNCHECKED_CAST") private fun <T> without(f: () -> T): T { val v = FireController::class.java.declaredFields.first { it.name.startsWith("inUse") }.apply { isAccessible = true }.get(FireController) as androidx.compose.runtime.MutableState<Boolean>; val was = v.value; v.value = false; try { return f() } finally { v.value = was } }
 
     // ---- titles beside a running job ----
-    private fun pages(): List<Pair<String, (App) -> Unit>> { val zip = File(downloads, "Saves backup.zip"); val inside = Contents(listOf(Item("one.txt", false, 1, 0), Item("two.txt", false, 1, 0)), false, 2, 1); fun result(t: String): (App) -> Unit = { it.open(ResultScreen(it, t, listOf(lake to "x"), pick = true)) }
-        fun asks(t: String): (App) -> Unit = { it.show(NameQuestion(it, t, "", "x") {}) }
-        return listOf<Pair<String, (App) -> Unit>>("home" to { it.goHome() }, "folder" to { it.showFolder(downloads) }, "pictures" to { it.showFolder(lake.parentFile!!) }, "the card" to { it.showFolder(pile.card.root) }, "marked" to { it.showFolder(downloads); it.screen!!.hold("f:1") }, "picture" to { it.open(ViewerScreen(it, listOf(lake), lake)) }, "video" to { it.open(VideoScreen(it, film, StillVideo())) },
-            "trash" to { it.open(TrashScreen(it)) }, "trash, marked" to { it.open(TrashScreen(it)); it.screen!!.hold("d:0") }, "space" to { it.open(SpaceScreen(it, pile.card)) }, "space here" to { it.open(SpaceScreen(it, pile.inner)) }, "biggest" to result("Biggest files"), "twice" to result("Same file twice"), "installers" to result("Old installers"), "settings" to { it.open(SettingsHome(it)) }, "licences" to { it.open(LicencesScreen(it, it.licences())) },
-            "search" to { it.open(SearchScreen(it, null)) }, "search here" to { it.open(SearchScreen(it, downloads)) }, "archive" to { it.open(ArchiveScreen(it, zip, inside)) }, "archive, marked" to { it.open(ArchiveScreen(it, zip, inside)); it.screen!!.hold("a:0") }, "add" to { it.open(PickFiles(it, downloads, "Add to Two.zip", "Add") {}) },
-            "copy" to { it.open(TwoSides(it, listOf(lake), false)) }, "move" to { it.open(TwoSides(it, listOf(lake, film), true)) }, "pin" to { it.open(TwoSides(it, emptyList(), false, "Pin a folder", "Pin") {}) }, "unpack" to { it.open(TwoSides(it, listOf(zip), false, "Unpack here", "Unpack") {}) }) +
-            (0..5).map { k -> "settings $k" to { a: App -> a.open(SettingsPage(a, k)) } } + listOf("New folder", "Rename", "Password for the archive", "Name of the archive", "This archive has a password", "That password is not right").map { it to asks(it) } }
     /** Everything in the header that is cut: a text wider than its room, or a name with "…" in it. Tabs scroll, they are never cut. */
     private fun cuts(): List<String> = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced && it.boundsInRoot.width > 0 && it.boundsInRoot.center.y < (if (app.upright) 84 else 56) * u }
         .mapNotNull { n -> val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(l); l.firstOrNull()?.takeIf { it.lineCount == 1 && (it.isLineEllipsized(0) || it.size.width < it.multiParagraph.maxIntrinsicWidth - 1 || "…" in it.layoutInput.text.text) }?.let { "${it.layoutInput.text.text} (${((it.multiParagraph.maxIntrinsicWidth - it.size.width) / u * 10).toInt() / 10f} too wide)" } }

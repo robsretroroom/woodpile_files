@@ -21,27 +21,12 @@ const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
 const val PHONE_411 = "w411dp-h891dp-port-420dpi"
 
 /** The guide's two tests (every window with its buttons, every list with its fade), the setup's buttons, and the large row of a page. */
-class FitTest : Shots() {
+class FitTest : Everything() {
     private val downloads get() = File(pile.card.root, "Download"); private val picture get() = File(downloads, "Harbor at night.png"); private val zip get() = File(downloads, "Super Metroid.zip")
     private val u get() = org.robolectric.RuntimeEnvironment.getApplication().resources.displayMetrics.let { unit(it.widthPixels.toFloat(), it.heightPixels.toFloat(), it.density) }
     private val sources = File("src/main/kotlin").walk().filter { it.extension == "kt" }.toList()
 
     // ---- every window ----
-    private val json = """[{"tag_name":"v0.10.10","body":"**Small things.** Make a backup first, because this version keeps its settings in another way.\n\n- Copies are faster.\n- The trash shows the way back to every folder it knows.\n- Two small fixes.\n- And more.","assets":[{"name":"Woodpile-0.10.10.apk","browser_download_url":"https://x/a.apk"},{"name":"Woodpile-0.10.10.apk.sha256","browser_download_url":"https://x/a.apk.sha256"}]}]"""
-    private val long = "A picture from the last evening of the summer holidays, with a rather long name (2).png"
-    /** Every window with as much in it as it can have. The names before the comma are the classes. */
-    private fun windows(a: App): List<Pair<String, () -> Window>> { val saves = File(pile.card.root, "Hearth/Saves/snes/Super Metroid.srm"); val named = pile.file(File(downloads, long), 5000, 2.0); fun q(n: String, f: () -> Question) = n to f
-        return listOf(
-            q("Question, trash") { TrashQuestion(a, listOf(named), null) {} }, q("Question, saves") { TrashQuestion(a, listOf(saves), "Cauldron") {} }, q("Question, backups") { TrashQuestion(a, listOf(File(pile.card.root, "Hearth/Backups"), named), "") {} },
-            q("Question, out of Hearth") { Question(a, "Move 340 things out of the Hearth folder?", "Other Firelight apps use this folder and won’t find it any more. A copy leaves everything where it is.", listOf(Act("Cancel"), Act("Move", main = true)), 0) },
-            "ClashQuestion, files" to { ClashQuestion(a, Clash(named, picture, false, true, 4)) {} }, "ClashQuestion, folders" to { ClashQuestion(a, Clash(File(downloads, "Wallpapers"), File(pile.inner.root, "Pictures"), true, true, 12)) {} },
-            "JobWindow" to { JobWindow(a, Running("Copying", 340, null).apply { progress = Progress(11, 340, 1_200_000_000, 4_000_000_000, long) }) },
-            "Troubles, few" to { Troubles(a, Outcome(12, 0, listOf(Failure("/a/$long", Why.TOO_BIG)), false)) }, "Troubles, many" to { Troubles(a, Outcome(12, 0, Why.entries.map { Failure("/a/$long", it) }, false)) },
-            "Choose, order" to { SortMenu(a, Listing(a, downloads)) }, "Choose, with lines" to { Choose(a, "Kind of archive", Packs.words, 0, Packs.subs) {} }, "Choose, long" to { Choose(a, long, List(14) { "Entry $it" }, -1) {} },
-            "ItemMenu, a file" to { OptionsMenu(a, listOf(zip), null) }, "ItemMenu, a long name" to { OptionsMenu(a, listOf(named), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
-            "UnpackQuestion" to { UnpackQuestion(a, zip, null, files = 1200) }, "UpdateQuestion" to { UpdateQuestion(a) }, "ChangesWindow" to { ChangesWindow(a, a.changesText()!!) },
-            "NameQuestion, a name" to { NameQuestion(a, "Name of the archive", long, "Name") {} }, "NameQuestion, a password" to { NameQuestion(a, "That password is not right", "secret", "Password", secret = true) {} },
-            "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "AboutWindow" to { AboutWindow(a) }, q("Question, no backup") { noBackup(a, Backups.Before.OUT) {} }, q("Question, a failed backup") { noBackup(a, Backups.Before.FAILED) {} }, q("Question, no folder") { noBackup(a, Backups.Before.NONE) {} }, "JobWindow, counted" to { JobWindow(a, Running("Deleting", 340, null).apply { progress = Progress(11, 340, 0, 0, long) }) }) }
     /** The items that are buttons; everything else is a row of a list. */
     private fun button(id: String) = id.startsWith("b:") || id in setOf("keep", "skip", "replace", "stop", "hide", "ok", "no", "yes", "go", "done", "copy")
     private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()

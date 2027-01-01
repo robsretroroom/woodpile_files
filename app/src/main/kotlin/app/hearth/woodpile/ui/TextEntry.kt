@@ -42,6 +42,8 @@ class Keys(private val app: App, /** The rows without and with Shift: on a low s
     @Composable fun Draw(layer: Layer, key: Dp, m: Modifier = Modifier, high: Dp = key) = FireKeyGrid(grid, app.pal, if (app.top === layer) at(layer.focus.at) else null, m, key = key, keyHeight = high, gap = if (key < 34.dp) 3.dp else 5.dp, shift = shift, animate = app.animate, keyModifier = { r, c -> Modifier.item(layer, "k:$r:$c") })
 }
 
+private const val SHOW = "Show the password"
+
 /** Asks for a name or a password: with Woodpile's own keys while a controller is in use, else with Android's keyboard. */
 class NameQuestion(app: App, private val title: String, start: String, private val hint: String, private val done: String = "Done", private val select: Boolean = false, private val secret: Boolean = false, private val then: (String) -> Unit) : Window(app, if (app.ownKeys) "k:1:0" else "done") {
     var text by mutableStateOf(start)
@@ -77,11 +79,18 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                         FireScreenTitle(name, pal, size = if (with(d) { wide(name, big).toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
                             onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
-                    val field: @Composable (Modifier) -> Unit = { m -> Column(m, Arrangement.spacedBy(12.dp)) {
+                    val field: @Composable (Modifier) -> Unit = { m -> BoxWithConstraints(m) { val room = constraints.maxWidth; val d = LocalDensity.current; val ask = rememberTextMeasurer()
+                        fun wide(t: String, s: androidx.compose.ui.text.TextStyle) = ask.measure(t, s, softWrap = false, maxLines = 1).size.width + 1
+                        val onButton = fireText(FireType.BUTTON, pal.text, FontWeight.SemiBold); val beside = with(d) { wide("Cancel", onButton) + wide(done, onButton) + 88.dp.roundToPx() + 10.dp.roundToPx() } <= room
+                        // a row's edges (18 each), the gap (14) and the switch (44)
+                        val whole = with(d) { wide(SHOW, fireText(FireType.ROW, pal.text, FontWeight.SemiBold)) + 94.dp.roundToPx() } <= room
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         FireField(shown(), hint, pal, false, Modifier.fillMaxWidth(), icon = null, animate = app.animate, typing = true)
-                        if (secret) FireSettingRow("Show the password", pal, lit("see"), Modifier.item(this@NameQuestion, "see"), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill(this@NameQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
-                    } }
+                        if (secret) FireSettingRow(if (whole) SHOW else "Show it", pal, lit("see"), Modifier.item(this@NameQuestion, "see", SHOW), animate = app.animate) { FireSwitch(seen, pal, onFocusFill = lit("see")) }
+                        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pill(this@NameQuestion, "no", "Cancel", style = FireButtonStyle.Quiet); Pill(this@NameQuestion, "done", done, style = FireButtonStyle.Accent) }
+                        // no room beside each other: under each other, as wide as the field, and what one came for first
+                        else { Pill(this@NameQuestion, "done", done, Modifier.fillMaxWidth(), FireButtonStyle.Accent); Pill(this@NameQuestion, "no", "Cancel", Modifier.fillMaxWidth(), FireButtonStyle.Quiet) }
+                    } } }
                     if (app.upright) Column(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(20.dp)) { field(Modifier); keys.Draw(this@NameQuestion, key) }
                     else Row(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(24.dp)) { keys.Draw(this@NameQuestion, key); field(Modifier.weight(1f)) }
                     FireBottomBar(pal, hintsOf(this@NameQuestion), side = app.side)
