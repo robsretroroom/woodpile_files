@@ -62,4 +62,12 @@ class TitleTest : Shots() {
     /** Short or long, a tap on it opens the job's window, and it is read out whole. */
     @Test @Config(qualifiers = EVEN) fun theShortSign() { open(); for ((page, whole) in listOf<Pair<(App) -> Unit, Boolean>>({ a: App -> a.open(SettingsPage(a, 3)) } to false, { a: App -> a.open(SpaceScreen(a, pile.card)) } to true)) { on { it.closeAll(); it.goHome(); page(it) }; job("Copying", 45); settle(); val s = sign("Copying 45%"); assertEquals(whole, s.width > 52 * u); tap(s.center); assertTrue(app.top is JobWindow) }
         on { it.closeAll(); it.goHome(); it.open(SettingsPage(it, 3)); it.running = Running("Copying", 100, null) }; settle(); tap(app.top!!.let { rule.onNodeWithText("Copying", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center }); on { it.running = null } }
+
+    /** Where not even the short sign leaves room, the title is the kit's smaller one. By finger on a square screen. */
+    private fun small(name: String, page: (App) -> Unit) = without { open(s = { it.copy(controller = 0) }); on(page); job("Copying", 45); settle(); shot(name); on { it.running = null } }
+    @Test @Config(qualifiers = EVEN) fun homeByFinger() = small("home_job_11_touch") { it.goHome() }
+    @Test @Config(qualifiers = EVEN) fun folderByFinger() = small("folder_job_11_touch") { it.showFolder(downloads) }
+    @Test @Config(qualifiers = EVEN) fun markedByFinger() = small("marked_job_11_touch") { it.showFolder(downloads); it.screen!!.hold("f:1") }
+    @Test @Config(qualifiers = EVEN) fun searchHereByFinger() = small("search_job_11_touch") { it.open(SearchScreen(it, downloads)) }
+    @Test @Config(qualifiers = EVEN) fun thePasswordsPage() { open(); on { it.show(NameQuestion(it, "This archive has a password", "", "Password", secret = true) {}) }; shot("password_keys_11"); job("Unpacking", 45); settle(); shot("password_job_11"); on { it.running = null } }
 }

@@ -104,3 +104,4 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 - **The open tab stays whole** beside a running job (`tabsPlace`, `ui/Common.kt`, until the kit does it; `KitTest.theOpenTabStaysWhole…`).
 - **While the confirm button is learned nothing has the focus** (`Layer.noFocus`, `LearnWindow`; `KitTest.waitingForTheButton…`).
 - **The words over a video** are the long ones where they all fit, else the short ones (`KitTest.theVideosWords…`).
+- **Every title is whole beside a running job** (`Clock`, `JobSign`, `titleSize`, `ui/Common.kt`): `TitleTest` opens every page with a title on eight shapes, with and without a job, with 9% and 100%.

@@ -6,7 +6,10 @@
 - Before an update a backup is made even if the weekly one is off. Where there is no Hearth folder for it, Woodpile asks first.
 - An update that is loading can't be started twice. After you allow "Install apps", it goes on by itself.
 - "Check for updates" no longer opens a window by itself: the row says what is new, and a press opens it.
-- The time, the battery and the sign of a running job stand on every page, also over pictures and videos.
+- The time, the battery and the sign of a running job stand on every page, also over pictures and videos. Where a title needs the room, the sign says only "45%".
+- The open tab always stays whole, and the page for free space is called "Space".
+- Over a video the words for subtitles and sound are never cut.
+- While Woodpile waits for the button you confirm with, no button looks chosen. Start cancels.
 - The volume and other values can be cancelled: B brings the old one back.
 - The menu of X opens beside its item, and looks the same everywhere. The Start menu has a new order and ends below the header.
 - With a controller, folders on narrow screens no longer show buttons that are only for a finger.
