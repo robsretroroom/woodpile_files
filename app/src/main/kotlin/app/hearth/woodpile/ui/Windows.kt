@@ -103,7 +103,7 @@ class ClashQuestion(app: App, private val c: Clash, private val answer: (Answer)
     }
     @Composable private fun Side(cap: String, f: File, new: Boolean, h: Boolean, m: Modifier) {
         val pal = app.pal; val shape = RoundedCornerShape(FireSpec.ROW_RADIUS)
-        Column(m.fillMaxHeight().background(pal.bg.copy(alpha = 0.5f), shape).border(1.dp, pal.line, shape).padding(14.dp), Arrangement.spacedBy(3.dp)) { Caps(cap, if (new) pal.accent else pal.text); Txt(Words.moment(f.lastModified(), h)); Txt(if (f.isDirectory) "Folder" else Words.size(f.length()), FireType.SMALL, pal.sub) }
+        Column(m.fillMaxHeight().background(pal.bg.copy(alpha = 0.5f), shape).border(1.dp, pal.line, shape).padding(14.dp), Arrangement.spacedBy(3.dp)) { Caps(cap, if (new) pal.accentText else pal.text); Txt(Words.moment(f.lastModified(), h)); Txt(if (f.isDirectory) "Folder" else Words.size(f.length()), FireType.SMALL, pal.sub) }
     }
 }
 
@@ -167,7 +167,7 @@ open class ItemMenu(app: App, private val title: String, private val sub: String
     override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
     @Composable override fun Draw() { val pal = app.pal; val item = item
-        val card: @Composable () -> Unit = { FirePopupMenu(pal) {
+        val card: @Composable () -> Unit = { FirePopupMenu(pal, animate = app.animate) {
             Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { FileName(title, fireTitle(FireType.MENU_TITLE, androidx.compose.ui.graphics.Color.Unspecified), pal.text); if (sub != null) Txt(sub, FireType.SMALL, pal.sub) }
             Entries(this@ItemMenu, "o", opts) } }
         Layout(card, Modifier.fillMaxSize().padding(top = if (app.upright) 8.dp else FireSpec.HEADER, bottom = 8.dp)) { m, c -> val p = m[0].measure(c.copy(minWidth = 0, minHeight = 0)); val side = app.side.toPx(); val gap = 8.dp.toPx()
@@ -225,7 +225,7 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "m:$i"; return true }
     @Composable override fun Draw() {
         run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = FireSpec.HEADER), contentAlignment = Alignment.BottomEnd) {
-            FireMenuPanel("Menu", app.pal) { Entries(this@StartMenu, "m", opts) }
+            FireMenuPanel("Menu", app.pal, animate = app.animate) { Entries(this@StartMenu, "m", opts) }
         } }
     }
 }

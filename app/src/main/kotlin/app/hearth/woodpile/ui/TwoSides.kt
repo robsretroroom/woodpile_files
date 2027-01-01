@@ -67,7 +67,7 @@ class TwoSides(app: App, what: List<File>, private val move: Boolean, private va
 
     @Composable private fun Side(cap: String, way: List<String>, accent: Boolean, m: Modifier, list: @Composable ColumnScope.() -> Unit) { val pal = app.pal
         Column(m.card(app).then(if (accent) Modifier.border(1.5.dp, pal.accent, RoundedCornerShape(FireSpec.TILE_RADIUS)) else Modifier).padding(8.dp)) {
-            Caps(cap, if (accent) pal.accent else pal.text, Modifier.padding(start = 12.dp, top = 6.dp)); Txt(way.takeLast(3).joinToString(" › "), modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 8.dp)); list() } }
+            Caps(cap, if (accent) pal.accentText else pal.text, Modifier.padding(start = 12.dp, top = 6.dp)); Txt(way.takeLast(3).joinToString(" › "), modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 8.dp)); list() } }
     @Composable override fun Draw() { val pal = app.pal; LaunchedEffect(app.changes) { if (app.changes > 0) { from?.read(); to?.read { settle() } } }
         val title = ask ?: "$verb ${if (picked.size == 1) picked[0].name else Words.count(picked.size) + if (picked.none { it.isDirectory }) " files" else " things"}"
         val toList: @Composable ColumnScope.() -> Unit = { Follow(this@TwoSides, toRows, app.animate); val l = to

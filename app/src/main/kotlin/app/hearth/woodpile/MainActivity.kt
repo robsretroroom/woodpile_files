@@ -58,9 +58,9 @@ class MainActivity : ComponentActivity() {
     private fun received(i: Intent?) { if (i?.action != Intent.ACTION_VIEW) { app.startedAlone(); return }; val u: Uri = i.data ?: return; val t = i.type
         app.work({ device.received(u, t) }) { f -> if (f == null) app.say("The file can’t be read", false) else app.openFor(f, if (Kind.of(f.name) == Kind.PICTURE) f.parentFile?.listFiles()?.filter { it.isFile && Kind.of(it.name) == Kind.PICTURE }?.sortedBy { it.name.lowercase() }.orEmpty() else listOf(f)) } }
 
-    override fun onResume() { super.onResume(); app.stillAndroid = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; app.link.ask(applicationContext); app.back() }
+    override fun onResume() { super.onResume(); app.stillAndroid = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; app.link.ask(applicationContext); app.arrived(); app.back() }
     override fun onPause() { super.onPause(); let(); (app.screen as? VideoScreen)?.let { it.engine.pause(); it.keepPlace() } }
-    override fun onStop() { super.onStop(); if (!app.s.background && app.player.playing) app.player.toggle() }
+    override fun onStop() { super.onStop(); app.left(); if (!app.s.background && app.player.playing) app.player.toggle() }
     override fun onDestroy() { getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(cards); app.link.quiet(applicationContext); if (device.window === this) { device.window = null; device.askNotes = null }; super.onDestroy() }
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_DOWN) app.touched = true

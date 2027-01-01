@@ -133,7 +133,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     @Composable private fun Last(m: Modifier) { val l = last; val pal = app.pal; val v = l?.dir?.let { app.volumeOf(it) }
         Tile("last", l?.dir?.let { "Last opened, " + app.nameOf(it) } ?: "", m) { lit -> if (l == null) return@Tile
             val fg = fireInk(lit, pal.onFocus, pal.text, app.animate); val sub = fireInk(lit, pal.onFocusSub, pal.sub, app.animate); val now = app.device.now()
-            Caps("Last opened" + if (v != null && v.root != l.dir) " · ${v.name}" else "", fireInk(lit, pal.onFocusAccent, pal.accent, app.animate)); Spacer(Modifier.height(6.dp)); Title(app.nameOf(l.dir), color = fg, modifier = Modifier.fireLongName(lit, app.animate))
+            Caps("Last opened" + if (v != null && v.root != l.dir) " · ${v.name}" else "", fireInk(lit, pal.onFocusAccent, pal.accentText, app.animate)); Spacer(Modifier.height(6.dp)); Title(app.nameOf(l.dir), color = fg, modifier = Modifier.fireLongName(lit, app.animate))
             val new = l.entries.count { !it.folder && Words.daysAgo(it.time, now) == 0 }
             Txt((if (l.files > 0) Words.files(l.files) else if (l.folders > 0) Words.folders(l.folders) else if (l.ready) "Empty" else "") + if (new > 0) " · $new new today" else "", FireType.SMALL, sub)
             if (!app.narrow) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(10.dp))

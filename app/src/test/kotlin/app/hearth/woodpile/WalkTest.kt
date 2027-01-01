@@ -5,6 +5,7 @@ import app.hearth.woodpile.ui.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -87,13 +88,13 @@ class WalkTest : Shots() {
     @Test fun theToursNext() { open(); on { it.startTour() }; for (i in 0..4) { assertEquals(if (i < 4) "Next" else "Open my files", app.top!!.hints.first { it.btn == Btn.A }.word); press(Btn.A) }; assertTrue(app.top is HomeScreen) }
 
     // ---- the settings ----
-    /** What Hearth sets: a stop for the focus, on which A does nothing, without a sound, and without its hint. A finger gets an answer. */
+    /** What Hearth sets: a stop for the focus, on which A does nothing, without a sound, and without its hint. Only a tap says who sets it. */
     @Test fun rowsThatHearthSets() { open(before = { a -> a.withHearth(accent = "Blue"); a.change { it.copy(matchHearth = true, hearthButtons = true) } }); val q = app.sounds as Quiet; fun hint() = app.top!!.hints.any { it.btn == Btn.A }
         fun still(id: String) { assertEquals(id, at); assertFalse("$id: no Select", hint()); val was = app.s; q.played.clear(); press(Btn.A); assertTrue("$id: ${q.played}", q.played.isEmpty()); assertSame(was, app.s); assertNull("$id says nothing", app.note); assertTrue("$id opens nothing", app.overlays.isEmpty())
             val r = (app.top as SettingsPage).current!!; assertTrue("$id: ${r.about}", r.about.startsWith("Set in Hearth: ") && r.about.endsWith(" off on the Hearth page to choose here.")) }
         on { it.open(SettingsPage(it, 3)) }; for (i in 0..3) { still("theme:$i"); press(Btn.DOWN) }; still("acc:2"); press(Btn.RIGHT); still("acc:3"); press(Btn.DOWN); still("acc:9"); press(Btn.DOWN); assertEquals("sounds", at); assertTrue("it is back", hint()); press(Btn.DOWN); still("volume"); press(Btn.DOWN); assertTrue(hint())
         assertEquals("Set in Hearth: Match Hearth is on, so the theme comes from Hearth. Turn Match Hearth off on the Hearth page to choose here.", app.settingsPages()[3].rows[0].about)
-        rule.runOnUiThread { app.touch { app.top!!.let { it.focus.at = "theme:0"; it.press("theme:0") } } }; assertEquals("Hearth sets this. See Settings, Hearth", app.note?.text); assertEquals("Dark", app.s.theme); settle(4000)
+        on { it.top!!.focus.at = "theme:0" }; rule.onNodeWithText("Dark", useUnmergedTree = true).performTouchInput { click() }; settle(); assertEquals("theme:1", at); assertEquals("Hearth sets this. See Settings, Hearth", app.note?.text); assertEquals("Dark", app.s.theme); settle(4000)
         press(Btn.R1); assertEquals("pad", at); assertTrue(hint()); for (id in listOf("buttons", "learn", "letter")) { press(Btn.DOWN); still(id) } }
     /** Rows only moved or got another name: the guide's order, and every theme is a row of its own. */
     @Test fun theSettingsStandInTheGuidesOrder() { open(before = { it.withHearth() }); val p = app.settingsPages().associateBy { it.name }

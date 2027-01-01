@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import app.hearth.woodpile.firelight.FireStill
+import app.hearth.woodpile.firelight.FireTestStill
 import app.hearth.woodpile.ui.App
 import app.hearth.woodpile.ui.Btn
 import app.hearth.woodpile.ui.LocalClock
@@ -45,10 +47,15 @@ const val SMALL = "w640dp-h360dp-land-hdpi"      // the smallest screen that sho
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = WIDE, application = android.app.Application::class)
 abstract class Shots {
+    @get:Rule(order = -1) val quick = QuickClock()
+    @get:Rule(order = -1) val fresh = FreshFrames()
     @get:Rule(order = 0) val register = object : TestWatcher() { override fun starting(d: Description) { val a = RuntimeEnvironment.getApplication(); shadowOf(a.packageManager).addActivityIfNotPresent(ComponentName(a, ComponentActivity::class.java)) } }
     @get:Rule(order = 1) val rule = createComposeRule()
     lateinit var pile: Pile; lateinit var app: App
 
+    /** Menus are solid in the pictures, or they would depend on when they are taken. ShotsGlassTest shows the glass. */
+    @Before fun solid() { FireStill.test = FireTestStill(null) }
+    @After fun real() { FireStill.test = null }
     @Before fun images() { pile = Pile().fill()
         Coil.setImageLoader(ImageLoader.Builder(RuntimeEnvironment.getApplication()).dispatcher(Dispatchers.Unconfined).interceptorDispatcher(Dispatchers.Unconfined).allowHardware(false).crossfade(false).components {
             // no video decoder here: a drawn picture stands for the frame

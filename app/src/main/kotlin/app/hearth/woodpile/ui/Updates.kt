@@ -26,6 +26,9 @@ data class Release(val version: String, val apk: String?, val sha: String?, val 
 class Updates(private val app: App, private val dir: File) {
     var state by mutableStateOf(FireUpdate("Woodpile", app.version, BuildConfig.UPDATE_NAME)); private set
     var release: Release? = null; private set
+    /** A version that was found without asking, until its message was on the screen. */
+    var untold by mutableStateOf<String?>(null); private set
+    fun told(v: String) { if (untold == v) untold = null; app.change { it.copy(toldVersion = v) } }
     /** The tests put GitHub's answer in here. */
     var fetch: (String) -> String = { u -> open(u).inputStream.use { it.readBytes().decodeToString() } }
 
@@ -64,8 +67,9 @@ class Updates(private val app: App, private val dir: File) {
                 app.change { it.copy(lastCheck = app.device.now()) }
                 val new = x != null && newer(x.version, app.version); release = if (new) x else null
                 state = state.copy(answer = if (new) null else if (asked) FireUpdateAnswer.UpToDate else state.answer, available = if (new) x!!.version else null)
-                if (then != null) then() else if (new && !asked && app.s.toldVersion != x!!.version && app.overlays.isEmpty() && app.s.tourDone && app.screen !is VideoScreen && app.screen !is SetupScreen) { app.change { it.copy(toldVersion = x.version) }; app.say("Woodpile ${x.version} is available. See Settings, System", true, true) }
-            }.onFailure { app.log(it); if (asked) state = state.copy(answer = FireUpdateAnswer.Unreachable) }
+                untold = if (new && !asked && then == null && app.s.toldVersion != x!!.version) x.version else null
+                if (then != null) then() else if (asked) app.ring()
+            }.onFailure { app.log(it); if (asked) { state = state.copy(answer = FireUpdateAnswer.Unreachable); app.ring() } }
         }
     }
     fun automatic() { val now = app.device.now(); if (app.s.autoUpdate && app.s.setupDone && (now < app.s.lastCheck || now - app.s.lastCheck > 24 * 3600_000L)) check(false) }
@@ -93,8 +97,9 @@ class Updates(private val app: App, private val dir: File) {
         }) { x -> x.onSuccess(::ready).onFailure { app.log(it); state = state.copy(download = null); app.say(if (it.message == "checksum") "The download was damaged and thrown away" else "The download didn’t work. Try again", false) } }
     }
     /** The download is there: first a backup, silent when it works, then Android's own window. Without one it asks. */
-    fun ready(apk: File) = app.backups.beforeUpdate { r -> state = state.copy(download = null); if (r == Backups.Before.SAFE) install(apk) else { app.show(noBackup(app, r) { install(apk) }); app.sounds.message() } }
-    private fun install(apk: File) { if (!app.device.install(apk)) app.say("Android didn’t open the installer", false) }
+    fun ready(apk: File) = app.backups.beforeUpdate { r -> state = state.copy(download = null); if (r == Backups.Before.SAFE) install(apk, true) else { app.show(noBackup(app, r) { install(apk, false) }); app.ring() } }
+    /** [news]: the download has just finished, which chimes once. */
+    private fun install(apk: File, news: Boolean) { if (!app.device.install(apk)) app.say("Android didn’t open the installer", false) else if (news) app.ring() }
     /** The installer is done or was cancelled long ago: the file is of no use any more. */
     fun clear() { dir.listFiles()?.forEach { if (app.device.now() - it.lastModified() > 24 * 3600_000L || app.device.installed(it) == true) it.delete() } }
 }

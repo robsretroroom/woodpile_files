@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0-rc31
+- This version skips numbers: from now on all Firelight apps of one round carry the same one.
+- Beside each theme in the settings a small picture shows what it looks like.
+- The Start menu and the menu of X are blurred glass, and easier to read. On AMOLED they are solid.
+- On Light the accent colours are as dark as in the other Firelight apps, and small text in them is easier to read.
+- More settings say in a second line what they do, in the same words as in the other apps.
+- The chime also answers "Check for updates" and sounds once when a download is finished.
+- While Woodpile isn't on the screen it makes no sound. What it has to say about a copy waits until you are back.
+- A new version that is found during a video, the setup or the tour is told right after it.
+
+For developers: this version uses kit alpha at https://github.com/robsretroroom/firelight_kit/tree/283e6b6
+
 ## 0.3.0-rc12
 - Restoring a backup asks first, and says what is replaced and what stays.
 - In the trash marked files can be deleted for good by finger too: "Delete 2 for good" takes the place of "Empty the trash".

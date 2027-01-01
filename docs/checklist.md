@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc12
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc31
 
-Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit alpha (`283e6b6`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks and says that there is a new version; a press opens the dialog with Later and Update, never by itself. While it loads a press only says how far it is. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -9,11 +9,11 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 5. **Controller.** The kit's `FireController`; also a moved stick counts (`MainActivity.kt`). It is gone when Android says so.
 6. **Touch.** Every hint and L1/R1 can be tapped (`hintsOf`, `ui/Common.kt`). On a phone: three dots on each row, buttons in the lower bar, a long tap marks.
 7. **L1 and R1 in Settings:** `Tab`, the next page round and round, focus on its first row; the kit's highlight slides (`SettingsPage.turn`).
-8. **Sounds.** A `Select`, B `Back`, moving `Move`, the end `Edge` (once while held), a message `Notify`, pages `Tab`, keys the key sounds (`Sounds`, `ui/App.kt`).
+8. **Sounds.** A `Select`, B `Back`, moving `Move`, the end `Edge` (once while held), a message `Notify` (when, and when not: see "Kit alpha"), pages `Tab`, keys the key sounds (`Sounds`, `ui/App.kt`).
 9. **One sound for one press:** yes, the one that says most (`Sounds.once`); test `oneSoundForOnePress`.
 10. **With animations off** only what follows a finger moves. Videos, songs and moving pictures (GIF) play on: they are content.
 11. **Focus.** After a dialog: where it was. After a page change: the first row. Back from a folder: on that folder; from a picture: on the picture shown last; after deleting: on the next file (`Layer.settle`, `Layer.rescue`, `ui/Focus.kt`; `WalkTest`).
-12. **Locked rows** say "Set in Hearth", with the kit's lock. The focus stops on each, also on the colours; A does nothing there and "A Select" leaves the bar, and "About this setting" says why and where to change it (`WalkTest.rowsThatHearthSets`): Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
+12. **Locked rows** say "Set in Hearth", with the kit's lock. The focus stops on each, also on the colours; A does nothing there and "A Select" leaves the bar, and "About this setting" says why and where to change it. Only a tap says "Hearth sets this. See Settings, Hearth" (`WalkTest.rowsThatHearthSets`): Theme, Accent colour, Sound volume with Match Hearth; Button layout, Learn the confirm button and (only when Hearth sends a letter) Letter on the button with Hearth's layout.
 13. **Match Hearth** takes over theme, accent and sound volume. The buttons are a switch of their own.
 14. **Themes.** Dark, Light, AMOLED and Flare from the kit's palette, no colour of Woodpile's own. Over pictures and videos the look is always Dark.
 15. **Empty, error, download.** An icon that fits the page (`FireDimIcon`), else the logo (`FireDimMark`), a title, a sentence and a button that helps (`State`, `ui/Common.kt`); `FireStateScreen` for a video that can't be played and for missing file access; never a coal; `FireDownloading` for copies and the update.
@@ -22,7 +22,7 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 
 ## The three passages of 29 December
 
-- **"About this setting" always fits:** `AboutTest` measures every text, with and without Hearth and with the longest update title, on the smallest screen that shows the panel. Woodpile's panel has no buttons.
+- **"About this setting" always fits:** `AboutTest` opens every text the panel can show, with and without Hearth, set in Hearth and with the longest update title, at 640 x 360 and 760 x 400, with normal and the largest letters; the kit's `FireAboutFit.cut` is never called. No text is longer than 140.
 - **After a restored backup in the setup** the next step opens and the focus stands on what comes next: `WalkTest.afterARestoredBackupTheSetupGoesOn`.
 - **What was set by hand stays,** and learning the button keeps "Use Hearth's button layout" off: `SetupScreen.keep`, `LogicTest.whatWasSetByHandInTheSetupStays`.
 
@@ -101,8 +101,17 @@ Kit 43 (`e81ab4d`), and the newest guide. What is still open stands in `STATUS.m
 - **The time and the sign of a job on every page:** `KitTest.theSignStandsOnEveryPage…`. Only the kit of the tests sets the time, for pages and pictures alike (`noPageTakesTheTestsClockAlone`).
 - **The search on square screens:** `fireSearchLow`, `fireSearchRows`, `fireSearchKeyHeight` (`KitTest.threeResultsOnASquareScreen`).
 - **Pictures in every shape** of what kit 43 changed: `ShotsShapesTest`.
-- **The open tab stays whole** beside a running job (`tabsPlace`, `ui/Common.kt`, until the kit does it; `KitTest.theOpenTabStaysWhole…`).
+- **The open tab stays whole** beside a running job: the kit does it (`KitTest.theOpenTabStaysWhole…`).
 - **While the confirm button is learned nothing has the focus** (`Layer.noFocus`, `LearnWindow`; `KitTest.waitingForTheButton…`).
 - **The words over a video** are the long ones where they all fit, else the short ones (`KitTest.theVideosWords…`).
 - **Every title is whole beside a running job** (`Clock`, `JobSign`, `titleSize`, `ui/Common.kt`): `TitleTest` opens every page with a title on eight shapes, with and without a job, with 9% and 100%.
 - **No word is cut anywhere:** `CutTest` goes through every page, state, menu and window on eight shapes, by finger, with a controller and with large letters. It also looks for what lies over something else or leaves the screen, and walks the page for a name or a password with the D-pad.
+
+## Kit alpha
+
+- **The accent** goes through `fireAccent` once (`App.pal`), also when its name came from Hearth; the twelve on Light are the round's (`ShotsGlassTest.theAccentsOnLight`, `theAccentFromHearthOnLight`). Small text in it takes `accentText`: "New files", "Last opened", the side that is copied to.
+- **The picture of a theme** stands beside its row, never while Hearth sets it (`ShotsGlassTest.thePreviewGoesWithTheFocus`).
+- **The menus of Start and X** are the kit's blurred glass; their pictures take the page behind them from `FireStill.test`, all others are solid.
+- **The chime** and what waits while Woodpile isn't on the screen: `App.say`, `ring`, `left`, `arrived`, `tellNews` (`ui/App.kt`); every case has a test in `ChimeTest`.
+- **Quicker tests:** the kit's `QuickClock`, and `FreshFrames` of our own.
+- **Light and AMOLED** in 4:3, square and on a phone: `ShotsGlassTest.kt` (`Looks…`). Woodpile doesn't follow Android's text size.

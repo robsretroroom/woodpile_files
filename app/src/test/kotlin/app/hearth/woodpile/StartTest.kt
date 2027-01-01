@@ -22,6 +22,8 @@ import java.time.Duration
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = WIDE, application = WoodpileApp::class)
 class StartTest {
+    @get:Rule(order = -1) val quick = QuickClock()
+    @get:Rule(order = -1) val fresh = FreshFrames()
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val app get() = WoodpileApp.app!!; private val at get() = app.top!!.focus.at
     private fun idle() { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)); rule.mainClock.advanceTimeBy(200); rule.waitForIdle() }

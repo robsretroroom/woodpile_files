@@ -48,7 +48,7 @@ data class Grants(val files: Boolean, val notes: Boolean, val install: Boolean)
 class Closing(val letter: Boolean)
 
 /** One message at the bottom. [ok]: a lit ember, a coal, or neither. */
-data class Note(val text: String, val ok: Boolean?, val long: Boolean = false)
+data class Note(val text: String, val ok: Boolean?, val long: Boolean = false, /** Called once it was really on the screen. */ val shown: (() -> Unit)? = null)
 
 val LocalApp = staticCompositionLocalOf<App> { error("no app") }
 
@@ -126,7 +126,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     val following get() = s.matchHearth && s.hearthTheme.isNotEmpty() && link.there
     val pal: FirePal by derivedStateOf {
         val mode = if (following) fireModeOf(s.hearthTheme, systemDark) else when (s.theme) { "Light" -> FireMode.Light; "AMOLED" -> FireMode.Amoled; "Follow system" -> if (systemDark) FireMode.Dark else FireMode.Light; else -> FireMode.Dark }
-        firePal(mode, Accents.colors[accent])
+        // on Light the kit makes it darker, also when only its name came from Hearth
+        firePal(mode, fireAccent(mode, Accents.colors[accent]))
     }
     val accent: Int get() = if (following) Accents.names.indexOf(s.hearthAccent).coerceAtLeast(0) else s.accent.coerceIn(0, Accents.colors.lastIndex)
     val hearthSetsButtons get() = s.hearthButtons && s.hearthConfirm.isNotEmpty() && link.there
@@ -148,10 +149,26 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun closeAll() { overlays.clear(); top?.settle() }
     fun goHome() { overlays.clear(); while (stack.size > 1) stack.removeAt(stack.lastIndex); top?.settle() }
 
-    fun say(text: String, ok: Boolean? = true, long: Boolean = false) {
-        closing = null; val n = Note(text, ok, long); note = n; if (ok != null) sounds.message()
-        later(if (long) 5000 else 3000) { if (note === n) note = null }
+    /** One message. With an ember or a coal it chimes, in place of the sound of the press; without one it is silent right after a press, and chimes when it comes later. */
+    fun say(text: String, ok: Boolean? = true, long: Boolean = false, shown: (() -> Unit)? = null) {
+        val n = Note(text, ok, long, shown)
+        if (away) { waits = n; rings = true; return }
+        put(n); if (ok != null || !sounds.pressing) sounds.message()
     }
+    private fun put(n: Note) { closing = null; note = n; later(if (n.long) 5000 else 3000) { if (note === n) note = null } }
+
+    // ---- while Woodpile isn't on the screen ----
+
+    /** Another app or a game is on the screen. What comes now waits: the newest message, and every window and question, because nothing closes them. */
+    var away by mutableStateOf(false); private set
+    private var waits: Note? = null; private var rings = false
+    /** The chime, for a window or an answer that came by itself. Never over another app. */
+    fun ring() { if (away) rings = true else sounds.message() }
+    fun left() { away = true }
+    fun arrived() { if (!away) return; away = false; val n = waits; waits = null; val r = rings; rings = false; n?.let(::put); if (r) sounds.message() }
+    /** A new version was found, and nothing is in the way of saying so: no window, video, setup or tour, and no other message. */
+    val newsCanCome get() = updates.untold != null && !away && !splash && note == null && closing == null && overlays.isEmpty() && s.setupDone && s.tourDone && screen !is VideoScreen && screen !is SetupScreen && screen !is CrashScreen
+    fun tellNews() { val v = updates.untold ?: return; say("Woodpile $v is available. See Settings, System", true, true) { updates.told(v) } }
 
     // ---- buttons ----
 
@@ -230,14 +247,14 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     private fun ask(r: Running, c: Clash): Answer {
         val f = CompletableFuture<Answer>()
-        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP && r.bar) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); sounds.message() }
+        scope.launch { overlays.removeAll { it is JobWindow }; show(ClashQuestion(this@App, c) { a -> f.complete(a); if (a.choice != Choice.STOP && r.bar) later(500) { if (running === r && overlays.none { it is JobWindow || it is ClashQuestion }) show(JobWindow(this@App, r)) } }); ring() }
         while (true) { r.stop.check(); try { return f.get(200, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.TimeoutException) {} }
     }
 
     /** Says what came of it: a short message when all went well, a window with the reasons when not. */
     fun tell(o: Outcome, done: String) {
         when {
-            o.failures.isNotEmpty() -> { show(Troubles(this, o)); sounds.message() }
+            o.failures.isNotEmpty() -> { show(Troubles(this, o)); ring() }
             o.stopped -> say("Stopped" + if (o.done > 0) ". ${Words.files(o.done)} were done before" else "", null)
             o.done == 0 && o.skipped > 0 -> say("Nothing changed", null)
             else -> say(done + if (o.skipped > 0) ", ${o.skipped} skipped" else "")
@@ -311,10 +328,12 @@ fun why(w: Why): String = when (w) {
 
 /** One press, one sound: the one that says most. */
 open class Sounds {
-    private var best: FireSound? = null; private var inside = false; private var quiet = 0L
+    private var best: FireSound? = null; private var inside = false
+    /** A press or a tap is being answered right now. */
+    val pressing get() = inside
     protected open fun out(x: FireSound) = FireSounds.play(x)
     private fun weight(x: FireSound) = when (x) { FireSound.Select -> 1; FireSound.Back -> 2; FireSound.Tab -> 3; else -> 5 }
-    private fun ask(x: FireSound) { quiet = System.currentTimeMillis() + 300; val b = best; if (!inside) out(x) else if (b == null || weight(x) >= weight(b)) best = x }
+    private fun ask(x: FireSound) { val b = best; if (!inside) out(x) else if (b == null || weight(x) >= weight(b)) best = x }
     fun once(f: () -> Unit) { if (inside) { f(); return }; inside = true; best = null; try { f() } finally { inside = false; best?.let(::out); best = null } }
     fun move() = out(FireSound.Move)
     fun edge() = out(FireSound.Edge)

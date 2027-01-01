@@ -55,6 +55,8 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
         val pal = app.pal
+        LaunchedEffect(app) { snapshotFlow { app.newsCanCome }.collect { if (it) app.tellNews() } }
+        app.note?.let { n -> if (app.closing == null && n.shown != null) LaunchedEffect(n) { withFrameNanos { }; if (!app.away) n.shown.invoke() } }
         FireBackdrop(pal) {
             val s = app.screen
             if (app.animate) Crossfade(s, animationSpec = tween(160), label = "screen") { it?.Draw() } else key(s) { s?.Draw() }
