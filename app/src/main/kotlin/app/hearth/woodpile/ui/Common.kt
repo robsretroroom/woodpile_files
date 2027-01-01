@@ -6,6 +6,7 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -81,7 +82,8 @@ val BEFORE_TITLE = 56.dp
 @Composable
 fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp = BEFORE_TITLE, style: TextStyle = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified), onRoom: ((Int) -> Unit)? = null) {
     val app = LocalApp.current; val job = app.running?.takeIf { app.overlays.none { it is JobWindow } }; val time = !app.upright // held upright the strip beside the camera has it
-    if (job == null && !time && onRoom == null) return
+    // nothing stands there then, not even a gap
+    if (job == null && !time) { if (onRoom != null) SideEffect { onRoom(Int.MAX_VALUE) }; return }
     val c = if (time) LocalClock.current ?: now() else null
     if (job == null && onRoom == null) { FireStatus(c!!.first, c.second, pal); return }
     val look = remember { SignLook() }
