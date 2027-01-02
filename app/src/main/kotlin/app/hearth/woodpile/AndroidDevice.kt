@@ -3,6 +3,9 @@ package app.hearth.woodpile
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -59,17 +62,28 @@ class AndroidDevice(private val ctx: Context) : Device {
     override fun askInstall() { go(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, own)) }
 
     private fun uri(f: File) = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
-    override fun openWith(f: File): Boolean = runCatching {
-        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), Kind.mime(f.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (ctx.packageManager.queryIntentActivities(i, 0).none { it.activityInfo.packageName != ctx.packageName }) return false
-        go(Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(ctx, MainActivity::class.java))))
-    }.getOrDefault(false)
-    override fun share(l: List<File>): Boolean = runCatching {
+    private fun viewing(f: File) = Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), Kind.mime(f.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private fun sending(l: List<File>): Intent {
         val u = ArrayList(l.map(::uri)); val kinds = l.map { Kind.mime(it.name) }.toSet(); val type = kinds.singleOrNull() ?: kinds.map { it.substringBefore('/') }.toSet().singleOrNull()?.let { "$it/*" } ?: "*/*"
         val i = if (u.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, u[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, u)
-        i.type = type; i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri(null, u[0]).apply { u.drop(1).forEach { addItem(ClipData.Item(it)) } }
-        go(Intent.createChooser(i, null))
+        i.type = type; i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri(null, u[0]).apply { u.drop(1).forEach { addItem(ClipData.Item(it)) } }; return i
+    }
+    /** As Android's popup finds them, without Woodpile itself, without Android's own entries ("android" leads only to another popup) and without what other apps may not open. */
+    private fun whoTakes(i: Intent) = ctx.packageManager.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY).filter { r -> val a = r.activityInfo
+        a.packageName != ctx.packageName && a.packageName != "android" && a.exported && (a.permission.isNullOrEmpty() || ctx.checkSelfPermission(a.permission) == PackageManager.PERMISSION_GRANTED) }
+    override fun takers(l: List<File>, open: Boolean): List<Taker> = runCatching { val pm = ctx.packageManager
+        whoTakes(if (open) viewing(l[0]) else sending(l)).map { r -> Taker(ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToString(), r.loadLabel(pm).toString()) { px -> runCatching { r.loadIcon(pm).let { d ->
+            Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, px, px); d.draw(Canvas(it)) } } }.getOrNull() } }.distinctBy { it.id } }.getOrDefault(emptyList())
+    override fun hand(l: List<File>, open: Boolean, to: Taker): Boolean = runCatching {
+        // what is shared opens beside Woodpile, as Android's popup does it
+        val i = if (open) viewing(l[0]) else sending(l).addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        go(i.setComponent(ComponentName.unflattenFromString(to.id) ?: return false))
     }.getOrDefault(false)
+    override fun openWith(f: File): Boolean = runCatching {
+        val i = viewing(f); if (whoTakes(i).isEmpty()) return false
+        go(Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, MainActivity::class.java))))
+    }.getOrDefault(false)
+    override fun share(l: List<File>): Boolean = runCatching { go(Intent.createChooser(sending(l), null)) }.getOrDefault(false)
     override fun install(f: File): Boolean = runCatching { go(Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.getOrDefault(false)
     override fun installed(apk: File): Boolean? = runCatching { val p = ctx.packageManager.getPackageArchiveInfo(apk.path, 0) ?: return null; try { ctx.packageManager.getPackageInfo(p.packageName, 0).longVersionCode >= p.longVersionCode } catch (_: PackageManager.NameNotFoundException) { false } }.getOrNull()
     override fun openPage(url: String) { go(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

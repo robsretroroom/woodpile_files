@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0-rc33
+- "Share" and "Open with" have a window of their own, which a controller can use. The app you used last comes first.
+- "Android's menu" at its end still opens Android's own.
+- The sign of a running job has one place: after the time on a phone held upright, else at the left of the bar. Over a picture or a video it stands below the name.
+- It says only how far the job is. A tap on it says more.
+- With the menu of X open the hints of the page stay, and "X Options" stays lit. X closes the menu again.
+- The menu of X and the Start menu end on the same line.
+- "See-through menus" is set in Hearth while "Match Hearth" is on.
+- The window of a running job says "Close" in place of "Hide".
+- A video that can't be played stays open until you have chosen another app for it.
+
+For developers: this version uses kit gamma at https://github.com/robsretroroom/firelight_kit/tree/a0cf8f7
+
 ## 0.3.0-rc32
 - The Start menu and the menu of X are solid.
 - "See-through menus" under Look and sound makes them blurred glass, and lists such as "Sort by" too. It is off at first.

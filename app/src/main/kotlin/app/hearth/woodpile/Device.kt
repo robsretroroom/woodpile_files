@@ -21,6 +21,11 @@ interface Device {
     fun hasInstall(): Boolean
     fun askInstall()
 
+    /** Every entry of another app that opens the one file of [l] ([open]), or takes all of them. It takes a moment: never on the main thread. */
+    fun takers(l: List<File>, open: Boolean): List<Taker>
+    /** Opens [to], which may read exactly these files. False: it is gone, or didn't open. */
+    fun hand(l: List<File>, open: Boolean, to: Taker): Boolean
+    /** Android's own popup for the same. */
     fun openWith(f: File): Boolean
     fun share(l: List<File>): Boolean
     fun install(f: File): Boolean
@@ -38,3 +43,6 @@ interface Device {
     fun asset(name: String): String? = null
     fun online(): Boolean = true
 }
+
+/** One entry of another app that takes files: an app can have two, each with a name and an icon of its own. [icon] draws it that many pixels wide, away from the main thread. */
+class Taker(val id: String, val name: String, val icon: (Int) -> android.graphics.Bitmap? = { null })

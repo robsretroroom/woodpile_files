@@ -60,7 +60,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
     override fun button(b: Btn): Boolean { if (!own) return false; when (b) { Btn.X -> if (text.isEmpty()) return false else text = keys.type("Delete", text); Btn.Y -> if (text.isEmpty()) return false else text = keys.type("Space", text); Btn.L1 -> keys.type("Shift", text); Btn.START -> finish(); else -> return false }; return true }
     /** A letter from a real keyboard. */
     fun typed(c: String) { text = when (c) { "\b" -> keys.type("Delete", text); "\n" -> { finish(); text }; else -> text + c } }
-    /** The title of the page where the whole one doesn't fit, even in small: on a square screen, or beside a running job. */
+    /** The title of the page where the whole one doesn't fit, even in small: on a square screen. */
     private fun brief() = when (title) { "This archive has a password", "Password for the archive" -> "Password"; "That password is not right" -> "Wrong password"; else -> title }
     private fun shown() = if (secret && !seen) "•".repeat(text.length) else text
 
@@ -71,12 +71,11 @@ class NameQuestion(app: App, private val title: String, start: String, private v
             FireBackdrop(pal) {
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
                     var left by remember { mutableStateOf<Int?>(null) }
-                    FireHeader(side = app.side, right = { Clock(title = title, less = fireTitle(FireType.SCREEN_TITLE_LONG, pal.text).let { s -> listOf(title to s, brief() to fireTitle(FireType.SCREEN_TITLE, pal.text), brief() to s) }, onRoom = { if (left != it) left = it }) }) {
-                        // beside a running job there is less room: what the header really has left
+                    FireHeader(side = app.side, right = { Clock(onRoom = { if (left != it) left = it }) }) {
                         val d = LocalDensity.current; val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val less = fireTitle(FireType.SCREEN_TITLE_LONG, pal.text); val real = left
                         fun wide(t: String, s: androidx.compose.ui.text.TextStyle) = m.measure(t, s, softWrap = false, maxLines = 1).size.width
                         val name = if (real != null && wide(title, less) > real) brief() else title
-                        val room = real?.takeIf { app.sign != null }?.let { with(d) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
+                        val room = size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp)
                         FireScreenTitle(name, pal, size = if (with(d) { wide(name, big).toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
                             onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
@@ -96,7 +95,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
                     } } }
                     if (app.upright) Column(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(20.dp)) { field(Modifier); keys.Draw(this@NameQuestion, key) }
                     else Row(Modifier.weight(1f).padding(horizontal = app.side, vertical = 12.dp), Arrangement.spacedBy(24.dp)) { keys.Draw(this@NameQuestion, key); field(Modifier.weight(1f)) }
-                    FireBottomBar(pal, hintsOf(this@NameQuestion), side = app.side)
+                    HintBar(this@NameQuestion, hintsOf(this@NameQuestion))
                 }
             }
         } else Middle { Box(Modifier.imePadding()) {
@@ -174,7 +173,7 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
 
     @Composable private fun Results() {
         val now = app.device.now(); val h = app.device.h24(); Follow(this, rows, app.animate)
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state) { items(hits.size, key = { hits[it].file.path }) { i -> val e = hits[i]; val id = rows.id(i); val where = app.wayTo(e.file.parentFile!!).joinToString(" › ") { it.first }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = PaddingValues(bottom = app.cornerRoom)) { items(hits.size, key = { hits[it].file.path }) { i -> val e = hits[i]; val id = rows.id(i); val where = app.wayTo(e.file.parentFile!!).joinToString(" › ") { it.first }
             FileRow(this@SearchScreen, id, e.name, e.kind.icon, Modifier.item(this@SearchScreen, id), sub = where + if (e.folder) "" else " · " + Words.size(e.size), short = where, tall = true, plain = true, high = if (flat) 52.dp else 60.dp) } }
     }
     /** The keys are lower and have a row fewer, so that three results stand below them. */
@@ -191,9 +190,9 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
         // the words in the empty field: whole, or only "Search"; never cut, so beside a long folder's name its icon says it alone
         val fieldText = fireText(FireType.ROW, pal.sub); var left by remember { mutableStateOf<Int?>(null) }; val m = rememberTextMeasurer(); val asks = left.let { r -> if (r == null) place else listOf(place, "Search").firstOrNull { m.measure(it, fieldText, softWrap = false, maxLines = 1).size.width <= r } ?: "" }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock(title = place, before = FIELD_BEFORE, style = fieldText, less = listOf("Search" to fieldText, "" to fieldText), onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
+            Box(Modifier.weight(1f).fillMaxWidth()) { FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.fillMaxSize(), keys = own, upright = under, headerRight = { Where(); Clock(before = FIELD_BEFORE, onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
                 onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m, asks) }),
-                empty = empty(under), side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }) }
+                empty = empty(under), side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }); CornerSign(this@SearchScreen) } }
     }
     /** The field for Android's keyboard. */
     @Composable private fun Field(m: Modifier, asks: String) { val f = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { f.requestFocus() } }

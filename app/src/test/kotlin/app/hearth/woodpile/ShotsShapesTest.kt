@@ -15,7 +15,7 @@ abstract class Shapes(private val shape: String, private val controller: Int) : 
     private val inside = Contents(listOf(Item("Super Nintendo/a.sfc", false, 3_000_000, Pile.NOW), Item("Boxes/a.png", false, 800_000, Pile.NOW), Item("Read me.txt", false, 2_100, Pile.NOW - Pile.DAY), Item("List.json", false, 14_000, Pile.NOW - 9 * Pile.DAY)), false, 4_100_000, 1)
     private fun begin(s: (Settings) -> Settings = { it }, before: (App) -> Unit = {}) = open(s = { s(it.copy(controller = controller)) }, before = before)
     private fun pic(n: String) = shot("$n$shape")
-    private fun works(title: String = "Copying") = on { it.running = Running(title, 340, null).apply { progress = Progress(153, 340, 1_800_000_000, 4_000_000_000, "Holiday.mkv") } }
+    private fun works(title: String = "Copying") = on { it.running = Running(title, 340, null).apply { seen = true; progress = Progress(153, 340, 1_800_000_000, 4_000_000_000, "Holiday.mkv") } }
     private fun setup(step: Int, n: String, s: (Settings) -> Settings = { it }, before: (App) -> Unit = {}) { begin({ s(it.copy(setupDone = false, setupStep = step, confirmLetter = "")) }, before); pic(n) }
     private fun menu(page: (App) -> Unit, id: String) { on(page); on { it.top!!.focus.at = id }; press(Btn.X) }
 
@@ -29,6 +29,10 @@ abstract class Shapes(private val shape: String, private val controller: Int) : 
     @Test fun optionsOnTheFirstScreen() { begin(); menu({ it.goHome() }, "last"); pic("x_home") }
     @Test fun optionsInAnArchive() { begin(); menu({ it.open(ArchiveScreen(it, zip, inside)) }, "a:2"); pic("x_archive") }
     @Test fun startMenu() { begin(); works(); press(Btn.START); pic("start_home") }
+    /** The menu of X while a job runs: the bar stays, with the sign. */
+    @Test fun optionsWhileCopying() { begin(); works(); menu({ it.showFolder(downloads) }, "f:0"); pic("x_job") }
+    @Test fun share() { pile.apps = MANY.take(12).map(::taker); begin(); on { it.showFolder(downloads); it.handOver(listOf(File(downloads, "Harbor at night.png")), false) }; settle(); pic("share") }
+    @Test fun openWithMany() { pile.apps = MANY.map(::taker); begin(); on { it.showFolder(downloads); it.handOver(listOf(pile.file(File(downloads, "Screenshot_2026-12-31-23-59-58_what-a-long-name-nobody-reads-it-any-more-112403.pdf"), 3_100_000, 1.0)), true) }; press(Btn.DOWN, Btn.RIGHT); pic("open_with") }
     @Test fun archive() { begin(); on { it.open(ArchiveScreen(it, zip, inside)) }; pic("inside") }
     @Test fun pictureWhileCopying() { begin(); on { it.open(ViewerScreen(it, listOf(lake), lake)) }; works(); pic("viewer_job") }
     @Test fun videoWhileCopying() { begin(); on { it.open(VideoScreen(it, film, StillVideo())) }; works(); pic("video_job") }

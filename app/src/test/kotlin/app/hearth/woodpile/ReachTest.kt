@@ -37,7 +37,7 @@ class ReachTest : Shots() {
     private fun shared(): List<Act> = listOf(Act("Settings", "Settings") { it.top is SettingsHome }, Act("Free up space", "Free up space") { it.top is SpaceScreen }, Act("Trash", "Trash") { it.top is TrashScreen })
     private fun file(): List<Act> = listOf(Act("Copy", "Copy") { it.top is TwoSides && says("Copy ") }, Act("Move", "Move") { it.top is TwoSides && says("Move ") }, Act("Pack", "Pack") { it.top is PackQuestion }, Act("Delete", "Delete") { it.top is Question && says("to the trash?") })
     private fun one(): List<Act> = file() + listOf(Act("Rename", "Rename") { it.top is NameQuestion }, Act("Details", "Details") { it.top is Details })
-    private val share = Act("Share", "Share") { pile.asked.any { x -> x.startsWith("share") } }
+    private val share = Act("Share", "Share") { it.top is ShareWindow }
     private val pin = Act("Pin or unpin", "Pin", "Unpin", "Pin this folder", "Unpin this folder") { (it.s.pins ?: emptyList()).size != pins }
     private val new = Act("New folder", "New folder") { it.top is NameQuestion }
     private fun spots() = listOf(
@@ -46,7 +46,7 @@ class ReachTest : Shots() {
         Spot("the first screen, on a pinned folder", { it.goHome(); it.screen!!.focus.at = "pin:0" }, acts = listOf(Act("Open", "Open", "Pictures") { it.screen is FolderScreen }, pin, Act("Details", "Details") { it.top is Details })),
         Spot("a folder", { it.showFolder(downloads) }, acts = shared() + new + listOf(Act("Home", "Home", "Back") { it.top is HomeScreen }, Act("Search here", "Search here", "Search") { it.top is SearchScreen },
             Act("How it is sorted", "Order", "Sort by", "Newest first") { it.top is Choose && says("Biggest first") }, Act("List or pictures", "Show as pictures", "View", "View: List") { (it.screen as? FolderScreen)?.grid != grid && it.overlays.isEmpty() })),
-        Spot("an archive in a folder", { at(it, zip) }, acts = one() + share + listOf(Act("Open with", "Open with") { pile.asked.any { x -> x.startsWith("open ") } }, Act("Unpack", "Unpack") { it.top is UnpackQuestion })),
+        Spot("an archive in a folder", { at(it, zip) }, acts = one() + share + listOf(Act("Open with", "Open with") { it.top is ShareWindow }, Act("Unpack", "Unpack") { it.top is UnpackQuestion })),
         Spot("a folder in a folder", { at(it, folder) }, acts = one() + pin),
         Spot("two marked files", { at(it, zip); val f = it.screen as FolderScreen; f.marks += zip; f.marks += File(downloads, "Notes.txt") }, true, file() + share),
         Spot("an empty folder", { it.showFolder(empty) }, acts = listOf(new, pin)),
@@ -94,8 +94,8 @@ class ReachTest : Shots() {
         val was = noticed(false); try { open(s = { it.copy(controller = if (by == By.FINGER_ALONE) 0 else 1) }); val out = ArrayList<String>(); var n = 0
             for (s in spots()) for (a in s.acts) { n++; val w = reached(s, a, by); println("REACH ${by.name}: ${s.name}: ${a.name}: $w"); if (w == null) out += "${s.name}: ${a.name}" }
             // what is going on, while it is
-            on { it.closeAll(); it.goHome(); it.running = Running("Copying", 340, null) }; val job = Act("What is going on", "Copying…") { it.top is JobWindow }
-            if (by == By.FINGER_ALONE) { tap(rule.onAllNodesWithText("Copying", useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot); if (!job.did(app)) out += job.name } else { hint(Btn.START, by); if (!use(job, by)) out += job.name }; on { it.running = null }
+            on { it.closeAll(); it.goHome(); it.running = Running("Copying", 340, null).apply { seen = true } }; val job = Act("What is going on", "Copying…") { it.top is JobWindow }
+            if (by == By.FINGER_ALONE) { tap(rule.onAllNodesWithContentDescription("Copying…", useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot); if (!job.did(app)) out += job.name } else { hint(Btn.START, by); if (!use(job, by)) out += job.name }; on { it.running = null }
             assertEquals("every action is on the list", 45, n); return out } finally { noticed(was) } }
     @Suppress("UNCHECKED_CAST") private fun noticed(on: Boolean): Boolean { val f = FireController::class.java.declaredFields.first { it.name.startsWith("inUse") }.apply { isAccessible = true }; val v = f.get(FireController) as androidx.compose.runtime.MutableState<Boolean>; val was = v.value; v.value = on; return was }
 

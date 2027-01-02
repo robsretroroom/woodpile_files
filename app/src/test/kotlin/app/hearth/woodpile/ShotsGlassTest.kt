@@ -40,8 +40,20 @@ class ShotsGlassTest : Shots() {
     @Test fun theSwitchWorks() { open(); on { it.open(SettingsPage(it, 3)) }; repeat(4) { press(Btn.DOWN) }; assertFalse("off at first", app.s.seeThrough); press(Btn.A); assertTrue(app.s.seeThrough); assertEquals("through", at)
         fun sub() = app.settingsPages()[3].rows[4].sub
         assertEquals("The page shows through, blurred", sub()); on { a -> a.change { it.copy(theme = "AMOLED") } }; assertEquals("AMOLED stays solid", sub()); press(Btn.A); assertFalse(app.s.seeThrough)
-        // Hearth doesn't touch it
+        // an older Hearth doesn't say: it stays free
         on { a -> a.withHearth(theme = "light"); a.change { it.copy(matchHearth = true) } }; assertFalse(app.settingsPages()[3].rows[4].locked); press(Btn.A); assertTrue(app.s.seeThrough) }
+
+    /** While Hearth is matched its value counts, and the own one stays saved. */
+    @Test fun theSwitchFollowsHearth() { open(s = { it.copy(seeThrough = true) }); on { it.withHearth(through = 0); it.open(SettingsPage(it, 3)) }; repeat(4) { press(Btn.DOWN) }; fun row() = app.settingsPages()[3].rows[4]
+        val q = app.sounds as Quiet
+        assertFalse("not matched: free", row().locked); assertTrue(app.seeThrough); on { a -> a.change { it.copy(matchHearth = true) } }; assertFalse("Hearth's value counts", app.seeThrough); assertTrue(row().locked); assertEquals("Off · Set in Hearth", row().value); q.played.clear(); press(Btn.A); assertTrue("A does nothing", q.played.isEmpty()); assertTrue("the own one stays", app.s.seeThrough)
+        on { it.withHearth(through = 1) }; assertTrue("changed in Hearth while this is open", app.seeThrough); assertEquals("On · Set in Hearth", row().value); shot("see_through_hearth"); on { it.withHearth(theme = "amoled", through = 1) }; assertEquals("AMOLED stays solid", row().sub)
+        on { a -> a.change { it.copy(seeThrough = false) }; a.withHearth(through = 1) }; assertTrue(app.seeThrough); assertTrue("the backup has the own one", "\"seeThrough\":false" in Backups.text(app.s)); assertFalse("and nothing of Hearth's", "hearthSeeThrough" in Backups.text(app.s))
+        on { it.withHearth() }; assertFalse("an older Hearth doesn't say: the own one", app.seeThrough); assertFalse(row().locked); on { a -> a.withHearth(through = 1); a.change { it.copy(matchHearth = false) } }; assertFalse("no longer matched", app.seeThrough); assertFalse(row().locked)
+        on { a -> a.change { it.copy(matchHearth = true) }; a.link.take(null) }; assertFalse("no Hearth any more", app.seeThrough); assertFalse(row().locked) }
+    /** What Hearth's answer looks like, also from one that is older. */
+    @Test fun whatHearthSays() { fun said(vararg x: Pair<String, Any>) = HearthLink.read(android.database.MatrixCursor((listOf("format", "mode", "accentName") + x.map { it.first }).toTypedArray()).apply { addRow((listOf("1", "dark", "Blue") + x.map { it.second }).toTypedArray()); moveToFirst() })!!.through
+        assertEquals(-1, said()); assertEquals(0, said("seeThrough" to 0)); assertEquals(1, said("seeThrough" to 1)); assertEquals(1, said("seeThrough" to "1")); assertEquals(-1, said("seeThrough" to "x")) }
 
     // ---- the accent ----
     private val light = mapOf("Amber" to 0xB7803A, "Mint" to 0x57A08B, "Blue" to 0x4A78B7, "Violet" to 0x7562B7, "Pink" to 0xB75982, "Red" to 0xB74B4B, "Orange" to 0xB77335, "Yellow" to 0xAE9533, "Lime" to 0x76A03E, "Cyan" to 0x3599A6, "Grey" to 0x8F9299, "Flare" to 0xB4510A)

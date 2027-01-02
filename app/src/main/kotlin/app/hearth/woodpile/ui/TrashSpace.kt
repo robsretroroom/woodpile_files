@@ -55,7 +55,7 @@ class TrashScreen(app: App) : Layer(app, "d:0") {
             Follow(this@TrashScreen, rows, app.animate)
             if (ready && items.isEmpty()) State("The trash is empty", "Deleted files stay here for 30 days.", Modifier.weight(1f), FireIcons.trash) { Pill(this@TrashScreen, "none", "Back") }
             else Box(Modifier.weight(1f).padding(horizontal = app.side, vertical = FireSpec.EDGE).fillMaxWidth().card(app).padding(horizontal = 6.dp)) {
-                LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = LIST_PAD) { items(items.size, key = { items[it].id }) { i -> val t = items[i]; val left = (Trash.DAYS - (now - t.at) / 86_400_000L).coerceIn(0, 30)
+                LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = app.listPad) { items(items.size, key = { items[it].id }) { i -> val t = items[i]; val left = (Trash.DAYS - (now - t.at) / 86_400_000L).coerceIn(0, 30)
                     FileRow(this@TrashScreen, "d:$i", t.name, if (t.folder) FireIcons.folder else Kind.of(t.name).icon, Modifier.item(this@TrashScreen, "d:$i"), sub = (if (t.origin.isEmpty()) t.volume.name else app.wayTo(File(t.origin).parentFile!!).joinToString(" › ") { it.first }) + (if (app.narrow) " · " + Words.size(t.bytes) else "") + " · " + if (left <= 1L) "goes tomorrow" else "$left days left", right = Words.size(t.bytes), tall = true, picked = if (marks.isNotEmpty()) t.id in marks else null) } }
             }
         } }
@@ -103,7 +103,7 @@ class SpaceScreen(app: App, first: Volume) : Layer(app, "u:0") {
         Frame(this, header = { Head(this, "Space", spoken = "Space, ${v.name}") { if (!app.narrow && app.volumes.size > 1) Stores() } }) {
             val all = rememberScrollState()
             if (app.narrow && app.volumes.size > 1) Row(Modifier.fillMaxWidth().padding(horizontal = app.side).padding(top = 6.dp)) { Stores() }
-            if (app.narrow) Column(Modifier.weight(1f).fireListFade(all).verticalScroll(all).padding(horizontal = app.side, vertical = FireSpec.EDGE), Arrangement.spacedBy(14.dp)) { Right(Modifier.fillMaxWidth()); Left(Modifier.fillMaxWidth()) }
+            if (app.narrow) Column(Modifier.weight(1f).fireListFade(all).verticalScroll(all).padding(horizontal = app.side).padding(app.listPad), Arrangement.spacedBy(14.dp)) { Right(Modifier.fillMaxWidth()); Left(Modifier.fillMaxWidth()) }
             else Row(Modifier.weight(1f).padding(horizontal = app.side, vertical = FireSpec.EDGE), Arrangement.spacedBy(FireSpec.GAP)) { Left(Modifier.weight(0.94f).fillMaxHeight()); Right(Modifier.weight(1f).fillMaxHeight()) }
         } }
 }
@@ -124,5 +124,5 @@ class ResultScreen(app: App, private val title: String, found: List<Pair<File, S
     @Composable override fun Draw() { LaunchedEffect(app.changes) { app.work({ items.filter { it.first.exists() } }) { items = it; marks.removeAll { m -> it.none { x -> x.first == m } }; settle() } }
         Frame(this, header = { Head(this, title, if (items.isEmpty()) null else "${marks.size} marked, ${Words.size(marks.sumOf { it.length() })}") }, left = if (items.isEmpty() || !app.pageButtons) null else ({ Pill(this@ResultScreen, "go", "Move to trash", style = FireButtonStyle.Accent) }), wide = if (items.isEmpty()) null else ({ Wide(this@ResultScreen, "go", "Move to trash", main = true) })) { Follow(this@ResultScreen, rows, app.animate)
             if (items.isEmpty()) State("Nothing left here", "You have gone through all of them.", Modifier.weight(1f), icon) { Pill(this@ResultScreen, "none", "Back") }
-            else Box(Modifier.weight(1f).padding(horizontal = app.side, vertical = FireSpec.EDGE).fillMaxWidth().card(app).padding(horizontal = 6.dp)) { LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = LIST_PAD) { items(items.size, key = { items[it].first.path }) { i -> val (f, s) = items[i]; FileRow(this@ResultScreen, "r:$i", f.name, Kind.of(f.name).icon, Modifier.item(this@ResultScreen, "r:$i"), sub = s, right = Words.size(f.length()), tall = true, picked = f in marks) } } } } }
+            else Box(Modifier.weight(1f).padding(horizontal = app.side, vertical = FireSpec.EDGE).fillMaxWidth().card(app).padding(horizontal = 6.dp)) { LazyColumn(Modifier.fillMaxSize().fireListFade(rows.state), rows.state, contentPadding = app.listPad) { items(items.size, key = { items[it].first.path }) { i -> val (f, s) = items[i]; FileRow(this@ResultScreen, "r:$i", f.name, Kind.of(f.name).icon, Modifier.item(this@ResultScreen, "r:$i"), sub = s, right = Words.size(f.length()), tall = true, picked = f in marks) } } } } }
 }

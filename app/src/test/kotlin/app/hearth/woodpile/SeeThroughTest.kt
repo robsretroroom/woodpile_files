@@ -19,10 +19,10 @@ class SeeThroughTest : Everything() {
     private fun green() = FireTestStill(Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.GREEN) })
     /** Whether [show] looks different with the switch on. */
     private fun through(show: () -> Window): Boolean { val p = listOf(false, true).map { on -> on { a -> a.change { it.copy(seeThrough = on) }; a.show(show()) }; val x = picture(); on { it.learning = null; it.closeAll() }; settle(); x }; return p[0].indices.count { p[0][it] != p[1][it] } > 2000 }
-    private fun glassy(w: Window) = w is StartMenu || w is ItemMenu || w is Choose && w.glass
+    private fun glassy(w: Window) = w is StartMenu || w is ItemMenu || w is Choose && w.glass || w is ShareWindow
     private fun every(theme: String) { open(s = { it.copy(theme = theme) }); on { it.showFolder(downloads) }; FireStill.test = green(); var glass = 0
         for ((n, make) in windows(app)) { var w: Window? = null; val got = through { make().also { w = it } }; assertEquals("$n on $theme", theme != "AMOLED" && glassy(w!!), got); if (got) glass++ }
-        assertEquals(if (theme == "AMOLED") 0 else 6, glass) }
+        assertEquals(if (theme == "AMOLED") 0 else 8, glass) }
     @Test fun onDark() = every("Dark")
     @Test fun onLight() = every("Light")
     @Test fun onAmoled() = every("AMOLED")
@@ -42,18 +42,19 @@ class SeeThroughTest : Everything() {
 
     // ---- the button at the left of the bar ----
     private fun button(c: Int) { open(s = { it.copy(controller = c) }); on { it.showFolder(downloads) }; fun there() = "view" in app.screen!!.focus.places
-        assertTrue(there()); press(Btn.X); assertFalse("behind the menu of X", there()); press(Btn.B); assertTrue(there()); press(Btn.START); assertTrue("the Start menu leaves it", there()); press(Btn.B)
+        assertTrue(there()); for (b in listOf(Btn.X, Btn.START)) { press(b); assertTrue(app.top.isMenu); assertTrue("a menu leaves it", there()); press(Btn.B) }
         on { it.askTrash(listOf(File(downloads, "Notes.txt"))) }; assertFalse("behind a window", there()); press(Btn.B); assertTrue(there()); on { it.goHome(); it.top!!.focus.at = "trash" }; settle(); val t = app.screen!!; on { it.show(Question(it, "Sure?", null, listOf(Act("Cancel")))) }; settle(400); assertFalse("trash" in t.focus.places); press(Btn.B); settle(400); assertEquals("the focus is where it was", "trash", at); assertTrue("trash" in t.focus.places) }
     @Test fun theBarsButtonGoes() = button(1)
     @Test @Config(qualifiers = SQUARE) fun theBarsButtonGoesOn43() = button(1)
 
     // ---- work that is only counted ----
-    private fun shows(words: String) = rule.onAllNodes(androidx.compose.ui.test.hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    @Test fun countedWorkWaitsAMoment() { open(); on { it.showFolder(downloads) }; rule.mainClock.autoAdvance = false
+    private fun shows() = rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("46 of 100", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    @Test fun quickWorkShowsNoSign() { open(); on { it.showFolder(downloads) }; rule.mainClock.autoAdvance = false
         fun go(ms: Long) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
         fun job(verb: String) { rule.runOnUiThread { app.running = Running(verb, 100, null).apply { progress = Progress(45, 100, 0, 0, "x") } }; go(100) }
-        job("Copying"); assertTrue("copying at once", shows("Copying 45%")); job("Deleting"); assertFalse("not yet", shows("Deleting 45%")); rule.runOnUiThread { app.running = null }; go(1000); assertFalse("quick work shows none", shows("Deleting 45%"))
-        job("Deleting"); go(350); assertTrue(shows("Deleting 45%")); rule.runOnUiThread { app.open(TrashScreen(app)) }; go(60); assertTrue("on the next page it is there at once", shows("Deleting 45%")); rule.mainClock.autoAdvance = true; on { it.running = null } }
+        for (verb in listOf("Copying", "Deleting")) { job(verb); assertFalse("$verb: not yet", shows()); rule.runOnUiThread { app.running = null }; go(1000); assertFalse("$verb: quick work shows none", shows())
+            job(verb); go(350); assertTrue(verb, shows()); rule.runOnUiThread { app.open(TrashScreen(app)) }; go(60); assertTrue("on the next page it is there at once", shows()); rule.runOnUiThread { app.running = null; app.goHome() }; go(300) }
+        rule.mainClock.autoAdvance = true }
 
     // ---- B closes only when it is let go ----
     private val left get() = pile.asked.count { it == "leave" }

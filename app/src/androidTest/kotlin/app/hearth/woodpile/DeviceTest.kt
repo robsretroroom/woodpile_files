@@ -74,6 +74,11 @@ class DeviceTest {
 
     @Test fun theStoragesSayHowMuchRoomThereIs() { for (v in listOf(inner, card)) { assertTrue(v.name, disk.free(v.root.toPath()) > 10_000_000); assertTrue(device.total(v) >= device.free(v)); assertEquals(v, mover.volumeOf(File(v.root, "x/y"))) } }
 
+    /** What Android itself says about the apps for a file: never Woodpile, each with a name and an icon, and one that is gone is no crash. */
+    @Test fun theAppsForAFile() { val f = file(File(a, "x.txt"), 40); val g = file(File(b, "y.png"), 40)
+        for ((l, open) in listOf(listOf(f) to true, listOf(f) to false, listOf(f, g) to false)) { val apps = device.takers(l, open); android.util.Log.i("TestRunner", "TAKERS ${l.size} $open: ${apps.map { it.id }}"); assertTrue(apps.none { it.id.startsWith(ctx.packageName + "/") }); assertEquals(apps.size, apps.map { it.id }.toSet().size)
+            for (x in apps) { assertTrue(x.id, x.name.isNotBlank()); val i = x.icon(44); assertNotNull(x.id, i); assertEquals(44, i!!.width) }; assertFalse("gone", device.hand(l, open, app.hearth.woodpile.Taker("gone.app/gone.app.Main", "Gone"))) } }
+
     @Test fun copies() { val from = File(a, "From"); val want = fill(from)
         for (to in listOf(File(a, "Here"), File(b, "There"))) { to.mkdirs(); fine(mover.copy(from.listFiles()!!.toList(), to)); assertEquals(want, tree(to)); assertEquals(want, tree(from)); assertTrue("the time comes along", kotlin.math.abs(File(to, "Bilder/.still").lastModified() - 1_700_000_000_000) <= 2000) }
         val back = File(a, "Back").apply { mkdirs() }; fine(mover.copy(File(b, "There").listFiles()!!.toList(), back)); assertEquals(want, tree(back)); clean() }

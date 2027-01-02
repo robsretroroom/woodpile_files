@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -75,65 +77,51 @@ fun Caps(text: String, color: Color = LocalApp.current.pal.sub, modifier: Modifi
 
 /** What stands before a title in a header: the round arrow and its gap. */
 val BEFORE_TITLE = 56.dp
-/**
- * The time and the battery at the right of a header, and before them the sign of a running job. [title]: what has to stay whole at the left, in [style], with
- * [before] in front of it, and [less] what the page shows in its place where that doesn't fit, one after the other; null: the same in the kit's smaller size, where the page knows its
- * [onRoom]. Where the title doesn't fit beside "Copying 45%" the sign says only "45%", and where even that would take something from it, only the ember stands there. [onRoom] gets the room that is left for the title, in pixels.
- */
+/** The time and the battery at the right of a header. Held upright the strip beside the camera has them. [onRoom] gets the room that is left for what stands at the left behind [before], in pixels. */
 @Composable
-fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp = BEFORE_TITLE, style: TextStyle = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified), less: List<Pair<String, TextStyle>>? = null, onRoom: ((Int) -> Unit)? = null) {
-    val app = LocalApp.current; val job = app.sign?.takeIf { app.overlays.none { it is JobWindow } }; val time = !app.upright // held upright the strip beside the camera has it
-    // nothing stands there then, not even a gap
-    if (job == null && !time) { if (onRoom != null) SideEffect { onRoom(Int.MAX_VALUE) }; return }
-    val c = if (time) LocalClock.current ?: now() else null
-    if (job == null && onRoom == null) { FireStatus(c!!.first, c.second, pal); return }
-    val look = remember { SignLook() }
-    Layout({ if (job != null) JobSign(app, job, pal, title, before, listOf(title.orEmpty() to style) + (less ?: if (onRoom == null) emptyList() else listOf(title.orEmpty() to fireTitle(FireType.SCREEN_TITLE_LONG, Color.Unspecified))), look); if (c != null) FireStatus(c.first, c.second, pal) }) { parts, room ->
-        // the time first, so the sign knows what is left: a header's row has measured everything else at its right before this
-        val gap = HEADER_GAP.roundToPx(); val loose = room.copy(minWidth = 0, minHeight = 0)
-        val t = if (c != null) parts.last().measure(loose) else null; val taken = if (t != null) t.width + gap else 0
-        val s = if (job != null) parts.first().measure(loose.copy(maxWidth = (room.maxWidth - taken).coerceAtLeast(0))) else null
-        // the short sign stands closer: the room for a finger round it lies in the gaps then
-        val near = s != null && look.short; val over = if (near) 8.dp.roundToPx() else 0; val closer = if (near) 4.dp.roundToPx() else 0
-        val wide = if (s == null) t?.width ?: 0 else s.width - over + (if (t == null) 0 else if (near) t.width - closer else taken); val high = maxOf(s?.height ?: 0, t?.height ?: 0)
-        onRoom?.invoke(room.maxWidth - wide - gap - before.roundToPx())
-        layout(wide, high) { s?.place(-over, (high - s.height) / 2); t?.place(wide - t.width, (high - t.height) / 2) } }
+fun Clock(pal: FirePal = LocalApp.current.pal, before: Dp = BEFORE_TITLE, onRoom: ((Int) -> Unit)? = null) {
+    if (LocalApp.current.upright) { if (onRoom != null) SideEffect { onRoom(Int.MAX_VALUE) }; return }
+    val c = LocalClock.current ?: now(); if (onRoom == null) { FireStatus(c.first, c.second, pal); return }
+    Layout({ FireStatus(c.first, c.second, pal) }) { parts, room -> val p = parts.first().measure(room.copy(minWidth = 0, minHeight = 0)); onRoom(room.maxWidth - p.width - HEADER_GAP.roundToPx() - before.roundToPx()); layout(p.width, p.height) { p.place(0, 0) } }
 }
-/** Whether the sign of a job is the short one, as it was measured last. */
-private class SignLook { var short = false }
-/** The size of a title beside a running job: the kit's smaller one where only that is whole in [room] pixels. Without a job everything fits as it is. */
-@Composable
-fun titleSize(title: String, room: Int?): TextUnit { val m = rememberTextMeasurer(); if (room == null || LocalApp.current.sign == null) return FireType.SCREEN_TITLE
-    val big = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified); val small = fireTitle(FireType.SCREEN_TITLE_LONG, Color.Unspecified); fun fits(s: TextStyle) = m.measure(title, s, softWrap = false, maxLines = 1).size.width <= room
-    return if (!fits(big) && fits(small)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE }
 /** The gap between the parts of the kit's header. */
 private val HEADER_GAP = 12.dp
-/** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
+
+// ---- the sign for running work ----
+
+/** The sign in the colours [pal]: over a picture it is always the dark ones. */
+private fun FireWorkNow.on(pal: FirePal) = if (this.pal === pal) this else FireWorkNow(words, pal, share, animate, onTap)
+/** The work whose sign [layer] shows outside the strip: none while a window is open over it, for the sign leaves together with the app's own button. Under a menu it stays. */
 @Composable
-private fun JobSign(app: App, r: Running, pal: FirePal, title: String?, before: Dp, forms: List<Pair<String, TextStyle>>, look: SignLook) =
-    Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireWorkEmber(FireWork.Working, pal, animate = app.animate)
-        val m = rememberTextMeasurer(); val words = fireText(FireType.BODY, pal.text, FontWeight.Medium); val small = fireText(FireType.SMALL, pal.text, FontWeight.Medium); val kept = remember { arrayOfNulls<TextLayoutResult>(1) }
-        fun line(t: String, s: TextStyle = words) = m.measure(t, s, softWrap = false, maxLines = 1)
-        val share = r.progress?.share?.let { "${(it * 100).toInt()}%" }.orEmpty(); val long = "${r.verb} $share".trim()
-        // read out it is always the long one. Measured with "100%", so the two don't change back and forth while the number grows
-        Spacer(Modifier.semantics { text = AnnotatedString(long) }.layout { part, room ->
-            val whole = title == null || line("${r.verb} 100%").size.width + HEADER_GAP.roundToPx() + before.roundToPx() + line(title, forms[0].second).size.width + 2 <= room.maxWidth
-            look.short = !whole
-            // what the page shows beside the short sign, with its number in the letters of until now and in the larger ones: the same, and whole, or only the ember stands there. What is left for the title is reckoned as [Clock] does it
-            fun shows(n: String, s: TextStyle, air: Int): Int { val left = room.maxWidth + (if (app.upright) -4 else 12).dp.roundToPx() - before.roundToPx() - line(n, s).size.width - air; return forms.indexOfFirst { (w, st) -> line(w, st).size.width <= left } }
-            val number = whole || listOf("8%", "88%", "100%").all { n -> listOf(0, 2).all { a -> shows(n, words, a).let { it >= 0 && it == shows(n, small, a) } } }
-            val t = line(if (whole) long else if (number) share else ""); kept[0] = t; val p = part.measure(Constraints.fixed(t.size.width, t.size.height)); layout(p.width, p.height) { p.place(0, 0) }
-        }.drawBehind { kept[0]?.let { drawText(it) } }) }
-/** The strip beside the camera, held upright, with the time and the battery. It holds the camera's room, so nothing around it leaves that room again. */
+private fun workOf(layer: Layer): FireWorkNow? = LocalFireWork.current.takeIf { layer.app.top.let { it === layer || it.isMenu } }
+/** Neither strip nor bar: a square, a 4:3 or another narrow screen that is only touched. The sign stands in the corner at the bottom left then. */
+private val App.corner: Boolean get() = !upright && !showsHints
+/** So much more room has whatever scrolls at its end there, whether work runs or not: the last row can always be scrolled clear of that corner. */
+val App.cornerRoom: Dp get() = if (corner) 48.dp else 0.dp
+/** The room above the first and below the last row of a list, inside its box. */
+val App.listPad: PaddingValues get() = PaddingValues(top = FireSpec.EDGE, bottom = FireSpec.EDGE + cornerRoom)
+/** That corner of a page, above its buttons. */
 @Composable
-fun Strip(pal: FirePal = LocalApp.current.pal) { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal) } }
+fun BoxScope.CornerSign(layer: Layer, /** It counts also where the page has no strip. */ here: Boolean = layer.app.corner) { if (here) workOf(layer)?.let { FireWorkPill(it, Modifier.align(Alignment.BottomStart).padding(start = layer.app.side + 8.dp, bottom = 14.dp)) } }
+/** Over a picture or a video: under the header at the left, in the colours of what stands there. Held upright the strip has it. */
+@Composable
+fun OverSign(layer: Layer, pal: FirePal) { if (!layer.app.upright) workOf(layer)?.let { FireWorkPill(it.on(pal), Modifier.padding(start = layer.app.side)) } }
+/** The strip beside the camera, held upright, with the time, the sign for running work and the battery. It holds the camera's room, so nothing around it leaves that room again. */
+@Composable
+fun Strip(pal: FirePal = LocalApp.current.pal) { val app = LocalApp.current; if (app.upright) { val c = LocalClock.current ?: now(); FireCameraStrip(c.first, c.second, pal, work = LocalFireWork.current?.on(pal)) } }
 /** How high the [Strip] is, for what lies over the page: as high as the camera, and never less than 24, as in the kit. */
 @Composable
 fun stripHeight(): Dp { val d = LocalDensity.current; return maxOf(24.dp, with(d) { WindowInsets.displayCutout.union(WindowInsets.statusBars).getTop(d).toDp() }) }
-/** The bar with the hints of [layer]. Where each hint stands is kept for the tour and the Start menu. */
+/**
+ * The bar with the hints of [layer]. Where each hint stands is kept for the tour and the menus, as long as it stands there. [page]: the bar of a page, with the sign for running work and always with room for it, unless
+ * the page has a [strip], which shows it then. Never for a window.
+ */
 @Composable
-fun HintBar(layer: Layer, hints: List<FireHint>, left: (@Composable RowScope.() -> Unit)? = null) { val app = layer.app
-    FireBottomBar(app.pal, hints, side = app.side, item = { h -> val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name; FireHintItem(h, app.pal, if (b == null) Modifier else Modifier.onGloballyPositioned { val r = placeOf(it); if (app.hintPlaces.put(b, r) != r) app.hintStamp++ }) }, left = { left?.invoke(this) }) }
+fun HintBar(layer: Layer, hints: List<FireHint>, pal: FirePal = layer.app.pal, page: Boolean = true, strip: Boolean = layer.app.upright, left: (@Composable RowScope.() -> Unit)? = null) { val app = layer.app
+    // another set of hints or another screen: every hint is placed anew, and one that gives way has no place any more
+    val these = Triple(hints.map { it.key + it.label }, app.size, left != null)
+    FireBottomBar(pal, hints, side = app.side, work = if (page && !strip) workOf(layer) else null, workRoom = page && !strip, item = { h -> key(these) { val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name
+        if (b == null) FireHintItem(h, pal) else { val me = remember { Any() }; DisposableEffect(b) { onDispose { app.noHint(b, me) } }; FireHintItem(h, pal, Modifier.onGloballyPositioned { app.hintAt(b, me, placeOf(it)) }) } } }, left = { left?.invoke(this) }) }
 
 @Composable
 private fun now(): Pair<String, Int?> {
@@ -149,8 +137,8 @@ private fun now(): Pair<String, Int?> {
 fun hintsOf(layer: Layer): List<FireHint> {
     val app = layer.app
     if (!app.showsHints) return emptyList()
-    // under a window only the window's hints show; the Start menu leaves its own lit
-    if (app.top !== layer && app.top !is StartMenu) return emptyList()
+    // under a window only the window's hints show; under a menu the page's stay
+    if (app.top !== layer && !app.top.isMenu) return emptyList()
     // the order of every bar goes by the button's role, not by the letter printed on it
     val roles = java.util.IdentityHashMap<FireHint, String>()
     return fireInOrder(layer.hints.map { h -> if (h.btn.isDir) FireHint("\u25C0\u25B6", h.word) else FireHint(app.letter(h.btn) + (h.with?.let { "/" + app.letter(it) } ?: ""), h.word, priority = firePriority(h.with?.let { h.btn.name + "/" + it.name } ?: role(h.btn)), onFirst = h.with?.let { { app.press(h.btn); app.touched = true } }, onClick = { app.press(h.with ?: h.btn); app.touched = true }).also { roles[it] = role(h.btn) } }) { roles[it].orEmpty() }
@@ -158,35 +146,43 @@ fun hintsOf(layer: Layer): List<FireHint> {
 private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 
 /** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints.
- *  [left] goes while a window or the menu of X is open.
+ *  [left] goes while a window is open, not with a menu.
  *  [wide]: the buttons of the page as [FireWideButton]s, the main one last, for a narrow screen without a controller, with [end] (Search) at the right. With a
  *  controller they aren't there: the hints and the Start menu do the same. Only with [keep] they stay, above the hints. */
 @Composable
-fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, wide: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, keep: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowScope.() -> Unit)? = null, wide: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, keep: Boolean = false, /** Between the content and the buttons: the song that plays. */ under: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val app = layer.app
     Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) {
         Strip()
         header()
-        Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+        Box(Modifier.weight(1f).fillMaxWidth()) { Column(Modifier.fillMaxSize(), content = content); CornerSign(layer) }
+        under?.invoke()
         val hints = hintsOf(layer)
         val bar = app.showsHints && layer.hints.isNotEmpty()
         Column(Modifier.fillMaxWidth().onGloballyPositioned { layer.low = placeOf(it).top }) {
             if (wide != null && (app.wideRow || keep && app.narrow)) FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, top = if (app.wideRow) FireWideSpec.TOP else 0.dp, bottom = if (app.wideRow) FireWideSpec.EDGE else 6.dp), end = end, buttons = wide)
-            if (!app.wideRow && (left != null || bar)) HintBar(layer, hints, left.takeIf { app.overlays.lastOrNull().let { it !is Window || it is StartMenu } })
+            if (!app.wideRow && (left != null || bar)) HintBar(layer, hints, left = left.takeIf { app.overlays.lastOrNull().let { it !is Window || it.isMenu } })
             else if (!app.wideRow || wide == null) Spacer(Modifier.height(FireSpec.EDGE))
         }
     }
 }
 
+/** A page that the kit draws whole: the strip above it, and our own bar below, because only that shows the sign for running work. */
+@Composable
+fun KitPage(layer: Layer, page: @Composable (Modifier) -> Unit) { val app = layer.app
+    Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
+        Box(Modifier.weight(1f).fillMaxWidth()) { page(Modifier.fillMaxSize()); CornerSign(layer) }
+        if (app.showsHints) HintBar(layer, hintsOf(layer)) } }
+
 /** The round back arrow and the name of a page behind another one. The logo stands only on the start page and in a folder with its tabs. */
 @Composable
 fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, /** What is read out in place of [title]. */ spoken: String? = null, right: @Composable RowScope.() -> Unit = {}) {
-    val app = layer.app; val pal = app.pal; var room by remember { mutableStateOf<Int?>(null) }; val size = if (fileName) FireType.SCREEN_TITLE else titleSize(title, room)
-    FireHeader(side = app.side, right = { right(); Clock(title = title, less = if (fileName) emptyList() else null, onRoom = { if (room != it) room = it }) }) {
+    val app = layer.app; val pal = app.pal
+    FireHeader(side = app.side, right = { right(); Clock() }) {
         if (spoken != null) { FireIconButton(FireIcons.back, "Back", pal, layer.lit("back"), Modifier.item(layer, "back"), animate = app.animate, onTap = { app.touch { app.sounds.back(); app.goBack() } })
             Title(title, FireType.SCREEN_TITLE, pal.text, Modifier.semantics { contentDescription = spoken }) }
         else
-        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, size = size, fileName = fileName)
+        FireScreenTitle(title, pal, Modifier.weight(1f, false), sub = sub, onBack = { app.touch { app.sounds.back(); app.goBack() } }, backFocused = layer.lit("back"), backModifier = Modifier.item(layer, "back"), animate = app.animate, fileName = fileName)
     }
 }
 

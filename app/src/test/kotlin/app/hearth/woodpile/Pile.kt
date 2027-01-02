@@ -40,6 +40,10 @@ class Pile(cards: Boolean = true) : Device {
     override fun hasFiles() = files; override fun askFiles() { asked += "files" }
     override fun hasNotifications() = notes; override fun askNotifications() { asked += "notes" }
     override fun hasInstall() = installs; override fun askInstall() { asked += "install" }
+    /** The other apps that take files, and those of them that are gone by the time they are opened. */
+    var apps = listOf("Gallery", "Notes", "Reader").map(::taker); val gone = HashSet<String>()
+    override fun takers(l: List<File>, open: Boolean) = apps
+    override fun hand(l: List<File>, open: Boolean, to: Taker): Boolean { if (to.id in gone) return false; asked += (if (open) "open ${l[0].name}" else "share ${l.size}") + " with ${to.name}"; return true }
     override fun openWith(f: File): Boolean { asked += "open ${f.name}"; return true }
     override fun share(l: List<File>): Boolean { asked += "share ${l.size}"; return true }
     override fun install(f: File): Boolean { asked += "install ${f.name}"; return true }
@@ -76,8 +80,10 @@ class Pile(cards: Boolean = true) : Device {
     }
     fun gone() { top.deleteRecursively() }
 }
-/** Hearth answers, with its look and its buttons. */
-fun App.withHearth(theme: String = "dark", accent: String = "Blue", confirm: String = "right", letter: String = "A") = link.take(HearthLink.Said(theme, accent, confirm, letter, 40, ""))
+/** An app with a coloured icon of its own. */
+fun taker(name: String) = Taker("x/$name", name) { px -> Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { b -> val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG); p.color = android.graphics.Color.HSVToColor(floatArrayOf((name.hashCode() and 0xFFFF) % 360f, 0.65f, 0.75f)); c.drawCircle(px / 2f, px / 2f, px / 2f, p); p.color = -1; c.drawCircle(px / 2f, px / 2f, px / 5f, p) } }
+/** Hearth answers, with its look and its buttons. [through]: its "See-through menus", -1 for an older one that doesn't say. */
+fun App.withHearth(theme: String = "dark", accent: String = "Blue", confirm: String = "right", letter: String = "A", through: Int = -1) = link.take(HearthLink.Said(theme, accent, confirm, letter, 40, "", through))
 /** No sound in the tests, but what would have played is counted. */
 class Quiet : Sounds() { val played = ArrayList<String>(); override fun out(x: app.hearth.woodpile.firelight.FireSound) { played += x.name } }
 

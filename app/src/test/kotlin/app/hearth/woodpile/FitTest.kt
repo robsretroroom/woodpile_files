@@ -28,7 +28,7 @@ class FitTest : Everything() {
 
     // ---- every window ----
     /** The items that are buttons; everything else is a row of a list. */
-    private fun button(id: String) = id.startsWith("b:") || id in setOf("keep", "skip", "replace", "stop", "hide", "ok", "no", "yes", "go", "done", "copy")
+    private fun button(id: String) = id.startsWith("b:") || id in setOf("keep", "skip", "replace", "stop", "close", "ok", "no", "yes", "go", "done", "copy")
     private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
     private fun scrolls() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true).fetchSemanticsNodes().map { it.config[SemanticsProperties.VerticalScrollAxisRange] }.filter { it.maxValue() > 0f }
     private fun fit(controller: Int, keys: Boolean) {

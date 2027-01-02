@@ -53,14 +53,15 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT; app.licencesNarrow = uw < FIRE_LICENCES_WIDE.value; DpSize(uw.dp, uh.dp).let { if (app.size != it) app.size = it }
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSeeThrough provides app.s.seeThrough, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
+    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSeeThrough provides app.seeThrough, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
         val pal = app.pal
         LaunchedEffect(app) { snapshotFlow { app.newsCanCome }.collect { if (it) app.tellNews() } }
         app.running?.let { r -> if (!r.seen) LaunchedEffect(r) { kotlinx.coroutines.delay(300); r.seen = true } }
         app.note?.let { n -> if (app.closing == null && n.shown != null) LaunchedEffect(n) { withFrameNanos { }; if (!app.away) n.shown.invoke() } }
         FireBackdrop(pal) {
             val s = app.screen
-            if (app.animate) Crossfade(s, animationSpec = tween(160), label = "screen") { it?.Draw() } else key(s) { s?.Draw() }
+            // a page for a name covers the screen, and shows the sign itself
+            Working(app, (app.top as? NameQuestion)?.page != true) { if (app.animate) Crossfade(s, animationSpec = tween(160), label = "screen") { it?.Draw() } else key(s) { s?.Draw() } }
             Line(app)
             // the newest thing over the page; those under it wait
             val t = app.overlays.lastOrNull()
@@ -77,6 +78,12 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
         LaunchedEffect(top, at, app.changes, app.narrow, app.upright) { if (top != null) { repeat(4) { withFrameNanos { } }; top.rescue() } }
     }
 }
+
+/** What goes on behind the screen, for every strip and bar in [content]. Not in the setup. */
+@Composable
+private fun Working(app: App, shows: Boolean = true, content: @Composable () -> Unit) { val r = app.sign?.takeIf { shows && app.screen !is SetupScreen }
+    val tap = remember(r) { { if (app.overlays.none { it is JobWindow } && r != null) app.touch { app.show(JobWindow(app, r)) } } }
+    CompositionLocalProvider(LocalFireWork provides r?.let { FireWorkNow(it.title, app.pal, it.progress?.share, app.animate, tap) }, content = content) }
 
 /** The line under the header: the page itself is being read, or something is looked for. What is over in a moment shows none. */
 @Composable
@@ -95,18 +102,21 @@ private fun under(app: App, high: androidx.compose.ui.unit.Dp, per: Float): andr
 /** A window or a menu over the page: the page behind is dimmed, and the bar shows the window's own hints. The setup has none, and neither have the windows in it. */
 @Composable
 private fun Over(app: App, t: Layer) {
-    if (t is NameQuestion && t.page) { t.Draw(); return }
+    if (t is NameQuestion && t.page) { Working(app) { t.Draw() }; return }
     if (t is Tour) { t.Draw(); if (app.showsHints) Bar(app, t); return }
     val pal = app.pal; val bar = app.showsHints && app.screen !is SetupScreen
     val close = Modifier.focusProperties { canFocus = false }.clickable(remember { MutableInteractionSource() }, indication = null) { app.touch { app.sounds.back(); t.back() } }
     // the panels stand beside the dimmed layer, never inside it: Compose would crash
-    if (t is StartMenu) { val u = LocalDensity.current.density; val key = app.hintPlaces["START"]?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) }; FireMenuScrim(pal, key?.inflate(3 * u), key, close) }
-    else FireScrim(pal, close, light = (t as? Window)?.light == true)
+    // a menu leaves the page's bar where it is, dimmed, and the hint that opened it lit
+    if (t.isMenu) { val u = LocalDensity.current.density; val by = if (t is StartMenu) "START" else if ((t as ItemMenu).byFinger) null else "X"
+        val key = if (bar) by?.let { app.hintPlaces[it] }?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) } else null; FireMenuScrim(pal, key?.inflate(3 * u), key, close)
+        Box(Modifier.fillMaxSize().then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }; return }
+    FireScrim(pal, close, light = (t as? Window)?.light == true)
     Box(Modifier.fillMaxSize().padding(bottom = if (bar) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }
-    if (bar && t !is StartMenu) Bar(app, t)
+    if (bar) Bar(app, t)
 }
 @Composable
-private fun Bar(app: App, t: Layer) = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Spacer(Modifier.weight(1f)); HintBar(t, hintsOf(t)) }
+private fun Bar(app: App, t: Layer) = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Spacer(Modifier.weight(1f)); HintBar(t, hintsOf(t), page = false) }
 
 /** The splash after the setup: the logs land one after the other, then the fire lights. The clock runs from 0 to 100. */
 @Composable

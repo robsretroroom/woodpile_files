@@ -11,6 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size as Extent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -34,7 +36,7 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
     /** A small menu beside its item dims only half as much. */
     open val light = false
     override val hints get() = listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Back"))
-    override fun goesBack(id: String) = id == "back" || id == "no" || id == "ok" || id == "hide"
+    override fun goesBack(id: String) = id == "back" || id == "no" || id == "ok" || id == "close"
     /** A button of a window: never glass. The main one has the accent, every other one is quiet. */
     @Composable protected fun Key(id: String, label: String, main: Boolean = false) = Pill(this, id, label, style = if (main) FireButtonStyle.Accent else FireButtonStyle.Quiet)
     /** What stands above the buttons, when there is more of it than room. */
@@ -48,6 +50,13 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
 
 /** The part of a window that gives way to its buttons. */
 @Composable fun ColumnScope.Giving(sc: ScrollState, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.weight(1f, false).wider().fireListFade(sc).verticalScroll(sc).padding(horizontal = FireSpec.EDGE), content = content)
+
+/** The Start menu and the menu of X: the page's bar stays under them, and both end on the same line. */
+val Layer?.isMenu: Boolean get() = this is StartMenu || this is ItemMenu
+/** From the lower edge of the screen to that of both menus: right above the hints, else right above the large buttons of the page. */
+@Composable
+internal fun menuLow(app: App): Dp { if (app.showsHints) return FireMenuSpec.LOW; val low = app.screen?.low ?: return FireSpec.EDGE
+    val under = LocalSize.current.height - with(LocalDensity.current) { low.toDp() }; return if (under > FireSpec.EDGE + 1.dp) under + FireSpec.EDGE else FireSpec.EDGE }
 
 /** A video lies behind the menus: it isn't in the still of the page, so they stay solid. */
 val App.overVideo: Boolean get() = screen is VideoScreen
@@ -111,12 +120,11 @@ class ClashQuestion(app: App, private val c: Clash, private val answer: (Answer)
 }
 
 /** What is going on, with its bar and Stop. It can go on behind the screen. */
-class JobWindow(app: App, private val r: Running) : Window(app, "hide") {
-    override val hints get() = listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Hide"))
-    override fun exists(id: String) = id == "hide" || id == "stop"
-    override fun home() = "hide"
+class JobWindow(app: App, private val r: Running) : Window(app, "close") {
+    override fun exists(id: String) = id == "close" || id == "stop"
+    override fun home() = "close"
     override fun press(id: String) { if (id == "stop") r.stop.stop() else app.close(this) }
-    @Composable override fun Draw() = Card(r.title, null, gives = false, content = { if (r.bar) FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } else Txt(r.sub, FireType.BODY, app.pal.sub) }) { Key("stop", "Stop"); Key("hide", "Hide") }
+    @Composable override fun Draw() = Card(r.title, null, gives = false, content = { if (r.bar) FireDownloading(r.progress?.share, app.pal, false, animate = app.animate) { Txt(r.sub, FireType.BODY, app.pal.sub) } else Txt(r.sub, FireType.BODY, app.pal.sub) }) { Key("stop", "Stop"); Key("close", "Close") }
 }
 
 /** What didn't work, with the reasons. */
@@ -161,24 +169,25 @@ class Opt(val word: String, val icon: List<String>, val value: String? = null, v
 private fun ColumnScope.Entries(l: Layer, name: String, opts: List<Opt>) = FireMenuRows(opts.size, Modifier.semantics { testTag = "entries" }) { k -> val o = opts[k]; val lit = l.lit("$name:$k")
     MenuRow(l, "$name:$k", o.word, o.icon, modifier = Modifier.follow(l, "$name:$k"), trailing = o.value?.let { v -> { Txt(v, FireType.SMALL, if (lit) l.app.pal.onFocusSub else l.app.pal.sub) } }) }
 
-/** The menu of X: what can be done with one item, in a small card beside it, and in the middle on a narrow screen. [of]: the item of the page below that it belongs to. */
+/** The menu of X: what can be done with one item, in a small card on the Start menu's line, beside the item where there is room, else in the middle. X closes it again. [of]: the item of the page below that it belongs to. */
 open class ItemMenu(app: App, private val title: String, private val sub: String?, private val opts: List<Opt>, of: String? = app.screen?.focus?.at) : Window(app, "o:0") {
     override val light = true
+    /** It was opened by a tap on something else than the hint: then no hint stays lit. */
+    val byFinger = app.touched
     private val item = of?.let { app.screen?.focus?.places?.get(it) }
     override fun exists(id: String) = id.startsWith("o:") && id.drop(2).toInt() in opts.indices
     override fun home() = "o:0"
     override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
+    override fun button(b: Btn) = if (b == Btn.X) { app.sounds.back(); app.close(this); true } else false
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
     @Composable override fun Draw() { val pal = app.pal; val item = item
         val card: @Composable () -> Unit = { FirePopupMenu(pal, overContent = app.overVideo, animate = app.animate) {
             Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { FileName(title, fireTitle(FireType.MENU_TITLE, androidx.compose.ui.graphics.Color.Unspecified), pal.text); if (sub != null) Txt(sub, FireType.SMALL, pal.sub) }
             Entries(this@ItemMenu, "o", opts) } }
-        Layout(card, Modifier.fillMaxSize().padding(top = if (app.upright) 8.dp else FireSpec.HEADER, bottom = 8.dp)) { m, c -> val p = m[0].measure(c.copy(minWidth = 0, minHeight = 0)); val side = app.side.toPx(); val gap = 8.dp.toPx()
+        Layout(card, Modifier.fillMaxSize().padding(top = FireSpec.HEADER, bottom = menuLow(app))) { m, c -> val p = m[0].measure(c.copy(minWidth = 0, minHeight = 0)); val edge = FireSpec.EDGE.toPx()
             layout(c.maxWidth, c.maxHeight) { val o = coordinates?.let { placeOf(it) }
-                if (item == null || app.narrow || o == null) p.place((c.maxWidth - p.width) / 2, (c.maxHeight - p.height) / 2)
-                // at its right, else at its left; over the end of a row that is too wide for both, where its name still shows
-                else { val r = item.translate(-o.left, -o.top); val end = c.maxWidth - side - p.width; val x = if (r.right + gap <= end) r.right + gap else if (r.left - gap - p.width >= side) r.left - gap - p.width else end
-                    p.place(Math.round(x), Math.round(r.top.coerceIn(0f, (c.maxHeight - p.height).toFloat().coerceAtLeast(0f)))) } } }
+                val at = firePopupPlace(if (item == null || app.narrow || o == null) null else item.translate(-o.left, -o.top), Extent(p.width.toFloat(), p.height.toFloat()), Rect(edge, 0f, c.maxWidth - edge, c.maxHeight.toFloat()), 8.dp.toPx())
+                p.place(Math.round(at.x), Math.round(at.y)) } }
     }
 }
 
@@ -189,10 +198,10 @@ private fun optionsOf(app: App, what: List<File>, from: FolderScreen?): List<Opt
     return buildList {
         val clear = { from?.marks?.clear(); Unit }
         if (what.isNotEmpty()) {
-            if (one != null && !dir) { add(Opt("Open with", FireIcons.openWith) { if (!app.device.openWith(one)) app.say("No app opens this kind of file", null) }); if (Archives.isArchive(one.name)) add(Opt("Unpack", FireIcons.archive) { app.show(UnpackQuestion(app, one, null)) }) }
+            if (one != null && !dir) { add(Opt("Open with", FireIcons.openWith) { app.handOver(listOf(one), true) }); if (Archives.isArchive(one.name)) add(Opt("Unpack", FireIcons.archive) { app.show(UnpackQuestion(app, one, null)) }) }
             add(Opt("Copy", FireIcons.copy) { app.open(TwoSides(app, what, false)) }); add(Opt("Move", FireIcons.move) { app.open(TwoSides(app, what, true)) })
             if (one != null) add(Opt("Rename", FireIcons.rename) { rename(app, one) { n -> from?.goTo(n) } })
-            if (what.none { it.isDirectory }) add(Opt("Share", FireIcons.share) { if (!app.device.share(what)) app.say("No app takes this", null) })
+            if (what.none { it.isDirectory }) add(Opt("Share", FireIcons.share) { app.handOver(what, false) })
             add(Opt("Pack", FireIcons.archive) { app.show(PackQuestion(app, what) { clear() }) })
             if (dir) { val p = one!!.path in (app.s.pins ?: emptyList()); add(Opt(if (p) "Unpin" else "Pin", FireIcons.bookmark) { app.pin(one, !p) }) }
             if (one != null) add(Opt("Details", FireIcons.system) { app.show(Details(app, one)) })
@@ -227,7 +236,7 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override fun button(b: Btn) = if (b == Btn.START) { app.sounds.back(); app.close(this); true } else false
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "m:$i"; return true }
     @Composable override fun Draw() {
-        run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = FireSpec.HEADER), contentAlignment = Alignment.BottomEnd) {
+        run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = FireSpec.HEADER, bottom = menuLow(app) - FireSpec.EDGE), contentAlignment = Alignment.BottomEnd) {
             FireMenuPanel("Menu", app.pal, overContent = app.overVideo, animate = app.animate) { Entries(this@StartMenu, "m", opts) }
         } }
     }

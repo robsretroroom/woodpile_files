@@ -36,8 +36,8 @@ class Running(val verb: String, val files: Int, /** The name when it is a single
     var progress by mutableStateOf<Progress?>(null)
     /** Files are copied, one after the other: the window with the bar. Every other job is only counted. */
     val bar = verb in BAR
-    /** Its sign stands in the header: for copying at once, for what is only counted after 0.3 seconds, so quick work shows none. */
-    var seen by mutableStateOf(bar); internal set
+    /** Its sign shows: after 0.3 seconds, so quick work shows none. */
+    var seen by mutableStateOf(false); internal set
     companion object { private val BAR = setOf("Copying", "Moving", "Unpacking", "Packing") }
     val title: String get() { val p = progress; return if (single != null) "$verb ${inWords(single)}" else if (p != null && p.filesTotal > 0) "$verb ${Words.count(minOf(p.files + 1, p.filesTotal))} of ${Words.count(p.filesTotal)}" else "$verb…" }
     val sub: String get() { val p = progress ?: return "Getting ready"; return if (p.bytesTotal > 0) "${Words.size(p.bytes)} of ${Words.size(p.bytesTotal)}" + (if (single == null && p.name.isNotEmpty()) " · ${p.name}" else "") else p.name }
@@ -78,7 +78,7 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     var handed: Layer? = null; private set
     private var handedSong: File? = null
     var running by mutableStateOf<Running?>(null); internal set
-    /** The job whose sign stands in the header. */
+    /** The job whose sign shows. */
     val sign: Running? get() = running?.takeIf { it.seen }
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
@@ -87,8 +87,12 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun endSplash() { if (!splash) return; splash = false; sounds.stopSplash(); val f = afterSplash; afterSplash = null; f?.invoke() }
     /** What Android allows Woodpile right now. */
     var grants by mutableStateOf(Grants(device.hasFiles(), device.hasNotifications(), device.hasInstall())); private set
-    /** Where the hints of the bar stand, by their button: the tour and the Start menu point at them. */
+    /** Where the hints of the bar stand right now, by their button: the tour and the menus point at them. */
     val hintPlaces = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    /** Which hint said so last: one that goes takes only its own place away, never that of the bar that came after it. */
+    private val hintOwners = HashMap<String, Any>()
+    fun hintAt(b: String, by: Any, r: androidx.compose.ui.geometry.Rect) { hintOwners[b] = by; if (hintPlaces.put(b, r) != r) hintStamp++ }
+    fun noHint(b: String, by: Any) { if (hintOwners[b] === by) { hintOwners.remove(b); hintPlaces.remove(b); hintStamp++ } }
     var hintStamp by mutableIntStateOf(0)
     /** The screen in the app's own units. */
     var size by mutableStateOf(androidx.compose.ui.unit.DpSize(830.dp, 467.dp))
@@ -127,6 +131,9 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
 
     // ---- look ----
 
+    /** The apps for "Share" or "Open with" are being looked for: a second press waits for the first. */
+    internal var looksForApps = false
+
     val following get() = s.matchHearth && s.hearthTheme.isNotEmpty() && link.there
     val pal: FirePal by derivedStateOf {
         val mode = if (following) fireModeOf(s.hearthTheme, systemDark) else when (s.theme) { "Light" -> FireMode.Light; "AMOLED" -> FireMode.Amoled; "Follow system" -> if (systemDark) FireMode.Dark else FireMode.Light; else -> FireMode.Dark }
@@ -134,6 +141,10 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
         firePal(mode, fireAccent(mode, Accents.colors[accent]))
     }
     val accent: Int get() = if (following) Accents.names.indexOf(s.hearthAccent).coerceAtLeast(0) else s.accent.coerceIn(0, Accents.colors.lastIndex)
+    /** "See-through menus" as Hearth has it, while this app matches it. Null: no Hearth, or one that doesn't say. */
+    val hearthSeesThrough: Boolean? get() = if (following && s.hearthSeeThrough >= 0) s.hearthSeeThrough == 1 else null
+    /** What counts: Hearth's while it is matched, else what was chosen here. */
+    val seeThrough: Boolean get() = hearthSeesThrough ?: s.seeThrough
     val hearthSetsButtons get() = s.hearthButtons && s.hearthConfirm.isNotEmpty() && link.there
     /** Which of [THEMES] is in use: the one chosen here, or what Hearth's looks like right now. */
     val themeNow: String get() = if (following) when (fireModeOf(s.hearthTheme, systemDark)) { FireMode.Light -> "Light"; FireMode.Amoled -> "AMOLED"; else -> "Dark" } else s.theme

@@ -20,6 +20,9 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import java.io.File
 
+/** Forty apps, some with long names. */
+val MANY = listOf("Bluetooth", "Calendar", "Copy to clipboard", "Drive", "Files of the other storage", "Gallery", "Gmail", "K-9 Mail", "Maps", "Messages", "Nearby Share", "Notes", "Save to Drive", "Syncthing") + (1..26).map { "App $it" }
+
 /** Every page and every window of the app, for the tests that go through all of them. */
 abstract class Everything : Shots() {
     private val downloads get() = File(pile.card.root, "Download"); private val film get() = File(pile.inner.root, "Movies/Holiday.mkv"); private val lake get() = File(pile.inner.root, "Pictures/Lake.png"); private val picture get() = File(downloads, "Harbor at night.png"); private val zip get() = File(downloads, "Super Metroid.zip")
@@ -35,7 +38,7 @@ abstract class Everything : Shots() {
             "JobWindow" to { JobWindow(a, Running("Copying", 340, null).apply { progress = Progress(11, 340, 1_200_000_000, 4_000_000_000, long) }) },
             "Troubles, few" to { Troubles(a, Outcome(12, 0, listOf(Failure("/a/$long", Why.TOO_BIG)), false)) }, "Troubles, many" to { Troubles(a, Outcome(12, 0, Why.entries.map { Failure("/a/$long", it) }, false)) },
             "Choose, order" to { SortMenu(a, Listing(a, downloads)) }, "Choose, with lines" to { Choose(a, "Kind of archive", Packs.words, 0, Packs.subs) {} }, "Choose, long" to { Choose(a, long, List(14) { "Entry $it" }, -1) {} },
-            "ItemMenu, a file" to { OptionsMenu(a, listOf(zip), null) }, "ItemMenu, a long name" to { OptionsMenu(a, listOf(named), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
+            "ItemMenu, a file" to { OptionsMenu(a, listOf(zip), null) }, "ItemMenu, a long name" to { OptionsMenu(a, listOf(named), null) }, "StartMenu" to { StartMenu(a, a.top!!) }, "ShareWindow, twelve" to { ShareWindow(a, Handed(listOf(named)), false, MANY.take(12).map(::taker), "") {} }, "ShareWindow, none of them short" to { ShareWindow(a, Handed(listOf(picture, zip)), true, MANY.map(::taker), "") {} }, "Details" to { Details(a, named) }, "PackQuestion" to { PackQuestion(a, listOf(named, picture)) {} },
             "UnpackQuestion" to { UnpackQuestion(a, zip, null, files = 1200) }, "UpdateQuestion" to { UpdateQuestion(a) }, "ChangesWindow" to { ChangesWindow(a, a.changesText()!!) },
             "NameQuestion, a name" to { NameQuestion(a, "Name of the archive", long, "Name") {} }, "NameQuestion, a password" to { NameQuestion(a, "That password is not right", "secret", "Password", secret = true) {} },
             "LearnWindow" to { LearnWindow(a) }, "SliderWindow" to { SliderWindow(a, "Sound volume", 60) {} }, "AboutWindow" to { AboutWindow(a) }, q("Question, no backup") { noBackup(a, Backups.Before.OUT) {} }, q("Question, a failed backup") { noBackup(a, Backups.Before.FAILED) {} }, q("Question, no folder") { noBackup(a, Backups.Before.NONE) {} }, "JobWindow, counted" to { JobWindow(a, Running("Deleting", 340, null).apply { progress = Progress(11, 340, 0, 0, long) }) }) }

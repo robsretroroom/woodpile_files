@@ -67,10 +67,12 @@ class KitTest : Shots() {
     @Test @Config(qualifiers = EVEN) fun theSliderEven() = slides()
 
     // ---- the menu of X ----
-    /** Beside its item where there is room, in the middle on a narrow screen, 300 wide and never over the header or the bar. */
+    /** Beside its item where there is room, else in the middle, 300 wide, on the line of the Start menu and never over the header or the bar. */
     private fun menus() { open(); val zip = File(downloads, "Two.zip").apply { createNewFile() }; val inside = Contents(listOf("one.txt", "two.txt").map { Item(it, false, 1, 0) }, false, 2, 1)
         fun look(what: String, title: String) { val m = app.top!!; assertTrue("$what: ${m::class.simpleName}", m is ItemMenu); val rows = m.focus.places.filterKeys { it.startsWith("o:") }.values; val l = rows.minOf { it.left } - 8 * u; val r = rows.maxOf { it.right } + 8 * u; assertEquals("$what: 300 wide", 300 * u, r - l, 2f); assertTrue("$what has its name", shows(title) > 0)
-            val of = app.screen!!.focus.places[app.screen!!.focus.at]!!; if (app.narrow) assertEquals("$what: in the middle", screen.center.x, (l + r) / 2, 2f) else { assertTrue("$what: $l to $r beside $of", l > of.right || r < of.left || l > of.left + of.width / 3); assertTrue("$what: at its height", rows.minOf { it.top } < of.bottom + 90 * u) }
+            val of = app.screen!!.focus.places[app.screen!!.focus.at]!!; val right = of.right + 8 * u + 300 * u <= screen.right - 12 * u; val left = of.left - 8 * u - 300 * u >= 12 * u
+            if (app.narrow || !right && !left) assertEquals("$what: in the middle", screen.center.x, (l + r) / 2, 2f) else if (right) assertEquals("$what: at the right of it", of.right + 8 * u, l, 2f) else assertEquals("$what: at the left of it", of.left - 8 * u, r, 2f)
+            val end = rule.onNode(androidx.compose.ui.test.hasTestTag("entries"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.bottom + 8 * u; assertEquals("$what: on the line", screen.bottom - 60 * u, end, 2f)
             assertTrue("$what: below the header", rows.minOf { it.top } > 56 * u); assertEquals("the focus on the first row", "o:0", at); press(Btn.B); assertFalse(app.top is ItemMenu) }
         for ((id, n) in listOf("last" to "Downloads", "vol:0" to "This device", "pin:0" to app.places()[0].name)) { on { it.top!!.focus.at = id }; press(Btn.X); look(id, n) }
         on { it.showFolder(downloads) }; press(Btn.DOWN, Btn.X); look("a file", "Harbor at night.png"); on { it.open(ArchiveScreen(it, zip, inside)) }; press(Btn.DOWN, Btn.X); look("in an archive", "two.txt") }
@@ -119,15 +121,6 @@ class KitTest : Shots() {
     @Test fun theUpdateGoesOnAfterANewStart() { val late = Late(); open(late, s = { it.copy(updateWaits = Pile.NOW - 60_000) }); on { it.updates.fetch = { json }; it.back() }; settle(); assertEquals(0L, app.s.updateWaits); assertTrue(app.updates.release != null) }
 
     // ---- the time, and what goes on ----
-    /** The sign of a running job stands on every page, and so does the time, with the clock every page has. */
-    private fun everywhere() { open(); val whole = box("Woodpile").width; on { it.running = Running("Copying", 340, null).apply { progress = Progress(153, 340, 1_800_000_000, 4_000_000_000, "x") } }
-        for ((n, go) in listOf<Pair<String, (App) -> Unit>>("home" to { it.goHome() }, "folder" to { it.showFolder(downloads) }, "pictures" to { it.showFolder(lake.parentFile!!) }, "picture" to { it.open(ViewerScreen(it, listOf(lake), lake)) }, "video" to { it.open(VideoScreen(it, film, StillVideo())) }, "trash" to { it.open(TrashScreen(it)) }, "space" to { it.open(SpaceScreen(it, pile.card)) }, "settings" to { it.open(SettingsHome(it)) }, "search" to { it.open(SearchScreen(it, null)) }, "copy" to { it.open(TwoSides(it, listOf(lake), false)) }, "move" to { it.open(TwoSides(it, listOf(lake, film), true)) }, "space here" to { it.open(SpaceScreen(it, pile.inner)) }, "licences" to { it.open(LicencesScreen(it, it.licences())) }, "biggest" to { it.open(ResultScreen(it, "Biggest files", listOf(lake to "x"), pick = false, icon = FireIcons.biggest)) }, "twice" to { it.open(ResultScreen(it, "Same file twice", listOf(lake to "x"), pick = true, icon = FireIcons.copy)) }, "installers" to { it.open(ResultScreen(it, "Old installers", listOf(lake to "x"), pick = true, icon = FireIcons.app)) }) + (0..5).map { k -> "settings $k" to { a: App -> a.open(SettingsPage(a, k)) } }) {
-            on { it.closeAll(); it.goHome(); go(it) }; settle(); assertEquals("$n: the time", 1, shows("16:48")); assertEquals("$n: the sign", 1, shows("Copying 45%")); val s = box("Copying 45%"); if (n == "home") assertEquals("the app's name is as wide as without the sign", whole, box("Woodpile").width, 1f); assertTrue("$n: whole: $s", s.left > 0 && s.right < screen.right && s.top < 90 * u); val name = app.top!!.focus.places["back"]; if (name != null) assertTrue(s.left > name.right) }; on { it.running = null } }
-    @Test fun theSignStandsOnEveryPage() = everywhere()
-    @Test @Config(qualifiers = SIDE) fun theSignStandsOnEveryPageSideways() = everywhere()
-    @Test @Config(qualifiers = SQUARE) fun theSignStandsOnEveryPage43() = everywhere()
-    @Test @Config(qualifiers = EVEN) fun theSignStandsOnEveryPageEven() = everywhere()
-    @Test @Config(qualifiers = PHONE) fun theSignStandsOnEveryPageOfAPhone() = everywhere()
     /** Only the real clock: no test puts a time in here. */
     @Test fun noPageTakesTheTestsClockAlone() { val code = File("src/main/kotlin").walk().filter { it.extension == "kt" && it.name != "Common.kt" }.joinToString("\n") { it.readText() }; assertFalse("LocalClock" in code) }
 
@@ -157,7 +150,7 @@ class KitTest : Shots() {
             val row = rows.single { r!!.center.y in it.top..it.bottom }; val ids = app.top!!.focus.places.keys.filter { it.startsWith(id.substringBefore(':') + ":") }; val k = id.substringAfter(':').toInt(); val n = if (id.startsWith("tab")) app.places().size else app.volumes.size
             val left = (if (k > 0) 33 else 4) * u; val right = (if (k < n - 1) 33 else 4) * u; assertTrue("$what: $r clear in $row, of $ids", r!!.left >= row.left + left && r.right <= row.right - right) }
         val all = app.places()
-        fun through(what: String, id: String) { whole("$what, without a job", id); for (p in listOf(null, 9, 10, 45, 99, 100)) { on { it.running = Running("Unpacking", 100, null).apply { if (p != null) progress = Progress(p, 100, p * 1_000L, 100_000L, "x") } }; settle(); if (p != null) assertEquals(1, shows("Unpacking $p%")); whole("$what, $p%", id) }; on { it.running = null }; settle(); whole("$what, afterwards", id) }
+        fun through(what: String, id: String) { whole("$what, without a job", id); for (p in listOf(null, 9, 10, 45, 99, 100)) { on { it.running = Running("Unpacking", 100, null).apply { seen = true; if (p != null) progress = Progress(p, 100, p * 1_000L, 100_000L, "x") } }; settle(); whole("$what, $p%", id) }; on { it.running = null }; settle(); whole("$what, afterwards", id) }
         if (shapeHasThem) for (i in all.indices) { on { it.goHome(); it.showFolder(all[i].dir) }; settle(); through(all[i].name, "tab:$i") }
         for ((i, v) in app.volumes.withIndex()) { on { it.goHome(); it.open(SpaceScreen(it, v)) }; settle(); through("Space, ${v.name}", "vol:$i") } }
     @Test fun theOpenTabStaysWhole() = tabs()
