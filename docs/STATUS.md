@@ -4,9 +4,20 @@ Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 **Newest test version: 0.3.0-rc32** (`c227798`), kit beta (`d27003c`), released as a pre-release on 2 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
-## List for the next version
+## List for the next version: 0.3.0-rc33, with kit gamma
 
-Paul adds to it until he says "start".
+Paul adds to it until he says "start". **Kit gamma is `a0cf8f7`, 46 in the code. Everything stands in the kit's `rounds/rc33.md` on `main`:** read "For every app", the parts that name Woodpile and "Woodpile" there again at "start". When every test passed and only the expected pictures changed, it is released without asking. Stop before that if anything of copying, moving, deleting, the trash, backups or restoring changed. Large letters don't count here.
+
+What that means in our code:
+- **The menu on X** (`ItemMenu`, `Over` in `ui/Root.kt`): the page's bar stays dimmed (`hintsOf` and the left button in `Frame`, as with the Start menu), `FireMenuScrim` lights "X Options", X closes it with the sound of going back, `firePopupPlace` puts it on the Start menu's line. Opened with a finger, or where the bar has no "X Options", nothing is lit. `App.hintPlaces` keeps the place of a hint that has gone: forget it then.
+- **The sign for running work:** out go `JobSign`, `SignLook`, `titleSize` and the room in `Clock`, `crowded` in `HomeScreen`, and the decisions below about the words, the smaller titles and the search button that goes. `LocalFireWork` around all screens, to `Strip` held upright, else to `HintBar` with `workRoom`. The kit's settings and licence pages draw a bar without it: `bar = false`, and ours below. `FireWorkPill` over a picture or a video, and at the bottom left where a page has neither strip nor bar. `Running.seen` stays (0.3 seconds). `TitleTest` becomes the test that nothing but the sign differs.
+- **The window of running work:** "Stop", then "Close" with the focus, hint "B Back".
+- **"See-through menus" follows Hearth** (`seeThrough` in `HearthLink`, kept in `Settings.DEVICE`): locked and "On" or "Off · Set in Hearth" with Match Hearth; our own choice stays saved and is the one in the backup. An older Hearth: our own value, not locked.
+
+**Asked on 2 January, wait for Paul's answers:**
+- Our Start menu ends 68 above the screen's lower edge, the kit's line is 60. Proposal: both menus to 60, as in the other apps; the Start menu moves down by 8. Above the touch buttons both stand 12 over them; today the Start menu lies over them there.
+- By touch on 4:3 there is neither strip nor bar either; the page names only square. Proposal: the same pill there.
+- That pill lies over the left end of a list's last row. Proposal: the list gets as much more room at its end, always, so the last row can be scrolled clear of it.
 
 - **"Share" and "Open with" in a window of our own, with kit gamma** (Paul and the guide chat, 2 January), because Android's popup puts the focus on the whole sheet and not on an app when it opens from Woodpile. **The kit draws the window** (Wildfire and Skewer get it too); Woodpile finds the apps and hands over names and icons.
   - *The window:* at most 520 wide, no buttons. At the top the file: its picture or icon, "Share" or "Open with" in small capitals, its name (up to two lines, shortened in the middle), its type and size; several files: "3 files", what they are and their size together. Then a line that stays with the top; only the tiles scroll.
