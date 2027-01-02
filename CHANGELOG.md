@@ -8,6 +8,7 @@
 - With the menu of X open the hints of the page stay, and "X Options" stays lit. X closes the menu again.
 - The menu of X and the Start menu end on the same line.
 - "See-through menus" is set in Hearth while "Match Hearth" is on.
+- On a square screen "Trash" on the first page shows only its icon, so the hints have room.
 - The window of a running job says "Close" in place of "Hide".
 - A video that can't be played stays open until you have chosen another app for it.
 
