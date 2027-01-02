@@ -52,4 +52,13 @@ class StartTest {
         rule.runOnUiThread { app.change { it.copy(setupDone = true, tourDone = true, confirmIsB = false, confirmLetter = "") }; app.goHome(); app.stack.removeAll { it is SetupScreen } }; idle()
         key(KeyEvent.KEYCODE_BUTTON_B); assertEquals(true, app.closing?.letter); back(); assertNull("the second press leaves", app.closing); assertFalse("and never ends anything", rule.activity.isFinishing); back(); assertNotNull(app.closing); key(KeyEvent.KEYCODE_BUTTON_B); assertNull(app.closing); assertFalse(rule.activity.isFinishing)
         rule.runOnUiThread { app.open(SettingsHome(app)) }; back(); assertTrue(app.top is HomeScreen); assertNull(app.closing) }
+    /** The real button: Woodpile leaves when it is let go, and only when it went down here. */
+    @Test fun bLeavesWhenItIsLetGo() { idle(); rule.runOnUiThread { app.change { it.copy(setupDone = true, tourDone = true, confirmIsB = false, confirmLetter = "") }; app.goHome(); app.stack.removeAll { it is SetupScreen } }; idle()
+        fun b(a: Int, flags: Int = 0, again: Int = 0) { rule.runOnUiThread { rule.activity.dispatchKeyEvent(KeyEvent(0, 0, a, KeyEvent.KEYCODE_BUTTON_B, again, 0, 3, 0, flags, InputDevice.SOURCE_GAMEPAD)) }; idle() }
+        val down = KeyEvent.ACTION_DOWN; val up = KeyEvent.ACTION_UP
+        b(up); assertNull("it went down in another app", app.closing); b(down, again = 3); b(up); assertNull("held since another app", app.closing)
+        b(down); b(up); assertNotNull(app.closing); b(down); assertTrue("it waits", app.goes); b(up); assertFalse(app.goes); assertNull(app.closing)
+        b(down); b(up); b(down); assertTrue(app.goes); b(up, KeyEvent.FLAG_CANCELED); assertFalse(app.goes)
+        b(down); b(up); b(down); key(KeyEvent.KEYCODE_DPAD_DOWN); assertFalse("another button was pressed meanwhile", app.goes); b(up)
+        b(down); b(up); b(down); assertTrue(app.goes); rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); assertFalse("forgotten in the background", app.goes); rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); idle(); b(up); assertFalse(app.goes); assertFalse(rule.activity.isFinishing) }
 }

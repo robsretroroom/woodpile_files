@@ -62,7 +62,7 @@ class HomeScreen(app: App) : Layer(app, "last") {
     /** Without Android's permission there is nothing to show: one sentence and the button that changes it. */
     private val closed get() = !app.grants.files
     /** On a square screen the name, the search button, a running job and the time don't fit in one line: while a job runs the button goes, for Y and the Start menu search too. */
-    private val crowded get() = app.running != null && !app.upright && app.size.width < 560.dp
+    private val crowded get() = app.sign != null && !app.upright && app.size.width < 560.dp
     override fun exists(id: String) = if (closed) id == "allow" || id == "set" else when { id == "search" && crowded -> app.wideRow; id == "last" -> last != null; id.startsWith("vol:") -> id.drop(4).toInt() in app.volumes.indices; id.startsWith("pin:") -> id.drop(4).toInt() in pins.indices; id == "job" -> app.running != null; id == "song.at" || id == "song.play" || id == "song.prev" || id == "song.next" -> app.narrow && app.player.song != null; id == "settings" -> app.wideRow; else -> id in setOf("search", "addpin", "space", "trash") }
     override fun move(dir: Btn): Boolean { fresh = false; return focus.at == "song.at" && app.player.wind(dir) || super.move(dir) }
     override fun home() = if (closed) "allow" else if (last != null) "last" else "vol:0"

@@ -52,7 +52,7 @@ class NameQuestion(app: App, private val title: String, start: String, private v
     /** The page with the keys covers the screen, so it brings its own hints. */
     val page get() = own
     private var seen by mutableStateOf(false)
-    override val hints get() = if (own) listOfNotNull(Hint(Btn.A, if (keys.at(focus.at) != null) "Type" else "Select"), if (text.isEmpty()) null else Hint(Btn.X, "Delete"), if (text.isEmpty()) null else Hint(Btn.Y, "Space"), Hint(Btn.L1, "Shift"), Hint(Btn.START, done), Hint(Btn.B, "Cancel")) else super.hints
+    override val hints get() = if (own) listOfNotNull(Hint(Btn.A, if (keys.at(focus.at) != null) "Type" else "Select"), if (text.isEmpty()) null else Hint(Btn.X, "Delete"), if (text.isEmpty()) null else Hint(Btn.Y, "Space"), Hint(Btn.L1, "Shift"), Hint(Btn.START, done), Hint(Btn.B, "Cancel")) else listOf(Hint(Btn.A, "Select"), Hint(Btn.B, "Cancel"))
     override fun exists(id: String) = id == "done" || id == "no" || id == "back" && own || id == "see" && secret || own && keys.exists(id)
     override fun home() = if (own) "k:1:0" else "done"
     override fun press(id: String) { when (id) { "done" -> finish(); "no" -> app.close(this); "back" -> { app.sounds.back(); app.close(this) }; "see" -> seen = !seen; else -> text = keys.press(id, text) } }
@@ -71,12 +71,12 @@ class NameQuestion(app: App, private val title: String, start: String, private v
             FireBackdrop(pal) {
                 Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
                     var left by remember { mutableStateOf<Int?>(null) }
-                    FireHeader(side = app.side, right = { Clock(title = title, onRoom = { if (left != it) left = it }) }) {
+                    FireHeader(side = app.side, right = { Clock(title = title, less = fireTitle(FireType.SCREEN_TITLE_LONG, pal.text).let { s -> listOf(title to s, brief() to fireTitle(FireType.SCREEN_TITLE, pal.text), brief() to s) }, onRoom = { if (left != it) left = it }) }) {
                         // beside a running job there is less room: what the header really has left
                         val d = LocalDensity.current; val m = rememberTextMeasurer(); val big = fireTitle(FireType.SCREEN_TITLE, pal.text); val less = fireTitle(FireType.SCREEN_TITLE_LONG, pal.text); val real = left
                         fun wide(t: String, s: androidx.compose.ui.text.TextStyle) = m.measure(t, s, softWrap = false, maxLines = 1).size.width
                         val name = if (real != null && wide(title, less) > real) brief() else title
-                        val room = real?.takeIf { app.running != null }?.let { with(d) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
+                        val room = real?.takeIf { app.sign != null }?.let { with(d) { (it - 2).toDp() } } ?: (size.width - app.side * 2 - 46.dp - (if (app.upright) 28.dp else 130.dp))
                         FireScreenTitle(name, pal, size = if (with(d) { wide(name, big).toDp() } > room) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE,
                             onBack = { app.touch { app.sounds.back(); app.close(this@NameQuestion) } }, backFocused = lit("back"), backModifier = Modifier.item(this@NameQuestion, "back", "Back"), animate = app.animate) }
                     val key = if (app.upright) minOf(46.dp, (size.width - app.side * 2 - 45.dp) / 10) else minOf(46.dp, (size.height - 56.dp * 2 - 24.dp - 25.dp) / 6, (size.width * 0.6f - 45.dp) / 10)
@@ -191,7 +191,7 @@ class SearchScreen(app: App, private val dir: java.io.File?) : Layer(app, if (ap
         // the words in the empty field: whole, or only "Search"; never cut, so beside a long folder's name its icon says it alone
         val fieldText = fireText(FireType.ROW, pal.sub); var left by remember { mutableStateOf<Int?>(null) }; val m = rememberTextMeasurer(); val asks = left.let { r -> if (r == null) place else listOf(place, "Search").firstOrNull { m.measure(it, fieldText, softWrap = false, maxLines = 1).size.width <= r } ?: "" }
         Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Strip()
-            FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock(title = place, before = FIELD_BEFORE, style = fieldText, onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
+            FireSearchScreen(FireApp.Woodpile, query, asks, count(), pal, Modifier.weight(1f), keys = own, upright = under, headerRight = { Where(); Clock(title = place, before = FIELD_BEFORE, style = fieldText, less = listOf("Search" to fieldText, "" to fieldText), onRoom = { if (left != it) left = it }) }, low = flat, keyGrid = { keys.Draw(this@SearchScreen, key, high = high) },
                 onBack = { app.touch { app.sounds.back(); back() } }, backFocused = lit("back"), backModifier = Modifier.item(this@SearchScreen, "back", "Back"), typing = keys.at(focus.at) != null, field = if (own) null else ({ m -> Field(m, asks) }),
                 empty = empty(under), side = app.side, animate = app.animate, bar = { if (hints.isNotEmpty()) HintBar(this@SearchScreen, hints) else if (!app.showsHints) Spacer(Modifier.height(FireSpec.EDGE)) else Spacer(Modifier.height(FireSpec.BAR)) }, results = { Results() }) }
     }

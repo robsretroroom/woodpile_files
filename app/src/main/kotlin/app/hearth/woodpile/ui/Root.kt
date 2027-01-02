@@ -53,9 +53,10 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     app.narrow = uw < Scale.NARROW; app.upright = uh > uw * Scale.UPRIGHT; app.licencesNarrow = uw < FIRE_LICENCES_WIDE.value; DpSize(uw.dp, uh.dp).let { if (app.size != it) app.size = it }
     val conf = LocalConfiguration.current; val scaled = remember(conf, uw, uh) { Configuration(conf).apply { screenWidthDp = uw.toInt(); screenHeightDp = uh.toInt() } }
     app.systemDark = conf.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
+    CompositionLocalProvider(LocalDensity provides Density(per, 1f), LocalConfiguration provides scaled, LocalFireBand provides false, LocalFireSeeThrough provides app.s.seeThrough, LocalFireSerif provides Serif, LocalApp provides app, LocalFireWidth provides uw.dp, LocalSize provides DpSize(uw.dp, uh.dp), LocalBringIntoViewSpec provides remember(per) { Air(FireSpec.LIST_AIR.value * per) }) {
         val pal = app.pal
         LaunchedEffect(app) { snapshotFlow { app.newsCanCome }.collect { if (it) app.tellNews() } }
+        app.running?.let { r -> if (!r.seen) LaunchedEffect(r) { kotlinx.coroutines.delay(300); r.seen = true } }
         app.note?.let { n -> if (app.closing == null && n.shown != null) LaunchedEffect(n) { withFrameNanos { }; if (!app.away) n.shown.invoke() } }
         FireBackdrop(pal) {
             val s = app.screen
@@ -63,6 +64,8 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
             Line(app)
             // the newest thing over the page; those under it wait
             val t = app.overlays.lastOrNull()
+            // one still of the page for all windows that follow each other
+            if (app.overlays.any { it is Window }) FireStillKeep(pal, app.overVideo)
             if (t != null) key(t) { Over(app, t) }
             val c = app.closing; val n = app.note
             if (c != null || n != null) Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 12.dp + under(app, uh.dp, per)), contentAlignment = Alignment.BottomCenter) {
@@ -75,12 +78,12 @@ fun Root(app: App, splashAt: Float? = null) = BoxWithConstraints(Modifier.fillMa
     }
 }
 
-/** The line under the header: something is read or looked for, or a job runs that is only counted. What is over in a moment shows none. */
+/** The line under the header: the page itself is being read, or something is looked for. What is over in a moment shows none. */
 @Composable
-private fun Line(app: App) { val s = app.screen ?: return; val r = app.running?.takeIf { !it.bar }
-    val works = s !is SetupScreen && s !is ViewerScreen && s !is VideoScreen && s !is CrashScreen && (s.busy || r != null); var late by remember { mutableStateOf(!app.animate) }
+private fun Line(app: App) { val s = app.screen ?: return
+    val works = s !is SetupScreen && s !is ViewerScreen && s !is VideoScreen && s !is CrashScreen && s.busy; var late by remember { mutableStateOf(!app.animate) }
     LaunchedEffect(works) { if (app.animate) { late = false; if (works) { kotlinx.coroutines.delay(300); late = true } } }
-    if (works && late) Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { if (app.upright) Spacer(Modifier.height(stripHeight())); Spacer(Modifier.height(FireSpec.HEADER)); FireLoadingLine(app.pal, Modifier.fillMaxWidth(), progress = if (s.busy) null else r?.progress?.share, animate = app.animate) } }
+    if (works && late) Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { if (app.upright) Spacer(Modifier.height(stripHeight())); Spacer(Modifier.height(FireSpec.HEADER)); FireLoadingLine(app.pal, Modifier.fillMaxWidth(), animate = app.animate) } }
 
 /** What a message at the bottom stands over: the bar with the hints, or the large buttons, in the setup wherever they begin. */
 private fun under(app: App, high: androidx.compose.ui.unit.Dp, per: Float): androidx.compose.ui.unit.Dp {

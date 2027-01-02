@@ -77,17 +77,18 @@ fun Caps(text: String, color: Color = LocalApp.current.pal.sub, modifier: Modifi
 val BEFORE_TITLE = 56.dp
 /**
  * The time and the battery at the right of a header, and before them the sign of a running job. [title]: what has to stay whole at the left, in [style], with
- * [before] in front of it. Where it doesn't fit beside "Copying 45%" the sign says only "45%". [onRoom] gets the room that is left for the title, in pixels.
+ * [before] in front of it, and [less] what the page shows in its place where that doesn't fit, one after the other; null: the same in the kit's smaller size, where the page knows its
+ * [onRoom]. Where the title doesn't fit beside "Copying 45%" the sign says only "45%", and where even that would take something from it, only the ember stands there. [onRoom] gets the room that is left for the title, in pixels.
  */
 @Composable
-fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp = BEFORE_TITLE, style: TextStyle = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified), onRoom: ((Int) -> Unit)? = null) {
-    val app = LocalApp.current; val job = app.running?.takeIf { app.overlays.none { it is JobWindow } }; val time = !app.upright // held upright the strip beside the camera has it
+fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp = BEFORE_TITLE, style: TextStyle = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified), less: List<Pair<String, TextStyle>>? = null, onRoom: ((Int) -> Unit)? = null) {
+    val app = LocalApp.current; val job = app.sign?.takeIf { app.overlays.none { it is JobWindow } }; val time = !app.upright // held upright the strip beside the camera has it
     // nothing stands there then, not even a gap
     if (job == null && !time) { if (onRoom != null) SideEffect { onRoom(Int.MAX_VALUE) }; return }
     val c = if (time) LocalClock.current ?: now() else null
     if (job == null && onRoom == null) { FireStatus(c!!.first, c.second, pal); return }
     val look = remember { SignLook() }
-    Layout({ if (job != null) JobSign(app, job, pal, title, before, style, look); if (c != null) FireStatus(c.first, c.second, pal) }) { parts, room ->
+    Layout({ if (job != null) JobSign(app, job, pal, title, before, listOf(title.orEmpty() to style) + (less ?: if (onRoom == null) emptyList() else listOf(title.orEmpty() to fireTitle(FireType.SCREEN_TITLE_LONG, Color.Unspecified))), look); if (c != null) FireStatus(c.first, c.second, pal) }) { parts, room ->
         // the time first, so the sign knows what is left: a header's row has measured everything else at its right before this
         val gap = HEADER_GAP.roundToPx(); val loose = room.copy(minWidth = 0, minHeight = 0)
         val t = if (c != null) parts.last().measure(loose) else null; val taken = if (t != null) t.width + gap else 0
@@ -102,22 +103,26 @@ fun Clock(pal: FirePal = LocalApp.current.pal, title: String? = null, before: Dp
 private class SignLook { var short = false }
 /** The size of a title beside a running job: the kit's smaller one where only that is whole in [room] pixels. Without a job everything fits as it is. */
 @Composable
-fun titleSize(title: String, room: Int?): TextUnit { val m = rememberTextMeasurer(); if (room == null || LocalApp.current.running == null) return FireType.SCREEN_TITLE
+fun titleSize(title: String, room: Int?): TextUnit { val m = rememberTextMeasurer(); if (room == null || LocalApp.current.sign == null) return FireType.SCREEN_TITLE
     val big = fireTitle(FireType.SCREEN_TITLE, Color.Unspecified); val small = fireTitle(FireType.SCREEN_TITLE_LONG, Color.Unspecified); fun fits(s: TextStyle) = m.measure(title, s, softWrap = false, maxLines = 1).size.width <= room
     return if (!fits(big) && fits(small)) FireType.SCREEN_TITLE_LONG else FireType.SCREEN_TITLE }
 /** The gap between the parts of the kit's header. */
 private val HEADER_GAP = 12.dp
 /** What goes on behind the screen, small beside the clock. A tap opens its window; with a controller it is the second entry of the Start menu. */
 @Composable
-private fun JobSign(app: App, r: Running, pal: FirePal, title: String?, before: Dp, style: TextStyle, look: SignLook) =
+private fun JobSign(app: App, r: Running, pal: FirePal, title: String?, before: Dp, forms: List<Pair<String, TextStyle>>, look: SignLook) =
     Row(Modifier.tapOnly(app) { app.show(JobWindow(app, r)) }.padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { FireWorkEmber(FireWork.Working, pal, animate = app.animate)
-        val m = rememberTextMeasurer(); val small = fireText(FireType.SMALL, pal.text, FontWeight.Medium); val kept = remember { arrayOfNulls<TextLayoutResult>(1) }
-        fun line(t: String, s: TextStyle = small) = m.measure(t, s, softWrap = false, maxLines = 1)
+        val m = rememberTextMeasurer(); val words = fireText(FireType.BODY, pal.text, FontWeight.Medium); val small = fireText(FireType.SMALL, pal.text, FontWeight.Medium); val kept = remember { arrayOfNulls<TextLayoutResult>(1) }
+        fun line(t: String, s: TextStyle = words) = m.measure(t, s, softWrap = false, maxLines = 1)
         val share = r.progress?.share?.let { "${(it * 100).toInt()}%" }.orEmpty(); val long = "${r.verb} $share".trim()
         // read out it is always the long one. Measured with "100%", so the two don't change back and forth while the number grows
         Spacer(Modifier.semantics { text = AnnotatedString(long) }.layout { part, room ->
-            val whole = title == null || line("${r.verb} 100%").size.width + HEADER_GAP.roundToPx() + before.roundToPx() + line(title, style).size.width + 2 <= room.maxWidth
-            look.short = !whole; val t = line(if (whole) long else share); kept[0] = t; val p = part.measure(Constraints.fixed(t.size.width, t.size.height)); layout(p.width, p.height) { p.place(0, 0) }
+            val whole = title == null || line("${r.verb} 100%").size.width + HEADER_GAP.roundToPx() + before.roundToPx() + line(title, forms[0].second).size.width + 2 <= room.maxWidth
+            look.short = !whole
+            // what the page shows beside the short sign, with its number in the letters of until now and in the larger ones: the same, and whole, or only the ember stands there. What is left for the title is reckoned as [Clock] does it
+            fun shows(n: String, s: TextStyle, air: Int): Int { val left = room.maxWidth + (if (app.upright) -4 else 12).dp.roundToPx() - before.roundToPx() - line(n, s).size.width - air; return forms.indexOfFirst { (w, st) -> line(w, st).size.width <= left } }
+            val number = whole || listOf("8%", "88%", "100%").all { n -> listOf(0, 2).all { a -> shows(n, words, a).let { it >= 0 && it == shows(n, small, a) } } }
+            val t = line(if (whole) long else if (number) share else ""); kept[0] = t; val p = part.measure(Constraints.fixed(t.size.width, t.size.height)); layout(p.width, p.height) { p.place(0, 0) }
         }.drawBehind { kept[0]?.let { drawText(it) } }) }
 /** The strip beside the camera, held upright, with the time and the battery. It holds the camera's room, so nothing around it leaves that room again. */
 @Composable
@@ -153,6 +158,7 @@ fun hintsOf(layer: Layer): List<FireHint> {
 private fun role(b: Btn) = when (b) { Btn.START -> "Start"; Btn.SELECT -> "Select"; else -> b.name }
 
 /** A whole screen: the strip beside the camera when held upright, the header, the content, and the bar with [left] and the hints.
+ *  [left] goes while a window or the menu of X is open.
  *  [wide]: the buttons of the page as [FireWideButton]s, the main one last, for a narrow screen without a controller, with [end] (Search) at the right. With a
  *  controller they aren't there: the hints and the Start menu do the same. Only with [keep] they stay, above the hints. */
 @Composable
@@ -166,7 +172,7 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
         val bar = app.showsHints && layer.hints.isNotEmpty()
         Column(Modifier.fillMaxWidth().onGloballyPositioned { layer.low = placeOf(it).top }) {
             if (wide != null && (app.wideRow || keep && app.narrow)) FireWideRow(Modifier.padding(start = FireWideSpec.EDGE, end = FireWideSpec.EDGE, top = if (app.wideRow) FireWideSpec.TOP else 0.dp, bottom = if (app.wideRow) FireWideSpec.EDGE else 6.dp), end = end, buttons = wide)
-            if (!app.wideRow && (left != null || bar)) HintBar(layer, hints, left)
+            if (!app.wideRow && (left != null || bar)) HintBar(layer, hints, left.takeIf { app.overlays.lastOrNull().let { it !is Window || it is StartMenu } })
             else if (!app.wideRow || wide == null) Spacer(Modifier.height(FireSpec.EDGE))
         }
     }
@@ -176,7 +182,7 @@ fun Frame(layer: Layer, header: @Composable () -> Unit, left: (@Composable RowSc
 @Composable
 fun Head(layer: Layer, title: String, sub: String? = null, /** The title is the name of a file: too long, it is cut in the middle. */ fileName: Boolean = false, /** What is read out in place of [title]. */ spoken: String? = null, right: @Composable RowScope.() -> Unit = {}) {
     val app = layer.app; val pal = app.pal; var room by remember { mutableStateOf<Int?>(null) }; val size = if (fileName) FireType.SCREEN_TITLE else titleSize(title, room)
-    FireHeader(side = app.side, right = { right(); Clock(title = title, onRoom = { if (room != it) room = it }) }) {
+    FireHeader(side = app.side, right = { right(); Clock(title = title, less = if (fileName) emptyList() else null, onRoom = { if (room != it) room = it }) }) {
         if (spoken != null) { FireIconButton(FireIcons.back, "Back", pal, layer.lit("back"), Modifier.item(layer, "back"), animate = app.animate, onTap = { app.touch { app.sounds.back(); app.goBack() } })
             Title(title, FireType.SCREEN_TITLE, pal.text, Modifier.semantics { contentDescription = spoken }) }
         else

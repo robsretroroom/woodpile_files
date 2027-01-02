@@ -51,8 +51,8 @@ android {
         applicationId = "app.hearth.woodpile"
         minSdk = 31
         targetSdk = 35
-        versionCode = (System.getenv("VERSION_CODE") ?: "13").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "0.3.0-rc31"
+        versionCode = (System.getenv("VERSION_CODE") ?: "14").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "0.3.0-rc32"
         buildConfigField("String", "UPDATE_NAME", "\"$updateName\"")
         buildConfigField("String", "GITHUB_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: "robsretroroom/woodpile_files"}\"")
         // whose theme and folder Woodpile follows

@@ -11,6 +11,8 @@ import java.io.File
 @Serializable
 data class Settings(
     val theme: String = "Dark", val accent: Int = 0,
+    /** "See-through menus": the menus and lists are blurred glass. */
+    val seeThrough: Boolean = false,
     val matchHearth: Boolean = false, val hearthButtons: Boolean = false,
     /** The button Android calls B confirms. */
     val confirmIsB: Boolean = false,

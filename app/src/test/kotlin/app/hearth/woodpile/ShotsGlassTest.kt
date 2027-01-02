@@ -10,16 +10,38 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** What kit alpha brought: the blurred glass of the menus, the accents on Light and the picture of a theme beside its row. */
+/** "See-through menus": which menus and windows are blurred glass and which never. And what kit alpha brought: the accents on Light and the picture of a theme beside its row. */
 class ShotsGlassTest : Shots() {
     private val downloads get() = File(pile.card.root, "Download")
     // ---- menus: blurred glass over the page, here from a picture of that page without the menu ----
-    private fun glass(theme: String, name: String, b: Btn, keys: Int) { open(s = { it.copy(theme = theme) }); on { it.showFolder(downloads) }; repeat(keys) { press(Btn.DOWN) }
-        val f = File("build/still/$name.png"); f.parentFile!!.mkdirs(); rule.onRoot().captureRoboImage(f.path); FireStill.test = FireTestStill(BitmapFactory.decodeFile(f.path)!!); press(b); assertTrue(app.top is Window); shot(name) }
+    private fun glass(theme: String, name: String, b: Btn, keys: Int) { open(s = { it.copy(theme = theme, seeThrough = true) }); on { it.showFolder(downloads) }; repeat(keys) { press(Btn.DOWN) }
+        FireStill.test = FireTestStill(now(name)); press(b); assertTrue(app.top is Window); shot(name) }
+    private fun now(name: String): android.graphics.Bitmap { settle(); val f = File("build/still/$name.png"); f.parentFile!!.mkdirs(); rule.onRoot().captureRoboImage(f.path); return BitmapFactory.decodeFile(f.path)!! }
     @Test fun startMenuOnDark() = glass("Dark", "glass_start_dark", Btn.START, 0)
     @Test fun startMenuOnLight() = glass("Light", "glass_start_light", Btn.START, 0)
     @Test fun optionsOnDark() = glass("Dark", "glass_x_dark", Btn.X, 2)
     @Test fun optionsOnLight() = glass("Light", "glass_x_light", Btn.X, 2)
+
+    @Test fun startMenuOnAmoled() = glass("AMOLED", "glass_start_amoled", Btn.START, 0)
+    @Test @Config(qualifiers = SQUARE) fun optionsOn43() = glass("Dark", "glass_x_43", Btn.X, 2)
+    @Test @Config(qualifiers = EVEN) fun optionsOnSquare() = glass("Dark", "glass_x_11", Btn.X, 2)
+    @Test @Config(qualifiers = PHONE) fun startMenuOnAPhone() = glass("Dark", "glass_start_phone", Btn.START, 0)
+    @Test @Config(qualifiers = SIDE) fun optionsSideways() = glass("Light", "glass_x_side", Btn.X, 2)
+    /** The list that opens from the Start menu has the same still, of the page without any menu. */
+    private fun sortBy(theme: String, name: String) { glass(theme, name + "_menu", Btn.START, 0); press(Btn.DOWN, Btn.DOWN, Btn.A); assertTrue(app.top is Choose); shot(name) }
+    @Test fun sortByOnDark() = sortBy("Dark", "glass_sort_dark")
+    @Test fun sortByOnLight() = sortBy("Light", "glass_sort_light")
+    @Test fun optionsOverAPicture() { val lake = File(pile.inner.root, "Pictures/Lake.png"); open(s = { it.copy(seeThrough = true) }); on { it.open(ViewerScreen(it, listOf(lake), lake)) }; FireStill.test = FireTestStill(now("viewer")); press(Btn.X); assertTrue(app.top is ItemMenu); shot("glass_x_viewer") }
+    @Test fun aQuestionStaysSolid() { open(s = { it.copy(seeThrough = true) }); on { it.showFolder(downloads) }; FireStill.test = FireTestStill(now("question")); on { it.askTrash(listOf(File(downloads, "Harbor at night.png"))) }; shot("glass_question_solid") }
+    /** The switch stands right below the themes. */
+    private fun row(theme: String, name: String) { open(s = { it.copy(theme = theme, seeThrough = true) }); on { it.open(SettingsPage(it, 3)) }; repeat(4) { press(Btn.DOWN) }; assertEquals("through", at); shot(name) }
+    @Test fun theSwitch() = row("Dark", "see_through")
+    @Test fun theSwitchOnAmoled() = row("AMOLED", "see_through_amoled")
+    @Test fun theSwitchWorks() { open(); on { it.open(SettingsPage(it, 3)) }; repeat(4) { press(Btn.DOWN) }; assertFalse("off at first", app.s.seeThrough); press(Btn.A); assertTrue(app.s.seeThrough); assertEquals("through", at)
+        fun sub() = app.settingsPages()[3].rows[4].sub
+        assertEquals("The page shows through, blurred", sub()); on { a -> a.change { it.copy(theme = "AMOLED") } }; assertEquals("AMOLED stays solid", sub()); press(Btn.A); assertFalse(app.s.seeThrough)
+        // Hearth doesn't touch it
+        on { a -> a.withHearth(theme = "light"); a.change { it.copy(matchHearth = true) } }; assertFalse(app.settingsPages()[3].rows[4].locked); press(Btn.A); assertTrue(app.s.seeThrough) }
 
     // ---- the accent ----
     private val light = mapOf("Amber" to 0xB7803A, "Mint" to 0x57A08B, "Blue" to 0x4A78B7, "Violet" to 0x7562B7, "Pink" to 0xB75982, "Red" to 0xB74B4B, "Orange" to 0xB77335, "Yellow" to 0xAE9533, "Lime" to 0x76A03E, "Cyan" to 0x3599A6, "Grey" to 0x8F9299, "Flare" to 0xB4510A)
@@ -40,7 +62,7 @@ class ShotsGlassTest : Shots() {
     @Test @Config(qualifiers = SQUARE) fun previewOnASquareScreen() = theme(0, "theme_light_43")
     @Test @Config(qualifiers = SIDE) fun previewHeldSideways() = theme(0, "theme_light_side")
     @Test fun thePreviewGoesWithTheFocus() { open(); on { it.open(SettingsPage(it, 3)) }; fun about() = rule.onAllNodes(androidx.compose.ui.test.hasText("About this setting", ignoreCase = true), useUnmergedTree = true).fetchSemanticsNodes().size
-        for (i in 0..3) { assertEquals("theme:$i", at); assertEquals("a picture", 0, about()); press(Btn.DOWN) }; assertEquals("the accent", 1, about()); press(Btn.UP); assertEquals(0, about())
+        for (i in 0..3) { assertEquals("theme:$i", at); assertEquals("a picture", 0, about()); press(Btn.DOWN) }; assertEquals("the switch", "through", at); assertEquals(1, about()); press(Btn.DOWN); assertEquals("the accent", 1, about()); press(Btn.UP, Btn.UP); assertEquals(0, about())
         on { a -> a.withHearth(); a.change { it.copy(matchHearth = true) } }; assertEquals("Hearth sets it: no picture", 1, about()) }
 }
 

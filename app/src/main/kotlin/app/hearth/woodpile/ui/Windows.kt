@@ -49,6 +49,9 @@ abstract class Window(app: App, first: String) : Layer(app, first) {
 /** The part of a window that gives way to its buttons. */
 @Composable fun ColumnScope.Giving(sc: ScrollState, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.weight(1f, false).wider().fireListFade(sc).verticalScroll(sc).padding(horizontal = FireSpec.EDGE), content = content)
 
+/** A video lies behind the menus: it isn't in the still of the page, so they stay solid. */
+val App.overVideo: Boolean get() = screen is VideoScreen
+
 /** A window in the middle. Android's click areas stay outside of it: with one around it Compose would crash. */
 @Composable fun Middle(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
 
@@ -132,7 +135,7 @@ class Troubles(app: App, private val o: Outcome) : Window(app, "ok") {
 }
 
 /** A list to choose from: "c:0", "c:1" and so on. */
-class Choose(app: App, private val title: String, private val words: List<String>, private val now: Int, private val subs: List<String>? = null, private val pick: (Int) -> Unit) : Window(app, "c:" + now.coerceAtLeast(0)) {
+class Choose(app: App, private val title: String, private val words: List<String>, private val now: Int, private val subs: List<String>? = null, /** Blurred with "See-through menus". Not for backups, nor for a list that opens from a window with buttons. */ val glass: Boolean = true, private val pick: (Int) -> Unit) : Window(app, "c:" + now.coerceAtLeast(0)) {
     override fun exists(id: String) = id.startsWith("c:") && id.drop(2).toInt() in words.indices
     override fun home() = "c:0"
     override fun press(id: String) { app.close(this); pick(id.drop(2).toInt()) }
@@ -140,7 +143,7 @@ class Choose(app: App, private val title: String, private val words: List<String
     @Composable override fun Draw() {
         val sc = rememberScrollState()
         // a high window ends below the time
-        Box(Modifier.fillMaxSize().padding(top = if (app.upright) 0.dp else FireSpec.HEADER, bottom = 8.dp), contentAlignment = Alignment.Center) { FireDialogCard(title, app.pal, buttonsTop = 0.dp, content = {
+        Box(Modifier.fillMaxSize().padding(top = if (app.upright) 0.dp else FireSpec.HEADER, bottom = 8.dp), contentAlignment = Alignment.Center) { FireDialogCard(title, app.pal, buttonsTop = 0.dp, glass = glass, overContent = app.overVideo, animate = app.animate, content = {
             Giving(sc) { Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 words.forEachIndexed { i, w ->
                     Box(Modifier.follow(this@Choose, "c:$i")) { FireRow(w, app.pal, lit("c:$i"), Modifier.item(this@Choose, "c:$i", w), sub = subs?.getOrNull(i), ember = if (now >= 0) i == now else null, animate = app.animate) } }
@@ -167,7 +170,7 @@ open class ItemMenu(app: App, private val title: String, private val sub: String
     override fun press(id: String) { val o = opts[id.drop(2).toInt()]; app.close(this); o.run() }
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "o:$i"; return true }
     @Composable override fun Draw() { val pal = app.pal; val item = item
-        val card: @Composable () -> Unit = { FirePopupMenu(pal, animate = app.animate) {
+        val card: @Composable () -> Unit = { FirePopupMenu(pal, overContent = app.overVideo, animate = app.animate) {
             Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) { FileName(title, fireTitle(FireType.MENU_TITLE, androidx.compose.ui.graphics.Color.Unspecified), pal.text); if (sub != null) Txt(sub, FireType.SMALL, pal.sub) }
             Entries(this@ItemMenu, "o", opts) } }
         Layout(card, Modifier.fillMaxSize().padding(top = if (app.upright) 8.dp else FireSpec.HEADER, bottom = 8.dp)) { m, c -> val p = m[0].measure(c.copy(minWidth = 0, minHeight = 0)); val side = app.side.toPx(); val gap = 8.dp.toPx()
@@ -225,7 +228,7 @@ class StartMenu(app: App, private val from: Layer) : Window(app, "m:0") {
     override fun move(dir: Btn): Boolean { settle(); val i = focus.at.drop(2).toInt() + (if (dir == Btn.UP) -1 else if (dir == Btn.DOWN) 1 else return false); if (i !in opts.indices) return false; focus.at = "m:$i"; return true }
     @Composable override fun Draw() {
         run { Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = FireSpec.HEADER), contentAlignment = Alignment.BottomEnd) {
-            FireMenuPanel("Menu", app.pal, animate = app.animate) { Entries(this@StartMenu, "m", opts) }
+            FireMenuPanel("Menu", app.pal, overContent = app.overVideo, animate = app.animate) { Entries(this@StartMenu, "m", opts) }
         } }
     }
 }
@@ -252,7 +255,7 @@ class PackQuestion(app: App, private val what: List<File>, private val then: () 
     override fun exists(id: String) = id in listOf("kind", "go", "no") || id == "lock" && kind == Packs.ZIP
     override fun home() = "go"
     override fun press(id: String) { when (id) {
-        "kind" -> app.show(Choose(app, "Kind of archive", Packs.words, Packs.all.indexOf(kind), Packs.subs) { kind = Packs.all[it] })
+        "kind" -> app.show(Choose(app, "Kind of archive", Packs.words, Packs.all.indexOf(kind), Packs.subs, glass = false) { kind = Packs.all[it] })
         "lock" -> if (password != null) password = null else app.show(NameQuestion(app, "Password for the archive", "", "Password", done = "Set", secret = true) { password = it.ifEmpty { null } })
         "no" -> app.close(this)
         else -> { app.close(this); val name = if (what.size == 1) (if (what[0].isDirectory) what[0].name else Names.base(what[0].name)) else dir.name.ifEmpty { "Files" }

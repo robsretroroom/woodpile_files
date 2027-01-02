@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-rc32
+- The Start menu and the menu of X are solid. Who likes the blurred glass can switch it on: "See-through menus" under Look and sound, right below the theme. Lists such as "Sort by" have it too. Questions always stay solid, and so does everything on AMOLED.
+- Closing Woodpile with B waits until you let go of the button, so Hearth stays on the page it was on.
+- The sign of a running job has larger letters. Deleting, putting back and the like show only this sign, without the line under the header. Where there is no room for the number, only the ember stands there.
+- While a menu of X or a window is open, the button at the left of the bar is gone.
+- "Learn the confirm button" says in a second line what to do.
+- The window for a name says "B Cancel" also with Android's keyboard.
+
+For developers: this version uses kit beta at https://github.com/robsretroroom/firelight_kit/tree/d27003c
+
 ## 0.3.0-rc31
 - This version skips numbers: from now on all Firelight apps of one round carry the same one.
 - Beside each theme in the settings a small picture shows what it looks like.

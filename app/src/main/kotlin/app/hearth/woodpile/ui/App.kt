@@ -34,8 +34,10 @@ import java.util.concurrent.CompletableFuture
 @Stable
 class Running(val verb: String, val files: Int, /** The name when it is a single file. */ val single: String?, val stop: Stopper = Stopper()) {
     var progress by mutableStateOf<Progress?>(null)
-    /** Files are copied, one after the other: the window with the bar. Every other job has the line under the header. */
+    /** Files are copied, one after the other: the window with the bar. Every other job is only counted. */
     val bar = verb in BAR
+    /** Its sign stands in the header: for copying at once, for what is only counted after 0.3 seconds, so quick work shows none. */
+    var seen by mutableStateOf(bar); internal set
     companion object { private val BAR = setOf("Copying", "Moving", "Unpacking", "Packing") }
     val title: String get() { val p = progress; return if (single != null) "$verb ${inWords(single)}" else if (p != null && p.filesTotal > 0) "$verb ${Words.count(minOf(p.files + 1, p.filesTotal))} of ${Words.count(p.filesTotal)}" else "$verb…" }
     val sub: String get() { val p = progress ?: return "Getting ready"; return if (p.bytesTotal > 0) "${Words.size(p.bytes)} of ${Words.size(p.bytesTotal)}" + (if (single == null && p.name.isNotEmpty()) " · ${p.name}" else "") else p.name }
@@ -76,6 +78,8 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     var handed: Layer? = null; private set
     private var handedSong: File? = null
     var running by mutableStateOf<Running?>(null); internal set
+    /** The job whose sign stands in the header. */
+    val sign: Running? get() = running?.takeIf { it.seen }
     /** Goes up when files changed: open folders read themselves again. */
     var changes by mutableIntStateOf(0); private set
     var splash by mutableStateOf(false)
@@ -194,14 +198,29 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     fun touch(f: () -> Unit) = other { touched = true; sounds.once { sounds.select(); f(); top?.settle() } }
     /** One step back, from B or from Android ([android]). From the page of a file that another app opened, the last step leads to that app. */
     fun goBack(android: Boolean = false): Boolean { val t = top ?: return false; byAndroid = android; val r = t.back()
-        if (t === handed && t !in stack) { handed = null; device.leave() }; return r }
+        if (t === handed && t !in stack) { handed = null; leave() }; return r }
 
     // ---- closing ----
+
+    /** B went down on the controller and is still held. */
+    private var held = false
+    /** That press closes Woodpile, as soon as B is let go. */
+    var goes = false; private set
+    /** That press belongs to the page of a file from another app, whose last step leads there: the whole step waits until B is let go, so a cancelled press closes nothing. */
+    private var waitsForB = false
+    /** Leaves only when B is let go: the app in front then would take that for a press of its own. A tap, the gesture and Android's own button leave at once. */
+    private fun leave() { if (held) goes = true else device.leave() }
+    /** B goes down. */
+    fun bDown() { held = true; goes = false; waitsForB = top != null && top === handed && !splash; if (!waitsForB) press(Btn.B) }
+    /** B is let go; [cancelled]: Android took the press away. Without a [bDown] before it nothing happens: that press began in another app. */
+    fun bUp(cancelled: Boolean) { if (!held) return; val go = goes; val step = waitsForB; forgetB(); if (cancelled) return; if (step) press(Btn.B) else if (go) device.leave() }
+    /** Woodpile goes to the back, or another button is pressed meanwhile: this press of B closes nothing any more. */
+    fun forgetB() { held = false; goes = false; waitsForB = false }
 
     /** No step is left: the first press says so for 3 seconds, the second one leaves. Everything that runs goes on, as with Home. */
     fun askClose() {
         val s = handedSong; handedSong = null
-        if (closing != null || s != null && player.song == s) { closing = null; device.leave(); return }
+        if (closing != null || s != null && player.song == s) { closing = null; leave(); return }
         note = null; val c = Closing(!byAndroid); closing = c; later(3000) { if (closing === c) closing = null }
     }
     /** Any press or tap takes that message away, unless it brought it. */

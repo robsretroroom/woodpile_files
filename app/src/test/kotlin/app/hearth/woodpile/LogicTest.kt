@@ -23,12 +23,16 @@ class LogicTest {
     /** A new setting has to be decided on: in the backup, or only for this device. */
     @Test fun everySettingIsInTheBackupOrBelongsToTheDevice() {
         val all = Json.parseToJsonElement(Settings.json.encodeToString(Settings.serializer(), Settings())).jsonObject.keys
-        val inBackup = setOf("theme", "accent", "matchHearth", "hearthButtons", "confirmIsB", "controller", "sounds", "soundVolume", "vibration", "animations", "hidden", "foldersFirst", "sort", "sorts", "grids", "pins", "background", "resume", "subtitleSize", "weeklyBackup", "autoUpdate", "prerelease")
+        val inBackup = setOf("theme", "accent", "seeThrough", "matchHearth", "hearthButtons", "confirmIsB", "controller", "sounds", "soundVolume", "vibration", "animations", "hidden", "foldersFirst", "sort", "sorts", "grids", "pins", "background", "resume", "subtitleSize", "weeklyBackup", "autoUpdate", "prerelease")
         assertEquals("decide for each new setting", all, inBackup + Settings.DEVICE); assertTrue(inBackup.none { it in Settings.DEVICE })
         assertEquals(inBackup, Json.parseToJsonElement(Backups.text(Settings())).jsonObject.keys)
     }
 
     // ---- backups ----
+    /** "See-through menus" is off at first, also for settings from before it; a backup brings it back, and one that doesn't name it leaves it as it is, like every other setting. */
+    @Test fun seeThroughMenusInTheSettingsAndTheBackup() { val old = Settings.json.decodeFromString(Settings.serializer(), "{\"theme\":\"Light\",\"accent\":3}"); assertEquals("Light", old.theme); assertFalse("off after the update", old.seeThrough)
+        val on = Settings(seeThrough = true); assertTrue(Backups.merged(Settings(), Backups.text(on))!!.seeThrough); assertFalse(Backups.merged(on, Backups.text(Settings()))!!.seeThrough)
+        val before = kotlinx.serialization.json.JsonObject(Json.parseToJsonElement(Backups.text(Settings(accent = 4))).jsonObject - "seeThrough").toString(); for (s in listOf(on, Settings())) { val n = Backups.merged(s, before)!!; assertEquals(4, n.accent); assertEquals(s.seeThrough, n.seeThrough) } }
     @Test fun aBackupBringsTheSettingsBackAndLeavesTheDeviceAlone() {
         val t = Backups.text(Settings(theme = "Light", accent = 5, pins = listOf("/a"), lastFolder = "/x", setupDone = true)); val n = Backups.merged(Settings(lastFolder = "/mine"), t)!!
         assertEquals("Light", n.theme); assertEquals(5, n.accent); assertEquals(listOf("/a"), n.pins); assertEquals("/mine", n.lastFolder); assertFalse(n.setupDone)

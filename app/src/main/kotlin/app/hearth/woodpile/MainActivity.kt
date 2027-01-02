@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         app.work({ device.received(u, t) }) { f -> if (f == null) app.say("The file can’t be read", false) else app.openFor(f, if (Kind.of(f.name) == Kind.PICTURE) f.parentFile?.listFiles()?.filter { it.isFile && Kind.of(it.name) == Kind.PICTURE }?.sortedBy { it.name.lowercase() }.orEmpty() else listOf(f)) } }
 
     override fun onResume() { super.onResume(); app.stillAndroid = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f; app.link.ask(applicationContext); app.arrived(); app.back() }
-    override fun onPause() { super.onPause(); let(); (app.screen as? VideoScreen)?.let { it.engine.pause(); it.keepPlace() } }
+    override fun onPause() { super.onPause(); let(); bKey = null; app.forgetB(); (app.screen as? VideoScreen)?.let { it.engine.pause(); it.keepPlace() } }
     override fun onStop() { super.onStop(); app.left(); if (!app.s.background && app.player.playing) app.player.toggle() }
     override fun onDestroy() { getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(cards); app.link.quiet(applicationContext); if (device.window === this) { device.window = null; device.askNotes = null }; super.onDestroy() }
 
@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
         val pad = KeyEvent.isGamepadButton(c) || e.source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD
         if (typing && !pad) return super.dispatchKeyEvent(e)
         val flip = app.letters.confirmIsB
+        if (!down && c == bKey) { bKey = null; app.bUp(e.isCanceled); return true }
         val b = when (c) {
             KeyEvent.KEYCODE_BUTTON_A -> if (flip) Btn.B else Btn.A; KeyEvent.KEYCODE_BUTTON_B -> if (flip) Btn.A else Btn.B
             KeyEvent.KEYCODE_BUTTON_X -> if (flip) Btn.Y else Btn.X; KeyEvent.KEYCODE_BUTTON_Y -> if (flip) Btn.X else Btn.Y
@@ -94,13 +95,17 @@ class MainActivity : ComponentActivity() {
         if (!pad && down) { val t = when (c) { KeyEvent.KEYCODE_DEL -> "\b"; KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> "\n"; else -> e.unicodeChar.takeIf { it >= 32 }?.let { String(Character.toChars(it)) } }
             if (t != null) when (val l = app.top) { is NameQuestion -> { l.typed(t); return true }; is SearchScreen -> if (l.typed(t)) return true; else -> {} } }
         if (b == null) return super.dispatchKeyEvent(e)
+        if (down && first && bKey != null && b != Btn.B) { bKey = null; app.forgetB() }
         when {
+            b == Btn.B -> if (down && first) { let(); bKey = c; app.bDown() }
             b == Btn.A -> if (down) { if (first) { app.touched = false; if (app.canHold()) { holding = true; h.postDelayed(held, 450) } else app.press(b) } } else if (holding) { let(); app.press(b) }
             b.isDir -> if (down) { let(); app.press(b, !first) }
             down && first -> { let(); if (b != Btn.L2 && b != Btn.R2 || !pulled) app.press(b) }
         }
         return true
     }
+    /** The button that went down as B here. */
+    private var bKey: Int? = null
     private fun let() { holding = false; h.removeCallbacks(held) }
 
     // the sticks and the arrows of controllers that send them as a stick; L2 and R2 as triggers
