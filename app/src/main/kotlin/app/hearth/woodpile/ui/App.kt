@@ -92,7 +92,11 @@ class App(val device: Device, private val store: Store, dir: File, val cache: Fi
     /** Which hint said so last: one that goes takes only its own place away, never that of the bar that came after it. */
     private val hintOwners = HashMap<String, Any>()
     fun hintAt(b: String, by: Any, r: androidx.compose.ui.geometry.Rect) { hintOwners[b] = by; if (hintPlaces.put(b, r) != r) hintStamp++ }
-    fun noHint(b: String, by: Any) { if (hintOwners[b] === by) { hintOwners.remove(b); hintPlaces.remove(b); hintStamp++ } }
+    fun noHint(b: String, by: Any) { if (hintOwners[b] === by) { hintOwners.remove(b); hintPlaces.remove(b); hintKeys.remove(b); hintStamp++ } }
+    /** How wide the key of such a hint is, without its word. */
+    val hintKeys = HashMap<String, Float>()
+    /** Where the next hint at the right of [r] begins. */
+    fun nextHint(r: androidx.compose.ui.geometry.Rect): Float = hintPlaces.values.filter { it.left >= r.right - 1 }.minOfOrNull { it.left } ?: Float.MAX_VALUE
     var hintStamp by mutableIntStateOf(0)
     /** The screen in the app's own units. */
     var size by mutableStateOf(androidx.compose.ui.unit.DpSize(830.dp, 467.dp))

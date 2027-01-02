@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -63,6 +64,8 @@ val LocalClock = compositionLocalOf<Pair<String, Int?>?> { null }
 val App.side: Dp get() = if (narrow) 16.dp else 28.dp
 /** The actions at the bottom of a page are one large row: on a narrow screen without a controller. */
 val App.wideRow: Boolean get() = narrow && !showsHints
+/** A square screen: in its bar the app's own button shows only its icon, always, so no hint has to go for its word. */
+val App.square: Boolean get() = narrow && !upright && size.width < 560.dp
 /** The page shows buttons for what the hints say too: for a finger. With a controller on a narrow screen the hints and the Start menu have it all. */
 val App.pageButtons: Boolean get() = if (narrow) !showsHints else touched
 
@@ -121,7 +124,9 @@ fun HintBar(layer: Layer, hints: List<FireHint>, pal: FirePal = layer.app.pal, p
     // another set of hints or another screen: every hint is placed anew, and one that gives way has no place any more
     val these = Triple(hints.map { it.key + it.label }, app.size, left != null)
     FireBottomBar(pal, hints, side = app.side, work = if (page && !strip) workOf(layer) else null, workRoom = page && !strip, item = { h -> key(these) { val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name
-        if (b == null) FireHintItem(h, pal) else { val me = remember { Any() }; DisposableEffect(b) { onDispose { app.noHint(b, me) } }; FireHintItem(h, pal, Modifier.onGloballyPositioned { app.hintAt(b, me, placeOf(it)) }) } } }, left = { left?.invoke(this) }) }
+        if (b == null) FireHintItem(h, pal) else { val me = remember { Any() }; DisposableEffect(b) { onDispose { app.noHint(b, me) } }; val item: @Composable () -> Unit = { FireHintItem(h, pal, Modifier.onGloballyPositioned { app.hintAt(b, me, placeOf(it)) }) }
+            // the two that open a menu: how wide the key alone is, for its ring. What measures it draws nothing
+            if (b != "X" && b != "START") item() else Box(contentAlignment = Alignment.CenterStart) { Box(Modifier.onSizeChanged { app.hintKeys[b] = it.width.toFloat() }) { FireHintKeyRoom(h.key) }; item() } } } }, left = { left?.invoke(this) }) }
 
 @Composable
 private fun now(): Pair<String, Int?> {

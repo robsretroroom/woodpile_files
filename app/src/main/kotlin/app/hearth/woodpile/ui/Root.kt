@@ -109,12 +109,14 @@ private fun Over(app: App, t: Layer) {
     // the panels stand beside the dimmed layer, never inside it: Compose would crash
     // a menu leaves the page's bar where it is, dimmed, and the hint that opened it lit
     if (t.isMenu) { val u = LocalDensity.current.density; val by = if (t is StartMenu) "START" else if ((t as ItemMenu).byFinger) null else "X"
-        val key = if (bar) by?.let { app.hintPlaces[it] }?.let { Rect(it.left - 3 * u, it.top - 3 * u, it.right + 12 * u, it.bottom + 3 * u) } else null; FireMenuScrim(pal, key?.inflate(3 * u), key, close)
+        val lit = if (bar) by?.let { litHint(app, it, u) } else null; FireMenuScrim(pal, lit?.first, lit?.second, close)
         Box(Modifier.fillMaxSize().then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }; return }
     FireScrim(pal, close, light = (t as? Window)?.light == true)
     Box(Modifier.fillMaxSize().padding(bottom = if (bar) FireSpec.BAR else 0.dp).then(if (app.upright) Modifier.padding(top = stripHeight()) else Modifier.fireClearOfCamera())) { t.Draw() }
     if (bar) Bar(app, t)
 }
+/** The hint that opened a menu: what stays lit of it, the key with its word and 10 of air behind that, and the key alone, which gets the ring. The bar has to show it. */
+internal fun litHint(app: App, b: String, u: Float): Pair<Rect, Rect>? { val r = app.hintPlaces[b] ?: return null; val w = app.hintKeys[b] ?: return null; return r.copy(right = r.right + 10 * u) to r.copy(right = r.left + w) }
 @Composable
 private fun Bar(app: App, t: Layer) = Column(Modifier.fillMaxSize().then(if (app.upright) Modifier else Modifier.fireClearOfCamera())) { Spacer(Modifier.weight(1f)); HintBar(t, hintsOf(t), page = false) }
 

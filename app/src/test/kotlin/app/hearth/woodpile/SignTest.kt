@@ -57,7 +57,7 @@ class SignTest : Everything() {
     @Test @Config(qualifiers = SIDE) fun everyPageSideways() = everywhere(0)
     @Test @Config(qualifiers = SQUARE) fun everyPage43() = everywhere(1, setOf("an empty folder", "found"))
     @Test @Config(qualifiers = SQUARE) fun everyPage43ByFinger() = everywhere(0)
-    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1, setOf("home", "folder", "pictures", "the card", "marked", "archive", "archive, marked", "an empty folder"))
+    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1, setOf("folder", "pictures", "the card", "marked", "archive", "archive, marked", "an empty folder"))
     @Test @Config(qualifiers = EVEN) fun everyPageEvenByFinger() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhone() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhoneWithAController() = everywhere(1)
@@ -96,6 +96,13 @@ class SignTest : Everything() {
         on { it.running = null }; assertEquals("", bad.distinct().joinToString("\n")) }
     @Test @Config(qualifiers = SQUARE) fun theCorner43() = corner()
     @Test @Config(qualifiers = EVEN) fun theCornerEven() = corner()
+
+    /** On a square screen "Trash" is only its icon, with and without work, and is still read out; elsewhere its word stays. */
+    private fun trash(word: Boolean) { open(); for (busy in listOf(false, true)) { if (busy) job(); settle(); assertEquals(1, nodes(hasContentDescription("Trash")).size); val r = app.screen!!.focus.places["trash"]!!; if (word) assertTrue("$r", r.width > 80 * u) else assertEquals("only the icon", 42 * u, r.width, 1.5f); for (h in listOf("A, Open", "X, Options", "Start, Menu")) assertEquals(h, 1, nodes(hasContentDescription(h)).size) }; if (!word) shot("home_job_11"); on { it.running = null } }
+    @Test @Config(qualifiers = EVEN) fun theTrashOnASquareScreen() = trash(false)
+    @Test @Config(qualifiers = SQUARE) fun theTrashOn43() = trash(true)
+    @Test fun theTrashWide() = trash(true)
+    @Test @Config(qualifiers = PHONE) fun theTrashUpright() = trash(true)
 
     // ---- pictures ----
     private fun pic(name: String, page: (App) -> Unit) = without { open(s = { it.copy(controller = 0) }); on(page); job(); settle(); shot(name); on { it.running = null } }

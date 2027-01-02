@@ -66,6 +66,17 @@ class MenuTest : Shots() {
         val x = bright("X, Options"); val a = bright("A, Open"); press(Btn.X); assertEquals("lit", x, bright("X, Options")); assertTrue("dimmed", bright("A, Open") < a - 60); press(Btn.X); tap(hint("X, Options").center); assertTrue(app.top is ItemMenu); assertEquals("a tap on the hint is the hint", x, bright("X, Options")); press(Btn.B)
         on { it.touch { (it.screen as FolderScreen).options() } }; assertTrue(app.top is ItemMenu); assertTrue("nothing is lit", bright("X, Options") < x - 60); press(Btn.B); press(Btn.START); assertEquals(bright("X, Options") < x - 60, true) }
 
+    /** The ring is round the key alone, the lit ground reaches 10 past the word, and neither touches the next hint. The tour's ring round "X Options" doesn't either. */
+    private fun rings() { open(); val bad = ArrayList<String>(); for ((n, go) in listOf<Pair<String, (App) -> Unit>>("home" to { it.goHome() }, "a folder" to { it.showFolder(downloads) }, "a picture" to { it.open(ViewerScreen(it, listOf(lake), lake)) })) for ((b, w) in listOf("X" to "X, Options", "START" to "Start, Menu")) { on { it.closeAll(); it.goHome(); go(it) }; settle(400); if (b !in app.hintPlaces) continue
+            val h = hint(w); val (lit, key) = litHint(app, b, u)!!; val next = app.nextHint(h); println("RING $n $b: $key in $lit, next $next"); assertEquals(h.left, key.left, 1f); assertEquals(h.left, lit.left, 1f); assertEquals("as high as the key", 40 * u, key.height, 1.5f); assertTrue("the key alone: $key of $h", key.width >= 40 * u - 1 && key.width < h.width - 20 * u); assertEquals("10 past the word", h.right + 10 * u, lit.right, 1f); if (lit.right > next - u) bad += "$n, $b: $lit touches $next" }
+        on { it.closeAll(); it.goHome(); it.startTour() }; press(Btn.A, Btn.A, Btn.A); settle(400); val t = app.top as Tour; assertEquals(3, t.step); val r = t.items(u).single().first; println("RING tour: $r, next ${app.nextHint(hint("X, Options"))}"); if (r.right > app.nextHint(hint("X, Options")) - u) bad += "the tour: $r"; assertEquals("", bad.joinToString("\n")) }
+    @Test fun theRing() = rings()
+    @Test @Config(qualifiers = SMALL) fun theRingSmall() = rings()
+    @Test @Config(qualifiers = SIDE) fun theRingSideways() = rings()
+    @Test @Config(qualifiers = SQUARE) fun theRing43() = rings()
+    @Test @Config(qualifiers = EVEN) fun theRingEven() = rings()
+    @Test @Config(qualifiers = PHONE) fun theRingOnAPhone() = rings()
+
     /** From the first picture on it stands where it stays. */
     private fun first() { open(s = { it.copy(animations = true) }); on { it.showFolder(downloads) }; settle(600); for (b in listOf(Btn.X, Btn.START)) { rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(b) }; rule.waitForIdle(); for (i in 1..10) { if (nodes(hasTestTag("entries")).isNotEmpty()) break; rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }; fun now() = nodes(hasTestTag("entries")).single().boundsInRoot
             val was = now(); rule.mainClock.advanceTimeBy(700); rule.waitForIdle(); assertEquals("$b", was, now()); rule.mainClock.autoAdvance = true; press(Btn.B); settle(600) } }

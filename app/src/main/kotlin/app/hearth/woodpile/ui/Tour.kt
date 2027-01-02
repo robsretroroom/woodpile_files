@@ -62,7 +62,7 @@ class Tour(app: App) : Layer(app, "next") {
             2 -> { val l = if (app.narrow) all("pin:") else (0..2).mapNotNull { p["pin:$it"]?.let(::page) }; val rows = l.map { it.top }.distinct()
                 if (l.isNotEmpty()) rows.indices.reversed().map { n -> Way(listOf(round(l.filter { it.top <= rows[n] }) to tile), true) }
                 else p["addpin"]?.let { val moves = !app.narrow || app.small; listOf(Way(listOf((if (moves) page(it) else it) to it.height / 2), moves)) }.orEmpty() }
-            3 -> listOf(Way(listOfNotNull(app.hintPlaces["X"]?.takeIf { keys }?.let { Rect(it.left - 3 * density, it.top - 3 * density, it.right + 12 * density, it.bottom + 3 * density) }).map { it to it.height / 2 }, false))
+            3 -> listOf(Way(listOfNotNull(app.hintPlaces["X"]?.takeIf { keys }?.let { Rect(it.left - 3 * density, it.top - 3 * density, /* never on the next key, where that is close */ minOf(it.right + 12 * density, app.nextHint(it) - 2 * density), it.bottom + 3 * density) }).map { it to it.height / 2 }, false))
             else -> listOf(Way(listOfNotNull(p["trash"]).map { it to it.height / 2 }, false)) } }
 
     /** The first way that shows all of it, clear of the bar, with the card beside it and never on it: 12 from the edges, else 4, and only then a narrower card. [high]: how high the card is at a width. */
