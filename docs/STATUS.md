@@ -6,21 +6,31 @@ Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 ## List for the next version
 
-Paul adds to it until he says "start". It will be **0.3.0-rc32 with kit beta** (`e69be9c`, 45 in the code). Everything about it stands in `rounds/rc32.md` on `main` of the kit's repo: read "For every app" and "Woodpile" there. **Nothing of it is built.** For Woodpile, in short:
+Paul adds to it until he says "start". It will be **0.3.0-rc32 with kit beta** (`19a7400`, 45 in the code). Everything about it stands in `rounds/rc32.md` on `main` of the kit's repo: read "For every app" and "Woodpile" there again at "start", because the page still changes. **Nothing of it is built.** The new switch goes into the backup, so **stop before the release and report.** For Woodpile, in short:
 
 - **One sign for running work, the same in every app;** the kit's `FireWorkSign` was made from ours (the guide, "Work that is counted").
   - Work that is only counted, such as deleting, shows the sign beside the time too, with its words and its percentage. Today it has the thin line under the header (`Line` in `ui/Root.kt`, a job without `bar`).
   - The line stays only where a page itself is being read or searched and shows nothing yet.
   - Copying, moving, unpacking and packing stay as they are, and so do the window behind the sign and the shorter sign on narrow headers and on a phone.
   - Its letters get as large as in the other apps (`BODY` in place of `SMALL`). No title may lose more than today, else the sign is short there (`TitleTest`).
-- **The blurred glass goes:** the Start menu and the menu of X are solid. `animate` of both menus, `FireStill` and the glass pictures in `ShotsGlassTest` go out.
+- **"See-through menus",** a switch below the theme, off at first. On, glass: `StartMenu`, `ItemMenu` with `OptionsMenu`, and `Choose`, but not "Restore" and not the three lists over a video. Every other window is solid, and everything is on AMOLED.
+- **Closing with B:** both places of `device.leave()` in `App.kt` leave only when B is let go, and only when it went down in Woodpile.
+- **The dimmed layer over the bar:** ours covers the whole screen already.
 - **"Learn the confirm button"** gets the kit's name and second line (`FireSettingWords.LEARN`, `LEARN_SUB`).
 - The settings' cards and the setup's first step on 4:3 and square change by the kit. Cards that grow with large letters don't show in Woodpile, which ignores Android's text size.
 - If a file for copying, moving, deleting, the trash or backups has to change for the sign: stop before the release and report.
 
 ## Open
 
-- **Asked by Paul, not decided:** the blurred glass as a switch in the settings ("See-through menus", off at first). Pictures wait for his word in the guide chat. Until then the menus become solid, as above.
+- **Asked on 2 January about rc32, wait for Paul's answers:**
+  - "Kind of archive" and "Which letter is on that button?" open from a window with buttons. Only the newest window is drawn, so the still would show the one before, blurred. Proposal: both solid.
+  - The menu of X over an open picture. Proposal: glass, because Woodpile draws the picture itself.
+  - The button at the left of the bar shows dimmed behind a window; the page says it doesn't show through. Proposal: it goes while a window or the menu of X is open.
+  - The sign: ours stays, so `LocalFireWork` isn't set, else there would be two. Counted work has it already, beside the line, and at once; the kit waits 0.3 seconds. Proposal: wait for counted work only.
+  - Where the sign is short already, larger letters take about 4 more from the title. Proposal: the ember alone where a title would lose something by it.
+  - A backup without the switch: the page says it leaves it off; ours leaves every missing setting as it is on the device. Proposal: as the others.
+  - `SEE_THROUGH_ABOUT` names a quick menu, and Woodpile has none: for the guide chat.
+  - The window for a name with Android's keyboard says "B Back" where hints show. Proposal: "B Cancel", as on the page with the keys.
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
 - **An idea, not measured:** on square the first screen's search button goes while a job runs. That was decided before the sign could say only "45%"; now there may be room for it. Paul has said it stays as it is.
 - **Changed in rc12, in no list:** files deleted in the same moment stand in the trash by name. Before, their order was random.
