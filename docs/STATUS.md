@@ -1,26 +1,31 @@
 # Status
 
-Up to date on 1 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
+Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
 **Newest test version: 0.3.0-rc31** (`40766fc`), kit alpha (`283e6b6`), released as a pre-release on 1 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has read its report and found nothing to correct.
 
 ## List for the next version
 
-Paul adds to it until he says "start".
+Paul adds to it until he says "start". It will be **0.3.0-rc32 with kit beta** (`e69be9c`, 45 in the code). Everything about it stands in `rounds/rc32.md` on `main` of the kit's repo: read "For every app" and "Woodpile" there. **Nothing of it is built.** For Woodpile, in short:
 
-- **One sign for running work, the same in every app** (the guide, "Work that is counted"). **Wait for Paul's next message before building it:** the sign may become a part of the kit first, made from ours. In Woodpile only this changes:
+- **One sign for running work, the same in every app;** the kit's `FireWorkSign` was made from ours (the guide, "Work that is counted").
   - Work that is only counted, such as deleting, shows the sign beside the time too, with its words and its percentage. Today it has the thin line under the header (`Line` in `ui/Root.kt`, a job without `bar`).
   - The line stays only where a page itself is being read or searched and shows nothing yet.
-  - Copying, moving, unpacking and packing stay exactly as they are, and so do the window behind the sign and the shorter sign on narrow headers and on a phone.
+  - Copying, moving, unpacking and packing stay as they are, and so do the window behind the sign and the shorter sign on narrow headers and on a phone.
+  - Its letters get as large as in the other apps (`BODY` in place of `SMALL`). No title may lose more than today, else the sign is short there (`TitleTest`).
+- **The blurred glass goes:** the Start menu and the menu of X are solid. `animate` of both menus, `FireStill` and the glass pictures in `ShotsGlassTest` go out.
+- **"Learn the confirm button"** gets the kit's name and second line (`FireSettingWords.LEARN`, `LEARN_SUB`).
+- The settings' cards and the setup's first step on 4:3 and square change by the kit. Cards that grow with large letters don't show in Woodpile, which ignores Android's text size.
+- If a file for copying, moving, deleting, the trash or backups has to change for the sign: stop before the release and report.
 
 ## Open
 
+- **Asked by Paul, not decided:** the blurred glass as a switch in the settings ("See-through menus", off at first). Pictures wait for his word in the guide chat. Until then the menus become solid, as above.
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
 - **Seen in rc12's pictures, for Paul to decide:** in the question windows the hint says "B Back" while the button says "Cancel" or "Not now"; the window for a value says "B Cancel".
 - **An idea, not measured:** on square the first screen's search button goes while a job runs. That was decided before the sign could say only "45%"; now there may be room for it. Paul has said it stays as it is.
 - **Changed in rc12, in no list:** files deleted in the same moment stand in the trash by name. Before, their order was random.
-- **For whoever runs the tests:** `QuickClock` and `FreshFrames` keep them quick; both have to stand in every test class that opens screens (`Shots` has them). Without `FreshFrames` each test waits for the sum of all before it. `CutTest` looks for cut words, `TitleTest` for titles beside a running job. Both take their pages, states, menus and windows from `Everything.kt`: a new page has to be added there by hand, or neither sees it. `FitTest` notices a new window.
-- **For the guide chat:** the other six apps may need `FreshFrames` too (`app/src/test/kotlin/app/hearth/woodpile/FreshFrames.kt`); the kit has only `QuickClock`. The comment at `onLockedTap` in the kit still says "for A too".
+- **For whoever runs the tests:** `QuickClock` and `FreshFrames` (both are in the kit's `testing/` too) keep them quick: 3 minutes. On GitHub comparing the pictures takes 5 to 6 more; both have to stand in every test class that opens screens (`Shots` has them). Without `FreshFrames` each test waits for the sum of all before it. `CutTest` looks for cut words, `TitleTest` for titles beside a running job. Both take their pages, states, menus and windows from `Everything.kt`: a new page has to be added there by hand, or neither sees it. `FitTest` notices a new window.
 - **An update that finishes loading while Woodpile isn't on the screen:** Android opens no installer from the background then, as before. The row offers the update again.
 - **Known, not a fault:** in Fontconfig's licence a few parts are comments of source code, with a star before each line. They keep their lines, because joining them would put stars into the sentences.
 - **Our reading of kit 41, unless Paul says otherwise:** marked files have no main action, so none of their four buttons has it.
@@ -39,7 +44,7 @@ He hasn't said yet which of these he has tried.
 - An update from rc12 on: does it go on by itself after "Install apps" is allowed?
 - The page for a name or a password on a real square screen.
 - From rc31 on: start a long copy, open a game, and come back after it is done: no sound over the game, then one chime and the message. The same with a file that is already there: the question waits.
-- From rc31 on: the blurred glass of the Start menu and the menu of X on a real screen, on Light, Dark and AMOLED.
+- In rc31 only: the blurred glass of the Start menu and the menu of X on a real screen, on Light and Dark. It helps him decide about the switch.
 - The sound and the feel of the window for the volume, and winding inside a song with a controller.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
