@@ -33,7 +33,7 @@ class Handed(val files: List<File>) {
 
 /** "Share", or "Open with" for one file ([open]): looks for the apps, and shows them in a window. [none] is said when there is none. [then]: another app was chosen and has opened. */
 fun App.handOver(l: List<File>, open: Boolean, none: String = if (open) "No app opens this kind of file" else "No app takes this", then: () -> Unit = {}) {
-    if (looksForApps || l.isEmpty()) return
+    if (looksForApps || l.isEmpty() || top is ShareWindow) return
     looksForApps = true; val was = screen; val last = s.takes(l, open)
     work({ Handed(l) to device.takers(l, open).sortedWith(compareBy<Taker> { it.id != last }.thenBy { it.name.lowercase() }) }) { (what, apps) -> looksForApps = false
         if (screen === was) { if (apps.isEmpty()) say(none, null) else show(ShareWindow(this, what, open, apps, none, then)) } }

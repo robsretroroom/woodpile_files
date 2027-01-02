@@ -33,7 +33,7 @@ class ShareTest : Shots() {
     private val notes get() = File(downloads, "Notes.txt"); private fun apps(vararg n: String) { pile.apps = n.map(::taker) }
     private fun ask(l: List<File>, open: Boolean) { on { it.handOver(l, open) }; settle() }
     private val w get() = app.top as ShareWindow
-    private fun names() = w.focus.places.filterKeys { it.startsWith("s:") }.toList().sortedBy { it.first.drop(2).toInt() }.map { (_, r) -> nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).first { r.contains(it.boundsInRoot.center) }.config[SemanticsProperties.Text].single().text }
+    private fun names() = w.focus.places.filterKeys { it.startsWith("s:") }.toList().sortedBy { it.first.drop(2).toInt() }.map { (_, r) -> nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).last { r.contains(it.boundsInRoot.center) }.config[SemanticsProperties.Text].single().text }
 
     @Test fun theOneUsedLastComesFirst() { apps("zebra", "Apple", "mango"); open(); on { it.showFolder(downloads, notes) }; press(Btn.X, Btn.A); assertEquals("s:0", at); assertEquals(listOf("Apple", "mango", "zebra", "Android’s menu"), names()); assertEquals(1, nodes(SemanticsMatcher("its name") { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Notes.txt" } == true && n.boundsInRoot.center.y < w.focus.places["s:0"]!!.top }).size)
         assertEquals(listOf("A Select", "B Back"), w.hints.map { it.btn.name + " " + it.word }); press(Btn.RIGHT, Btn.RIGHT, Btn.A); assertEquals(listOf("open Notes.txt with zebra"), pile.asked); assertTrue("the focus is where it was", app.top is FolderScreen && (app.screen as FolderScreen).entry()!!.file == notes)

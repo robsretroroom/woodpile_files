@@ -67,8 +67,8 @@ class MenuTest : Shots() {
         on { it.touch { (it.screen as FolderScreen).options() } }; assertTrue(app.top is ItemMenu); assertTrue("nothing is lit", bright("X, Options") < x - 60); press(Btn.B); press(Btn.START); assertEquals(bright("X, Options") < x - 60, true) }
 
     /** From the first picture on it stands where it stays. */
-    private fun first() { open(s = { it.copy(animations = true) }); on { it.showFolder(downloads) }; settle(600); for (b in listOf(Btn.X, Btn.START)) { rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(b) }; rule.mainClock.advanceTimeByFrame(); rule.mainClock.advanceTimeByFrame(); fun now() = nodes(hasTestTag("entries")).single().boundsInRoot
-            val was = now(); rule.mainClock.advanceTimeBy(700); assertEquals("$b", was, now()); rule.mainClock.autoAdvance = true; press(Btn.B); settle(600) } }
+    private fun first() { open(s = { it.copy(animations = true) }); on { it.showFolder(downloads) }; settle(600); for (b in listOf(Btn.X, Btn.START)) { rule.mainClock.autoAdvance = false; rule.runOnUiThread { app.press(b) }; rule.waitForIdle(); for (i in 1..10) { if (nodes(hasTestTag("entries")).isNotEmpty()) break; rule.mainClock.advanceTimeByFrame(); rule.waitForIdle() }; fun now() = nodes(hasTestTag("entries")).single().boundsInRoot
+            val was = now(); rule.mainClock.advanceTimeBy(700); rule.waitForIdle(); assertEquals("$b", was, now()); rule.mainClock.autoAdvance = true; press(Btn.B); settle(600) } }
     @Test fun inPlaceAtOnce() = first()
     @Test @Config(qualifiers = EVEN) fun inPlaceAtOnceEven() = first()
     @Test @Config(qualifiers = PHONE) fun inPlaceAtOnceOnAPhone() = first()

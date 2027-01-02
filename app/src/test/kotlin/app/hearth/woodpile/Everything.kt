@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /** Forty apps, some with long names. */
-val MANY = listOf("Bluetooth", "Calendar", "Copy to clipboard", "Drive", "Files of the other storage", "Gallery", "Gmail", "K-9 Mail", "Maps", "Messages", "Nearby Share", "Notes", "Save to Drive", "Syncthing") + (1..26).map { "App $it" }
+val MANY = listOf("Bluetooth", "Calendar", "Copy to clipboard", "Drive", "Files of the card", "Gallery", "Gmail", "K-9 Mail", "Maps", "Messages", "Nearby Share", "Notes", "Save to Drive", "Syncthing") + (1..26).map { "App $it" }
 
 /** Every page and every window of the app, for the tests that go through all of them. */
 abstract class Everything : Shots() {

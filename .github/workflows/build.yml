@@ -3,7 +3,7 @@ name: Build
 # The full check of Woodpile: four jobs side by side. A push to a branch called release-… publishes that version
 # as a pre-release, and only when all of them passed. No other branch ever releases anything.
 # When the same code has passed all of them on firelight-kit already, a release only builds, signs and publishes.
-# A commit message with "[only SomeTest]" runs just that test class, for quick rounds in between.
+# A commit message with "[only SomeTest]" or "[only SomeTest OtherTest]" runs just these test classes, for quick rounds in between.
 
 on:
   push:
@@ -127,9 +127,10 @@ jobs:
         id: which
         env: { MESSAGE: "${{ github.event.head_commit.message }}" }
         run: |
-          only=$(printf '%s' "$MESSAGE" | grep -oP '\[only \K\w+(?=\])' | head -1 || true)
+          only=$(printf '%s' "$MESSAGE" | grep -oP '\[only \K[\w ]+(?=\])' | head -1 || true); args=""
+          for c in $only; do [ -f "app/src/test/kotlin/app/hearth/woodpile/$c.kt" ] && args="$args --tests *.$c"; done
           if [ -z "$only" ]; then echo "args=" >> "$GITHUB_OUTPUT"; echo "run=yes" >> "$GITHUB_OUTPUT"
-          elif [ -f "app/src/test/kotlin/app/hearth/woodpile/$only.kt" ]; then { echo "args=--tests *.$only"; echo "run=yes"; echo "only=yes"; } >> "$GITHUB_OUTPUT"
+          elif [ -n "$args" ]; then { echo "args=$args"; echo "run=yes"; echo "only=yes"; } >> "$GITHUB_OUTPUT"
           else { echo "run=no"; echo "only=yes"; } >> "$GITHUB_OUTPUT"; fi
 
       # --rerun: the tests really run each time, instead of coming out of Gradle's cache when only a text changed.

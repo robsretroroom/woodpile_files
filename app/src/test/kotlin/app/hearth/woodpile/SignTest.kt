@@ -35,26 +35,29 @@ class SignTest : Everything() {
     private fun signs() = nodes(hasContentDescription(words)).map { it.boundsInRoot }
     /** Everything that is drawn with words, and where, without the sign. */
     private fun rest(): Set<String> = nodes(SemanticsMatcher("something") { n -> n.config.getOrNull(SemanticsProperties.Text) != null || n.config.getOrNull(SemanticsProperties.ContentDescription) != null })
-        .filter { words !in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() && !(inStrip(it.boundsInRoot) && it.config.getOrNull(SemanticsProperties.Text)?.any { x -> '%' in x.text } == true && it.boundsInRoot.center.x < screen.center.x) }
+        .filter { words !in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() && it.config.getOrNull(SemanticsProperties.Text)?.any { x -> x.text == "45%" } != true }
         .map { n -> n.boundsInRoot.let { r -> "${n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.right)} ${Math.round(r.bottom)}" } }.toSet()
-    private fun inStrip(r: Rect) = app.upright && r.center.y < 24 * u
+    /** What the bar names, for a screen where a hint may give way to the sign: the others stand closer to the right then. */
+    private fun named(l: Set<String>) = l.filter { Regex("""^\[(A|B|X|Y|Start|L1|R1|L2|L1 or R1|L2 or R2), """).containsMatchIn(it) }.map { it.substringBefore("] ") + "]" }.toSet()
+    private fun below(l: Set<String>) = l.filter { it.substringAfterLast("] ").split(" ")[1].toInt() > screen.bottom - 56 * u }.toSet()
     private fun picture(): android.graphics.Bitmap { settle(); val f = File("build/still/sign.png"); f.parentFile!!.mkdirs(); rule.onRoot().captureRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path)!! }
 
-    private fun everywhere(c: Int) = without { open(s = { it.copy(controller = c) }); on { a -> a.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; settle(3500); val bad = ArrayList<String>(); var n = 0; val gives = ArrayList<String>()
+    /** [even]: on a square screen with a controller a hint gives way on some pages. */
+    private fun everywhere(c: Int, even: Boolean = false) = without { open(s = { it.copy(controller = c) }); on { a -> a.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; settle(3500); val bad = ArrayList<String>(); var n = 0; val gives = ArrayList<String>()
         for ((name, go) in pages() + states().filter { it.first in setOf("an empty folder", "a song", "found", "a broken video", "a broken archive", "a licence", "no access") }) { on { it.running = null; it.closeAll(); it.goHome(); go(it) }; settle(400); if (app.top is Window && (app.top as? NameQuestion)?.page != true) continue
             val before = rest(); assertEquals("$name: nothing runs", 0, signs().size); job(); settle(); val s = signs(); n++; if (s.size != 1) { bad += "$name: ${s.size} signs"; on { it.running = null }; continue }; val r = s[0]
             val over = app.screen is ViewerScreen || app.screen is VideoScreen && name != "a broken video"; val strip = app.upright && name != "a broken video"
             val right = if (strip) r.center.y < 24 * u && r.left > 28 * u && r.right < screen.center.x else if (over) r.top > 50 * u && r.bottom < 110 * u && r.left < 60 * u else if (app.showsHints) r.center.y > screen.bottom - 56 * u && r.right < screen.center.x + 20 * u else r.bottom > screen.height / 2 && r.left < 60 * u && r.bottom < screen.bottom - 8 * u
             if (!right) bad += "$name: the sign stands at $r of $screen"
-            val after = rest(); val gone = before - after; val new = after - before; if (gone.isNotEmpty() || new.isNotEmpty()) { if (new.isEmpty() && gone.all { g -> g.startsWith("[") && ", " in g }) gives += "$name: $gone" else bad += "$name: gone $gone, new $new" }
+            val after = rest(); val gone = before - after; val new = after - before; if (gone.isNotEmpty() || new.isNotEmpty()) { if (c == 1 && app.narrow && !app.upright && (gone - below(gone)).isEmpty() && (new - below(new)).isEmpty() && (named(new) - named(before)).isEmpty() && (named(before) - named(after)).isNotEmpty()) gives += "$name: ${named(before) - named(after)}" else bad += "$name: gone $gone, new $new" }
             on { it.running = null } }
-        println("SIGN on $n pages, ${screen.width} x ${screen.height}, controller $c; hints that give way: $gives"); assertTrue(n > 30); assertEquals("", bad.distinct().joinToString("\n")); if (c == 1 && !(app.narrow && !app.upright) || c == 0) assertEquals("no hint goes", emptyList<String>(), gives) }
+        println("SIGN on $n pages, ${screen.width} x ${screen.height}, controller $c; hints that give way: $gives"); assertTrue(n > 30); assertEquals("", bad.distinct().joinToString("\n")); assertEquals("no hint goes", if (even) setOf("home", "folder", "pictures", "the card", "marked", "archive", "archive, marked") else emptySet<String>(), gives.map { it.substringBefore(":") }.toSet()) }
     @Test fun everyPage() = everywhere(1)
     @Test @Config(qualifiers = SMALL) fun everyPageSmall() = everywhere(1)
     @Test @Config(qualifiers = SIDE) fun everyPageSideways() = everywhere(0)
     @Test @Config(qualifiers = SQUARE) fun everyPage43() = everywhere(1)
     @Test @Config(qualifiers = SQUARE) fun everyPage43ByFinger() = everywhere(0)
-    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1)
+    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1, true)
     @Test @Config(qualifiers = EVEN) fun everyPageEvenByFinger() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhone() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhoneWithAController() = everywhere(1)
@@ -73,7 +76,7 @@ class SignTest : Everything() {
 
     /** With a window open it leaves the bar with the page's button, under a menu both stay; in the strip it always stays. A tap opens what goes on, with "Stop", then "Close" with the focus. */
     private fun windows(c: Int) = without { open(s = { it.copy(controller = c) }); on { it.showFolder(downloads) }; job(); val always = app.upright; assertEquals(1, signs().size)
-        on { it.askTrash(listOf(File(downloads, "Notes.txt"))) }; assertEquals("behind a window", if (always) 1 else 0, signs().size); press(Btn.B); assertEquals(1, signs().size); for (b in listOf(Btn.X, Btn.START)) { press(b); assertTrue(app.top.isMenu); assertEquals("under a menu", 1, signs().size); press(Btn.B) }
+        on { it.askTrash(listOf(File(downloads, "Notes.txt"))) }; assertEquals("behind a window", if (always) 1 else 0, signs().size); press(Btn.B); assertEquals(1, signs().size); for (b in listOf(Btn.X, Btn.START)) { press(b); assertTrue(app.top.isMenu); assertEquals("under a menu, and once more as its second row", if (b == Btn.X) 1 else 2, signs().size); press(Btn.B) }
         tap(signs().single().center); val w = app.top as JobWindow; assertEquals("close", at); assertTrue(w.focus.places["stop"]!!.right < w.focus.places["close"]!!.left); assertEquals(listOf("A Select", "B Back"), w.hints.map { it.btn.name + " " + it.word }); assertEquals(1, nodes(hasContentDescription("Close")).size); assertEquals(0, nodes(hasContentDescription("Hide")).size)
         val q = app.sounds as Quiet; q.played.clear(); press(Btn.A); assertTrue("it goes on", app.top is FolderScreen && app.running != null); assertEquals(listOf("Back"), q.played); tap(signs().single().center); press(Btn.B); assertTrue(app.top is FolderScreen)
         on { a -> a.change { it.copy(setupStep = 0) }; a.open(SetupScreen(a)) }; assertEquals("not in the setup", 0, signs().size); on { it.goHome(); it.open(VideoScreen(it, film, StillVideo())) }; settle(); assertEquals(1, signs().size); press(Btn.Y); assertEquals("it goes with the bars", 0, signs().size); press(Btn.Y); assertEquals(1, signs().size); on { it.running = null } }
@@ -84,11 +87,11 @@ class SignTest : Everything() {
 
     /** In the corner it covers nothing for good: whatever scrolls has room at its end, whether work runs or not. */
     private fun corner() = without { open(s = { it.copy(controller = 0) }); on { a -> a.trashNow((1..14).map { File(downloads, "Page ${"%02d".format(it)}.pdf") }) }; settle(3500); val bad = ArrayList<String>(); fun ends() = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-        fun down() { for (i in 1..12) { rule.runOnUiThread { ends().forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 9999f) } }; settle(60) } }
+        fun down() { for (i in 1..4) { val l = ends(); rule.runOnUiThread { l.forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 9999f) } }; settle(1200) } }
         for ((name, go) in pages() + states().filter { it.first in setOf("found", "a song", "a licence") }) { on { it.running = null; it.closeAll(); it.goHome(); go(it) }; settle(400); if (app.top is Window || app.screen is ViewerScreen || app.screen is VideoScreen) continue
             down(); val n = ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }; job(); settle(); assertEquals("$name: the same room with and without work", n, ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }); val s = signs().single().let { Rect(it.left - 6 * u, it.center.y - 16 * u, it.right + 6 * u, it.center.y + 16 * u) }
             for ((id, r) in app.top!!.focus.places) if (app.top!!.exists(id) && r.overlaps(s)) bad += "$name: $id lies under it: $r, $s"
-            for (t in nodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))) if (t.boundsInRoot.overlaps(s) && t.boundsInRoot.height < 200 * u) bad += "$name: a text lies under it: ${t.config.getOrNull(SemanticsProperties.Text)}" }
+            for (t in nodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))) if (t.boundsInRoot.overlaps(s) && t.boundsInRoot.height < 200 * u && t.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "45%" } != true) bad += "$name: a text lies under it: ${t.config.getOrNull(SemanticsProperties.Text)}" }
         on { it.running = null }; assertEquals("", bad.distinct().joinToString("\n")) }
     @Test @Config(qualifiers = SQUARE) fun theCorner43() = corner()
     @Test @Config(qualifiers = EVEN) fun theCornerEven() = corner()

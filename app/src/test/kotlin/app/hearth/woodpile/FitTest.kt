@@ -71,7 +71,7 @@ class FitTest : Everything() {
     // ---- every list ----
     /** Lists that scroll without a fade: the file, and why. There is none at the moment. */
     private val without = mapOf<String, String>()
-    @Test fun everyListHasItsFade() { val scroll = Regex("""\.(verticalScroll|horizontalScroll|scrollable)\(|\b(LazyColumn|LazyRow|LazyVerticalGrid|LazyHorizontalGrid|LazyVerticalStaggeredGrid|HorizontalPager|VerticalPager)\("""); val fade = Regex("""\.(fireListFade|fireSideFade|fireEdgeFade)\("""); var n = 0
+    @Test fun everyListHasItsFade() { val scroll = Regex("""\.(verticalScroll|horizontalScroll|scrollable)\(|\b(LazyColumn|LazyRow|LazyVerticalGrid|LazyHorizontalGrid|LazyVerticalStaggeredGrid|HorizontalPager|VerticalPager)\("""); val fade = Regex("""\.(fireListFade|fireSideFade|fireEdgeFade|fireBarFade)\("""); var n = 0
         val bad = sources.flatMap { f -> f.readLines().mapIndexedNotNull { i, l -> val s = scroll.findAll(l).count(); n += s; if (s > fade.findAll(l).count() && f.name !in without) "${f.name}:${i + 1} scrolls without a fade" else null } }
         assertTrue(bad.joinToString("\n"), bad.isEmpty()); assertTrue("only $n lists found", n > 12); println("LISTS $n with a fade, ${without.size} without")
         assertTrue("the kit's fade, not one of our own", sources.none { Regex("""fun Modifier\.fireListFade""").containsMatchIn(it.readText()) }) }

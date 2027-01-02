@@ -52,7 +52,7 @@ class LookTest : Shots() {
     /** Goes down and up again: the list moves only when the entry with the focus wasn't fully there, clear of the fade. */
     private fun still(name: String, n: Int, fits: Boolean) {
         fun list() = rule.onNodeWithTag("entries", useUnmergedTree = true).fetchSemanticsNode()
-        fun range() = list().config[SemanticsProperties.VerticalScrollAxisRange]
+        fun range() = rule.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange).and(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("entries"))), useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         fun now() = app.top!!.focus.at.substringAfter(':').toInt()
         val p = app.top!!.focus.places; val word = app.top!!.focus.at.substringBefore(':')
         settle(); val view = list().boundsInRoot; assertEquals("$name fits (${range().maxValue()} too much)", fits, range().maxValue() == 0f); var moved = 0; val air = 26 * u; val seen = (0 until n).count { p["$word:$it"]!!.bottom <= view.bottom - air + 2 }
