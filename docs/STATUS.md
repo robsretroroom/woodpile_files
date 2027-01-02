@@ -2,35 +2,16 @@
 
 Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc31** (`40766fc`), kit alpha (`283e6b6`), released as a pre-release on 1 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The guide chat has read its report and found nothing to correct.
+**Newest released test version: 0.3.0-rc31** (`40766fc`), kit alpha. There is no full release.
+
+**0.3.0-rc32 with kit beta (`d27003c`) is built and tested on `firelight-kit`, and not released.** The new switch "See-through menus" is in the backup, so it waits for Paul's word after the report. Then the newest tested commit of `firelight-kit` goes to `release-0.3.0`. Backups, restoring, copying, moving, deleting and the trash have no changed code; only the list of settings has one more.
 
 ## List for the next version
 
-Paul adds to it until he says "start". It will be **0.3.0-rc32 with kit beta** (`19a7400`, 45 in the code). Everything about it stands in `rounds/rc32.md` on `main` of the kit's repo: read "For every app" and "Woodpile" there again at "start", because the page still changes. **Nothing of it is built.** The new switch goes into the backup, so **stop before the release and report.** For Woodpile, in short:
-
-- **One sign for running work, the same in every app;** the kit's `FireWorkSign` was made from ours (the guide, "Work that is counted").
-  - Work that is only counted, such as deleting, shows the sign beside the time too, with its words and its percentage. Today it has the thin line under the header (`Line` in `ui/Root.kt`, a job without `bar`).
-  - The line stays only where a page itself is being read or searched and shows nothing yet.
-  - Copying, moving, unpacking and packing stay as they are, and so do the window behind the sign and the shorter sign on narrow headers and on a phone.
-  - Its letters get as large as in the other apps (`BODY` in place of `SMALL`). No title may lose more than today, else the sign is short there (`TitleTest`).
-- **"See-through menus",** a switch below the theme, off at first. On, glass: `StartMenu`, `ItemMenu` with `OptionsMenu`, and `Choose`, but not "Restore" and not the three lists over a video. Every other window is solid, and everything is on AMOLED.
-- **Closing with B:** both places of `device.leave()` in `App.kt` leave only when B is let go, and only when it went down in Woodpile.
-- **The dimmed layer over the bar:** ours covers the whole screen already.
-- **"Learn the confirm button"** gets the kit's name and second line (`FireSettingWords.LEARN`, `LEARN_SUB`).
-- The settings' cards and the setup's first step on 4:3 and square change by the kit. Cards that grow with large letters don't show in Woodpile, which ignores Android's text size.
-- If a file for copying, moving, deleting, the trash or backups has to change for the sign: stop before the release and report.
+Nothing yet. Paul adds to it until he says "start".
 
 ## Open
 
-- **Asked on 2 January about rc32, wait for Paul's answers:**
-  - "Kind of archive" and "Which letter is on that button?" open from a window with buttons. Only the newest window is drawn, so the still would show the one before, blurred. Proposal: both solid.
-  - The menu of X over an open picture. Proposal: glass, because Woodpile draws the picture itself.
-  - The button at the left of the bar shows dimmed behind a window; the page says it doesn't show through. Proposal: it goes while a window or the menu of X is open.
-  - The sign: ours stays, so `LocalFireWork` isn't set, else there would be two. Counted work has it already, beside the line, and at once; the kit waits 0.3 seconds. Proposal: wait for counted work only.
-  - Where the sign is short already, larger letters take about 4 more from the title. Proposal: the ember alone where a title would lose something by it.
-  - A backup without the switch: the page says it leaves it off; ours leaves every missing setting as it is on the device. Proposal: as the others.
-  - `SEE_THROUGH_ABOUT` names a quick menu, and Woodpile has none: for the guide chat.
-  - The window for a name with Android's keyboard says "B Back" where hints show. Proposal: "B Cancel", as on the page with the keys.
 - **Our own choices in rc10, unless Paul says otherwise:** on 4:3 and square the tile of the folder opened last lists one or two of the newest files while the tour's first card shows, not three. Where 12 from the screen's edge is too much, the tour's card goes to 4; on the smallest 16:9 screen it can be 360 wide. A storage itself has no place to name, so there the line is only the number.
 - **An idea, not measured:** on square the first screen's search button goes while a job runs. That was decided before the sign could say only "45%"; now there may be room for it. Paul has said it stays as it is.
 - **Changed in rc12, in no list:** files deleted in the same moment stand in the trash by name. Before, their order was random.
@@ -53,7 +34,8 @@ He hasn't said yet which of these he has tried.
 - An update from rc12 on: does it go on by itself after "Install apps" is allowed?
 - The page for a name or a password on a real square screen.
 - From rc31 on: start a long copy, open a game, and come back after it is done: no sound over the game, then one chime and the message. The same with a file that is already there: the question waits.
-- In rc31 only: the blurred glass of the Start menu and the menu of X on a real screen, on Light and Dark. It helps him decide about the switch.
+- From rc32 on: close Woodpile with B when it was opened from Hearth's page "Apps": Hearth stays on "Apps". The same with a picture opened from another app.
+- From rc32 on: "See-through menus" on a real screen, on Light and Dark: how fast the glass comes, and "Sort by" from the Start menu.
 - The sound and the feel of the window for the volume, and winding inside a song with a controller.
 - Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
 - The green icon, the splash after "Run the setup again", and an update from one test version to the next.
@@ -61,6 +43,7 @@ He hasn't said yet which of these he has tried.
 
 ## Paul's decisions that stand nowhere else
 
+- **rc32:** "Restore", "Kind of archive" and "Which letter is on that button?" stay solid with "See-through menus"; the menu of X over an open picture is glass, over a video solid. The button at the left of the bar goes while a window or the menu of X is open, not with the Start menu. Counted work shows its sign after 0.3 seconds, copying at once; where the larger number would take something from a title, only the ember stands there. A backup that doesn't name a setting leaves it as it is.
 - **How he wants it checked:** every page, menu and window to the end first, in 16:9, 4:3, square and on a phone upright and sideways, with large letters, by finger and with a controller (`CutTest`). If words are cut, something overlaps or starts to scroll that didn't before, stop once and show him all of it together: one picture, one list, a proposal for each. Don't correct it alone.
 - On a square screen the trash has no room for the hint "B Stop marking", and it stays that way. Woodpile's tiles stay 14 apart.
 - On a row that Hearth sets, A does nothing, without a sound and without a hint. Only a tap says "Hearth sets this. See Settings, Hearth".

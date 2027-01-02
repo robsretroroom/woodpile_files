@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc31
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc32
 
-Kit alpha (`283e6b6`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit beta (`d27003c`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks and says that there is a new version; a press opens the dialog with Later and Update, never by itself. While it loads a press only says how far it is. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -111,7 +111,16 @@ Kit alpha (`283e6b6`), and the newest guide. What is still open stands in `STATU
 
 - **The accent** goes through `fireAccent` once (`App.pal`), also when its name came from Hearth; the twelve on Light are the round's (`ShotsGlassTest.theAccentsOnLight`, `theAccentFromHearthOnLight`). Small text in it takes `accentText`: "New files", "Last opened", the side that is copied to.
 - **The picture of a theme** stands beside its row, never while Hearth sets it (`ShotsGlassTest.thePreviewGoesWithTheFocus`).
-- **The menus of Start and X** are the kit's blurred glass; their pictures take the page behind them from `FireStill.test`, all others are solid.
 - **The chime** and what waits while Woodpile isn't on the screen: `App.say`, `ring`, `left`, `arrived`, `tellNews` (`ui/App.kt`); every case has a test in `ChimeTest`.
 - **Quicker tests:** the kit's `QuickClock`, and `FreshFrames` of our own.
 - **Light and AMOLED** in 4:3, square and on a phone: `ShotsGlassTest.kt` (`Looks…`). Woodpile doesn't follow Android's text size.
+
+## Kit beta
+
+- **"See-through menus"** (`Settings.seeThrough`, off at first, in the backup like the other settings): glass are `StartMenu`, `ItemMenu` and `Choose`, except "Restore", "Kind of archive" and "Which letter is on that button?" (`glass = false`), and nothing over a video (`App.overVideo`). `SeeThroughTest` opens every window of the app with the switch on and off, on Dark, Light and AMOLED, and compares the pixels; `ShotsGlassTest` has the pictures.
+- **One still for windows that follow each other:** `FireStillKeep` in `ui/Root.kt` (`SeeThroughTest.oneStillForAll`).
+- **The bar behind a window:** the dimmed layer always covered the whole screen here. The app's button at the left of the bar goes while a window or the menu of X is open (`Frame`, `SeeThroughTest.theBarsButtonGoes`).
+- **Closing with B** when it is let go, and only when it went down in Woodpile: `App.bDown`, `bUp`, `forgetB` and `MainActivity.dispatchKeyEvent` (`SeeThroughTest.bClosesWhenItIsLetGo`, `aFileFromAnotherAppToo`, `StartTest.bLeavesWhenItIsLetGo`).
+- **The sign for running work** is our own, so `LocalFireWork` isn't set. Counted work shows it after 0.3 seconds (`Running.seen`); the line under the header is only for a page that is being read or searched. Where the number in its larger letters would take something from a title, only the ember stands there (`JobSign`, `TitleTest`).
+- **"B Cancel"** also in the window for a name with Android's keyboard (`SeeThroughTest.bCancelsATypedName`).
+- **Large letters** need no test here: Woodpile has sizes of its own.
