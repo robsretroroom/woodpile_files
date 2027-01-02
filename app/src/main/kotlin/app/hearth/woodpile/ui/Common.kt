@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -124,9 +123,11 @@ fun HintBar(layer: Layer, hints: List<FireHint>, pal: FirePal = layer.app.pal, p
     // another set of hints or another screen: every hint is placed anew, and one that gives way has no place any more
     val these = Triple(hints.map { it.key + it.label }, app.size, left != null)
     FireBottomBar(pal, hints, side = app.side, work = if (page && !strip) workOf(layer) else null, workRoom = page && !strip, item = { h -> key(these) { val b = layer.hints.firstOrNull { it.word == h.label }?.btn?.name
-        if (b == null) FireHintItem(h, pal) else { val me = remember { Any() }; DisposableEffect(b) { onDispose { app.noHint(b, me) } }; val item: @Composable () -> Unit = { FireHintItem(h, pal, Modifier.onGloballyPositioned { app.hintAt(b, me, placeOf(it)) }) }
-            // the two that open a menu: how wide the key alone is, for its ring. What measures it draws nothing
-            if (b != "X" && b != "START") item() else Box(contentAlignment = Alignment.CenterStart) { Box(Modifier.onSizeChanged { app.hintKeys[b] = it.width.toFloat() }) { FireHintKeyRoom(h.key) }; item() } } } }, left = { left?.invoke(this) }) }
+        if (b == null) FireHintItem(h, pal) else { val me = remember { Any() }; DisposableEffect(b) { onDispose { app.noHint(b, me) } }; val k = keyWide(h.key)
+            FireHintItem(h, pal, Modifier.onGloballyPositioned { app.hintKeys[b] = k; app.hintAt(b, me, placeOf(it)) }) } } }, left = { left?.invoke(this) }) }
+/** How wide the kit draws the one key [key] of a hint, in pixels ([FireHintKey]): 40, or its letters with 10 at each side. */
+@Composable
+private fun keyWide(key: String): Float { val w = rememberTextMeasurer().measure(key, fireText(if (key.length > 2) FireType.CAPS else FireType.HINT, Color.Unspecified, FontWeight.Bold), softWrap = false, maxLines = 1).size.width; return with(LocalDensity.current) { maxOf(FireSpec.HINT_KEY.roundToPx(), w + 2 * 10.dp.roundToPx()).toFloat() } }
 
 @Composable
 private fun now(): Pair<String, Int?> {
