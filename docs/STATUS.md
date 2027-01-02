@@ -2,7 +2,7 @@
 
 Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest test version: 0.3.0-rc32** (`c227798`), kit beta (`d27003c`), released as a pre-release on 2 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
+**Newest test version: 0.3.0-rc33** (`1677c7b`), kit gamma (`3246816`), released as a pre-release on 2 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release. The release step without a second test run was used for the first time and did what it should: 3 minutes, the tests left out only after it found the passed run of the same commit.
 
 ## List for the next version
 
