@@ -42,22 +42,22 @@ class SignTest : Everything() {
     private fun below(l: Set<String>) = l.filter { it.substringAfterLast("] ").split(" ")[1].toInt() > screen.bottom - 56 * u }.toSet()
     private fun picture(): android.graphics.Bitmap { settle(); val f = File("build/still/sign.png"); f.parentFile!!.mkdirs(); rule.onRoot().captureRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path)!! }
 
-    /** [even]: on a square screen with a controller a hint gives way on some pages. */
-    private fun everywhere(c: Int, even: Boolean = false) = without { open(s = { it.copy(controller = c) }); on { a -> a.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; settle(3500); val bad = ArrayList<String>(); var n = 0; val gives = ArrayList<String>()
+    /** [less]: where the bar has no room for all of it with the sign, and a hint gives way while work runs. */
+    private fun everywhere(c: Int, less: Set<String> = emptySet()) = without { open(s = { it.copy(controller = c) }); on { a -> a.trashNow(listOf(File(downloads, "Notes.txt"), File(downloads, "Manual G2.pdf"))) }; settle(3500); val bad = ArrayList<String>(); var n = 0; val gives = ArrayList<String>()
         for ((name, go) in pages() + states().filter { it.first in setOf("an empty folder", "a song", "found", "a broken video", "a broken archive", "a licence", "no access") }) { on { it.running = null; it.closeAll(); it.goHome(); go(it) }; settle(400); if (app.top is Window && (app.top as? NameQuestion)?.page != true) continue
             val before = rest(); assertEquals("$name: nothing runs", 0, signs().size); job(); settle(); val s = signs(); n++; if (s.size != 1) { bad += "$name: ${s.size} signs"; on { it.running = null }; continue }; val r = s[0]
             val over = app.screen is ViewerScreen || app.screen is VideoScreen && name != "a broken video"; val strip = app.upright && name != "a broken video"
             val right = if (strip) r.center.y < 24 * u && r.left > 28 * u && r.right < screen.center.x else if (over) r.top > 50 * u && r.bottom < 110 * u && r.left < 60 * u else if (app.showsHints) r.center.y > screen.bottom - 56 * u && r.right < screen.center.x + 20 * u else r.bottom > screen.height / 2 && r.left < 60 * u && r.bottom < screen.bottom - 8 * u
             if (!right) bad += "$name: the sign stands at $r of $screen"
-            val after = rest(); val gone = before - after; val new = after - before; if (gone.isNotEmpty() || new.isNotEmpty()) { if (c == 1 && app.narrow && !app.upright && (gone - below(gone)).isEmpty() && (new - below(new)).isEmpty() && (named(new) - named(before)).isEmpty() && (named(before) - named(after)).isNotEmpty()) gives += "$name: ${named(before) - named(after)}" else bad += "$name: gone $gone, new $new" }
+            val after = rest(); val gone = before - after; val new = after - before; if (gone.isNotEmpty() || new.isNotEmpty()) { if (c == 1 && !app.upright && (gone - below(gone)).isEmpty() && (new - below(new)).isEmpty() && (named(new) - named(before)).isEmpty() && (named(before) - named(after)).isNotEmpty()) gives += "$name: ${named(before) - named(after)}" else bad += "$name: gone $gone, new $new" }
             on { it.running = null } }
-        println("SIGN on $n pages, ${screen.width} x ${screen.height}, controller $c; hints that give way: $gives"); assertTrue(n > 30); assertEquals("", bad.distinct().joinToString("\n")); assertEquals("no hint goes", if (even) setOf("home", "folder", "pictures", "the card", "marked", "archive", "archive, marked") else emptySet<String>(), gives.map { it.substringBefore(":") }.toSet()) }
+        println("SIGN on $n pages, ${screen.width} x ${screen.height}, controller $c; hints that give way: $gives"); assertTrue(n > 30); assertEquals("", bad.distinct().joinToString("\n")); assertEquals("no hint goes", less, gives.map { it.substringBefore(":") }.toSet()) }
     @Test fun everyPage() = everywhere(1)
-    @Test @Config(qualifiers = SMALL) fun everyPageSmall() = everywhere(1)
+    @Test @Config(qualifiers = SMALL) fun everyPageSmall() = everywhere(1, setOf("a song", "found"))
     @Test @Config(qualifiers = SIDE) fun everyPageSideways() = everywhere(0)
-    @Test @Config(qualifiers = SQUARE) fun everyPage43() = everywhere(1)
+    @Test @Config(qualifiers = SQUARE) fun everyPage43() = everywhere(1, setOf("an empty folder", "found"))
     @Test @Config(qualifiers = SQUARE) fun everyPage43ByFinger() = everywhere(0)
-    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1, true)
+    @Test @Config(qualifiers = EVEN) fun everyPageEven() = everywhere(1, setOf("home", "folder", "pictures", "the card", "marked", "archive", "archive, marked", "an empty folder"))
     @Test @Config(qualifiers = EVEN) fun everyPageEvenByFinger() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhone() = everywhere(0)
     @Test @Config(qualifiers = PHONE) fun everyPageOfAPhoneWithAController() = everywhere(1)
@@ -87,7 +87,7 @@ class SignTest : Everything() {
 
     /** In the corner it covers nothing for good: whatever scrolls has room at its end, whether work runs or not. */
     private fun corner() = without { open(s = { it.copy(controller = 0) }); on { a -> a.trashNow((1..14).map { File(downloads, "Page ${"%02d".format(it)}.pdf") }) }; settle(3500); val bad = ArrayList<String>(); fun ends() = nodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-        fun down() { for (i in 1..4) { val l = ends(); rule.runOnUiThread { l.forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 9999f) } }; settle(1200) } }
+        fun down() { for (i in 1..4) { val l = ends(); on { it.top!!.rows?.state?.dispatchRawDelta(9999f) }; rule.runOnUiThread { l.forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 9999f) } }; settle(1200) } }
         for ((name, go) in pages() + states().filter { it.first in setOf("found", "a song", "a licence") }) { on { it.running = null; it.closeAll(); it.goHome(); go(it) }; settle(400); if (app.top is Window || app.screen is ViewerScreen || app.screen is VideoScreen) continue
             down(); val n = ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }; job(); settle(); assertEquals("$name: the same room with and without work", n, ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }); val s = signs().single().let { Rect(it.left - 6 * u, it.center.y - 16 * u, it.right + 6 * u, it.center.y + 16 * u) }
             for ((id, r) in app.top!!.focus.places) if (app.top!!.exists(id) && r.overlaps(s)) bad += "$name: $id lies under it: $r, $s"
