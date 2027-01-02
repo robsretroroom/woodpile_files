@@ -34,7 +34,7 @@ class SeeThroughTest : Everything() {
     /** Over a video nothing is see-through: in the app itself there is no picture of it. */
     @Test fun overAVideo() { open(); on { it.open(VideoScreen(it, film, StillVideo())) }; assertTrue(app.overVideo); FireStill.test = null; assertFalse(through { on { it.top!!.press("speed") }; (app.top as Window).also { w -> on { it.overlays.remove(w) } } }) }
     /** One still for all windows that follow each other: of the page, never of the window before. */
-    @Test @Config(shadows = [NoCopy::class]) fun oneStillForAll() { open(s = { it.copy(seeThrough = true) }); on { it.showFolder(downloads) }; FireStill.test = null; val n = FireStills.taken
+    @Test @Config(shadows = [NoPixelCopy::class]) fun oneStillForAll() { open(s = { it.copy(seeThrough = true) }); on { it.showFolder(downloads) }; FireStill.test = null; val n = FireStills.taken
         press(Btn.START); assertEquals(n + 1, FireStills.taken); press(Btn.DOWN, Btn.DOWN, Btn.A); assertTrue(app.top is Choose); on { it.show(Question(it, "Sure?", null, listOf(Act("Cancel")))) }; press(Btn.B); assertTrue("back to the list", app.top is Choose); on { it.show(NameQuestion(it, "Rename", "", "New name") {}) }; press(Btn.B); assertTrue(app.top is Choose); assertEquals("still the one of the page", n + 1, FireStills.taken)
         press(Btn.B); settle(600); press(Btn.X); assertEquals("a new one for the next menu", n + 2, FireStills.taken); press(Btn.B); settle(600)
         // off: none is ever taken
@@ -71,13 +71,4 @@ class SeeThroughTest : Everything() {
 
     /** A name that is typed is taken back by B, also in the window with Android's keyboard; every other window goes back. */
     @Test @Config(qualifiers = PHONE) fun bCancelsATypedName() { open(s = { it.copy(controller = 1) }); on { it.touched = true; it.show(NameQuestion(it, "Rename", "a", "New name") {}) }; val q = app.top as NameQuestion; assertFalse(q.page); assertEquals("Cancel", q.hints.first { it.btn == Btn.B }.word); on { it.closeAll(); it.show(Question(it, "Sure?", null, listOf(Act("Cancel"), Act("Go")))) }; assertEquals("Back", app.top!!.hints.first { it.btn == Btn.B }.word) }
-}
-
-/** Robolectric copies the window at once, while it is still being put together, which a real Android never does: here the copy only fails, as it may there. */
-@org.robolectric.annotation.Implements(android.view.PixelCopy::class)
-class NoCopy {
-    companion object {
-        @JvmStatic @org.robolectric.annotation.Implementation
-        fun request(window: android.view.Window, to: Bitmap, done: android.view.PixelCopy.OnPixelCopyFinishedListener, h: android.os.Handler) { h.post { done.onPixelCopyFinished(android.view.PixelCopy.ERROR_UNKNOWN) } }
-    }
 }
