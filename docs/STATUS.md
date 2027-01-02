@@ -6,7 +6,15 @@ Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 ## List for the next version
 
-Nothing yet. Paul adds to it until he says "start".
+Paul adds to it until he says "start".
+
+- **"Share" and "Open with" in a window of our own** (Paul, 2 January), because Android's popup puts the focus on the whole sheet and not on an app when it opens from Woodpile. **Wait for the guide chat's answer** about coloured app icons and tiles before building.
+  - At the top the file: a small picture of it, or its icon; "Share" or "Open with" in small capitals; its name; its type and size. Several files: "3 files", what they are and their size together. Then a line across the window, and the apps below it as tiles with their own icons: five in a row, four on 4:3.
+  - The app used last stands first and has the focus, the others by name. Many apps scroll, a long name takes a second line.
+  - The last tile, "Android's menu", opens Android's own popup; it stays, because only that suggests contacts.
+  - It is glass when "See-through menus" is on, and solid when it is off. Over a video and on AMOLED always solid.
+  - For several files the manifest's `queries` need `SEND_MULTIPLE` too. Woodpile itself is left out of "Open with", as today.
+  - Our guess about Android's popup, not proven: it sets the focus before its apps are loaded. To look at then, for the last tile.
 
 ## Open
 
