@@ -18,6 +18,7 @@ Paul adds to it until he says "start".
   - *No app at all:* today's messages, and no window.
   - *"Used last"* is kept for "Share", and for "Open with" for each kind of file; it stays on this device (`Settings.DEVICE`), not in the backup.
   - *Coming back:* the focus is where it was, and marked files stay marked.
+  - *A video that can't be played:* its page stays open behind "Open with another app" until an app is chosen, so B leads back to it (`VideoScreen.press`, "other"; today it closes first).
 
 ## Open
 
