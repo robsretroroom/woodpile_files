@@ -2,9 +2,7 @@
 
 Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version changed is in `CHANGELOG.md`.
 
-**Newest released test version: 0.3.0-rc31** (`40766fc`), kit alpha. There is no full release.
-
-**0.3.0-rc32 with kit beta (`d27003c`) is built and tested on `firelight-kit`, and not released.** The new switch "See-through menus" is in the backup, so it waits for Paul's word after the report. Then the newest tested commit of `firelight-kit` goes to `release-0.3.0`. Backups, restoring, copying, moving, deleting and the trash have no changed code; only the list of settings has one more.
+**Newest test version: 0.3.0-rc32** (`c227798`), kit beta (`d27003c`), released as a pre-release on 2 January 2027. Everything of 0.3.0 is on `firelight-kit` and `release-0.3.0`. There is no full release.
 
 ## List for the next version
 
