@@ -38,7 +38,7 @@ class SignTest : Everything() {
         .filter { words !in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() && it.config.getOrNull(SemanticsProperties.Text)?.any { x -> x.text == "45%" } != true }
         .map { n -> n.boundsInRoot.let { r -> "${n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.right)} ${Math.round(r.bottom)}" } }.toSet()
     /** What the bar names, for a screen where a hint may give way to the sign: the others stand closer to the right then. */
-    private fun named(l: Set<String>) = l.filter { Regex("""^\[(A|B|X|Y|Start|L1|R1|L2|L1 or R1|L2 or R2), """).containsMatchIn(it) }.map { it.substringBefore("] ") + "]" }.toSet()
+    private fun named(l: Set<String>) = l.filter { Regex("""^\[(A|B|X|Y|Start|Select|L1|R1|L2|L1 or R1|L2 or R2), """).containsMatchIn(it) }.map { it.substringBefore("] ") + "]" }.toSet()
     private fun below(l: Set<String>) = l.filter { it.substringAfterLast("] ").split(" ")[1].toInt() > screen.bottom - 56 * u }.toSet()
     private fun picture(): android.graphics.Bitmap { settle(); val f = File("build/still/sign.png"); f.parentFile!!.mkdirs(); rule.onRoot().captureRoboImage(f.path); return android.graphics.BitmapFactory.decodeFile(f.path)!! }
 
@@ -90,7 +90,8 @@ class SignTest : Everything() {
         fun down() { for (i in 1..4) { val l = ends(); on { it.top!!.rows?.state?.dispatchRawDelta(9999f) }; rule.runOnUiThread { l.forEach { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 9999f) } }; settle(1200) } }
         for ((name, go) in pages() + states().filter { it.first in setOf("found", "a song", "a licence") }) { on { it.running = null; it.closeAll(); it.goHome(); go(it) }; settle(400); if (app.top is Window || app.screen is ViewerScreen || app.screen is VideoScreen) continue
             down(); val n = ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }; job(); settle(); assertEquals("$name: the same room with and without work", n, ends().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }); val s = signs().single().let { Rect(it.left - 6 * u, it.center.y - 16 * u, it.right + 6 * u, it.center.y + 16 * u) }
-            for ((id, r) in app.top!!.focus.places) if (app.top!!.exists(id) && r.overlaps(s)) bad += "$name: $id lies under it: $r, $s"
+            // the rows of a list are looked at by their words below: one that was scrolled away can still have an old place here
+            for ((id, r) in app.top!!.focus.places) if (app.top!!.rows?.index(id) == null && app.top!!.exists(id) && r.overlaps(s)) bad += "$name: $id lies under it: $r, $s"
             for (t in nodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))) if (t.boundsInRoot.overlaps(s) && t.boundsInRoot.height < 200 * u && t.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "45%" } != true) bad += "$name: a text lies under it: ${t.config.getOrNull(SemanticsProperties.Text)}" }
         on { it.running = null }; assertEquals("", bad.distinct().joinToString("\n")) }
     @Test @Config(qualifiers = SQUARE) fun theCorner43() = corner()
