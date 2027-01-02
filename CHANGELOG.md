@@ -12,7 +12,7 @@
 - The window of a running job says "Close" in place of "Hide".
 - A video that can't be played stays open until you have chosen another app for it.
 
-For developers: this version uses kit gamma at https://github.com/robsretroroom/firelight_kit/tree/a0cf8f7
+For developers: this version uses kit gamma at https://github.com/robsretroroom/firelight_kit/tree/3246816
 
 ## 0.3.0-rc32
 - The Start menu and the menu of X are solid.
