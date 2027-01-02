@@ -24,6 +24,8 @@ import java.time.Duration
 class StartTest {
     @get:Rule(order = -1) val quick = QuickClock()
     @get:Rule(order = -1) val fresh = FreshFrames()
+    /** Every test begins with an app of its own. */
+    @get:Rule(order = -1) val clean = object : org.junit.rules.ExternalResource() { override fun before() { WoodpileApp::class.java.getDeclaredField("app").apply { isAccessible = true }.set(null, null) } }
     @get:Rule(order = 0) val rule = createAndroidComposeRule<MainActivity>()
     private val app get() = WoodpileApp.app!!; private val at get() = app.top!!.focus.at
     private fun idle() { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)); rule.mainClock.advanceTimeBy(200); rule.waitForIdle() }

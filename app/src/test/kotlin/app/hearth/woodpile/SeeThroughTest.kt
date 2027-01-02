@@ -28,13 +28,13 @@ class SeeThroughTest : Everything() {
     @Test fun onAmoled() = every("AMOLED")
     /** The lists that stay solid, opened as a person opens them. */
     @Test fun listsThatStaySolid() { File(pile.card.root, "Hearth/Backups/woodpile-backup-20261220-101010.json").writeText(Backups.text(Settings())); open(s = { it.copy(seeThrough = true) })
-        on { a -> a.open(SettingsPage(a, 5)); a.top!!.press("restore") }; assertFalse("Restore", (app.top as Choose).glass); on { it.closeAll(); it.askLetter() }; assertFalse("the letter", (app.top as Choose).glass)
+        on { a -> a.open(SettingsPage(a, 5)); a.top!!.focus.at = "restore"; a.top!!.press("restore") }; assertFalse("Restore", (app.top as Choose).glass); on { it.closeAll(); it.askLetter() }; assertFalse("the letter", (app.top as Choose).glass)
         on { it.closeAll(); it.show(PackQuestion(it, listOf(File(downloads, "Notes.txt"))) {}); it.top!!.press("kind") }; assertFalse("the kind", (app.top as Choose).glass)
-        for ((p, id) in listOf(0 to "sort", 1 to "subs", 4 to "pad", 4 to "buttons")) { on { it.closeAll(); it.goHome(); it.open(SettingsPage(it, p)); it.top!!.press(id) }; assertTrue(id, (app.top as Choose).glass) } }
+        for ((p, id) in listOf(0 to "sort", 1 to "subs", 4 to "pad", 4 to "buttons")) { on { it.closeAll(); it.goHome(); it.open(SettingsPage(it, p)); it.top!!.focus.at = id; it.top!!.press(id) }; assertTrue(id, (app.top as Choose).glass) } }
     /** Over a video nothing is see-through: in the app itself there is no picture of it. */
     @Test fun overAVideo() { open(); on { it.open(VideoScreen(it, film, StillVideo())) }; assertTrue(app.overVideo); FireStill.test = null; assertFalse(through { on { it.top!!.press("speed") }; (app.top as Window).also { w -> on { it.overlays.remove(w) } } }) }
     /** One still for all windows that follow each other: of the page, never of the window before. */
-    @Test fun oneStillForAll() { open(s = { it.copy(seeThrough = true) }); on { it.showFolder(downloads) }; FireStill.test = null; val n = FireStills.taken
+    @Test @Config(shadows = [NoCopy::class]) fun oneStillForAll() { open(s = { it.copy(seeThrough = true) }); on { it.showFolder(downloads) }; FireStill.test = null; val n = FireStills.taken
         press(Btn.START); assertEquals(n + 1, FireStills.taken); press(Btn.DOWN, Btn.DOWN, Btn.A); assertTrue(app.top is Choose); on { it.show(Question(it, "Sure?", null, listOf(Act("Cancel")))) }; press(Btn.B); assertTrue("back to the list", app.top is Choose); on { it.show(NameQuestion(it, "Rename", "", "New name") {}) }; press(Btn.B); assertTrue(app.top is Choose); assertEquals("still the one of the page", n + 1, FireStills.taken)
         press(Btn.B); settle(600); press(Btn.X); assertEquals("a new one for the next menu", n + 2, FireStills.taken); press(Btn.B); settle(600)
         // off: none is ever taken
@@ -50,9 +50,10 @@ class SeeThroughTest : Everything() {
     // ---- work that is only counted ----
     private fun shows(words: String) = rule.onAllNodes(androidx.compose.ui.test.hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     @Test fun countedWorkWaitsAMoment() { open(); on { it.showFolder(downloads) }; rule.mainClock.autoAdvance = false
-        fun job(verb: String) { rule.runOnUiThread { app.running = Running(verb, 100, null).apply { progress = Progress(45, 100, 0, 0, "x") } }; rule.mainClock.advanceTimeBy(100) }
-        job("Copying"); assertTrue("copying at once", shows("Copying 45%")); job("Deleting"); assertFalse("not yet", shows("Deleting 45%")); rule.runOnUiThread { app.running = null }; rule.mainClock.advanceTimeBy(1000); assertFalse("quick work shows none", shows("Deleting 45%"))
-        job("Deleting"); rule.mainClock.advanceTimeBy(350); assertTrue(shows("Deleting 45%")); rule.runOnUiThread { app.open(TrashScreen(app)) }; rule.mainClock.advanceTimeBy(50); rule.mainClock.advanceTimeBy(50); assertTrue("on the next page it is there at once", shows("Deleting 45%")); rule.mainClock.autoAdvance = true; on { it.running = null } }
+        fun go(ms: Long) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
+        fun job(verb: String) { rule.runOnUiThread { app.running = Running(verb, 100, null).apply { progress = Progress(45, 100, 0, 0, "x") } }; go(100) }
+        job("Copying"); assertTrue("copying at once", shows("Copying 45%")); job("Deleting"); assertFalse("not yet", shows("Deleting 45%")); rule.runOnUiThread { app.running = null }; go(1000); assertFalse("quick work shows none", shows("Deleting 45%"))
+        job("Deleting"); go(350); assertTrue(shows("Deleting 45%")); rule.runOnUiThread { app.open(TrashScreen(app)) }; go(60); assertTrue("on the next page it is there at once", shows("Deleting 45%")); rule.mainClock.autoAdvance = true; on { it.running = null } }
 
     // ---- B closes only when it is let go ----
     private val left get() = pile.asked.count { it == "leave" }
@@ -70,4 +71,13 @@ class SeeThroughTest : Everything() {
 
     /** A name that is typed is taken back by B, also in the window with Android's keyboard; every other window goes back. */
     @Test @Config(qualifiers = PHONE) fun bCancelsATypedName() { open(s = { it.copy(controller = 1) }); on { it.touched = true; it.show(NameQuestion(it, "Rename", "a", "New name") {}) }; val q = app.top as NameQuestion; assertFalse(q.page); assertEquals("Cancel", q.hints.first { it.btn == Btn.B }.word); on { it.closeAll(); it.show(Question(it, "Sure?", null, listOf(Act("Cancel"), Act("Go")))) }; assertEquals("Back", app.top!!.hints.first { it.btn == Btn.B }.word) }
+}
+
+/** Robolectric copies the window at once, while it is still being put together, which a real Android never does: here the copy only fails, as it may there. */
+@org.robolectric.annotation.Implements(android.view.PixelCopy::class)
+class NoCopy {
+    companion object {
+        @JvmStatic @org.robolectric.annotation.Implementation
+        fun request(window: android.view.Window, to: Bitmap, done: android.view.PixelCopy.OnPixelCopyFinishedListener, h: android.os.Handler) { h.post { done.onPixelCopyFinished(android.view.PixelCopy.ERROR_UNKNOWN) } }
+    }
 }

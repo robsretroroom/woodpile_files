@@ -26,10 +26,10 @@ class ShotsPlayTest : Shots() {
     @Test fun pagePlayer() = page(1, "settings_player")
     @Test fun pageHearth() = page(2, "settings_hearth", { it.withHearth() })
     @Test fun pageHearthNone() = page(2, "settings_hearth_none")
-    @Test fun pageLook() = page(3, "settings_look", {}, *Array(4) { Btn.DOWN }, Btn.RIGHT)
+    @Test fun pageLook() = page(3, "settings_look", {}, *Array(5) { Btn.DOWN }, Btn.RIGHT)
     @Test fun pageLookSet() = page(3, "settings_look_hearth", { it.withHearth(); it.change { s -> s.copy(matchHearth = true, hearthButtons = true) } })
     private fun hearthSets(a: App) { a.withHearth(); a.change { s -> s.copy(matchHearth = true, hearthButtons = true) } }
-    @Test fun pageLookSetColour() = page(3, "settings_look_hearth_colour", ::hearthSets, *Array(4) { Btn.DOWN }, Btn.RIGHT)
+    @Test fun pageLookSetColour() = page(3, "settings_look_hearth_colour", ::hearthSets, *Array(5) { Btn.DOWN }, Btn.RIGHT)
     @Test fun pageLookEnd() = page(3, "settings_look_end", {}, *Array(12) { Btn.DOWN })
     @Test fun pageControlsSet() = page(4, "settings_controls_hearth", ::hearthSets, Btn.DOWN)
     @Test fun pageControls() = page(4, "settings_controls")
