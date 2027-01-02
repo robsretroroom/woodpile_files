@@ -8,13 +8,16 @@ Up to date on 2 January 2027. How we work is in `CLAUDE.md`; what each version c
 
 Paul adds to it until he says "start".
 
-- **"Share" and "Open with" in a window of our own** (Paul, 2 January), because Android's popup puts the focus on the whole sheet and not on an app when it opens from Woodpile. **Wait for the guide chat's answer** about coloured app icons and tiles before building.
-  - At the top the file: a small picture of it, or its icon; "Share" or "Open with" in small capitals; its name; its type and size. Several files: "3 files", what they are and their size together. Then a line across the window, and the apps below it as tiles with their own icons: five in a row, four on 4:3.
-  - The app used last stands first and has the focus, the others by name. Many apps scroll, a long name takes a second line.
-  - The last tile, "Android's menu", opens Android's own popup; it stays, because only that suggests contacts.
-  - It is glass when "See-through menus" is on, and solid when it is off. Over a video and on AMOLED always solid.
-  - For several files the manifest's `queries` need `SEND_MULTIPLE` too. Woodpile itself is left out of "Open with", as today.
-  - Our guess about Android's popup, not proven: it sets the focus before its apps are loaded. To look at then, for the last tile.
+- **"Share" and "Open with" in a window of our own, with kit gamma** (Paul and the guide chat, 2 January), because Android's popup puts the focus on the whole sheet and not on an app when it opens from Woodpile. **The kit draws the window** (Wildfire and Skewer get it too); Woodpile finds the apps and hands over names and icons.
+  - *The window:* at most 520 wide, no buttons. At the top the file: its picture or icon, "Share" or "Open with" in small capitals, its name (up to two lines, shortened in the middle), its type and size; several files: "3 files", what they are and their size together. Then a line that stays with the top; only the tiles scroll.
+  - *The tiles:* each app's own coloured icon, 44, in the shape Android gives it, also with the focus; the name below, room for two lines. Five in a row on 16:9 and on a phone sideways, four on 4:3 and square, three on a phone upright. The app used last stands first and has the focus, the others by name.
+  - *The last tile,* "Android's menu", opens Android's own popup; it stays, because only that suggests contacts. Our guess about its focus, not proven: it is set before its apps are loaded. To look at then.
+  - *Glass* with "See-through menus", else solid; always solid over a video, on AMOLED and from a window with buttons.
+  - *Finding the apps* (`AndroidDevice.share`, `openWith`): the manifest's `queries` need `SEND_MULTIPLE` too. Every entry with its own name and icon, because an app can have two; without Woodpile itself and without entries other apps may not open. Names and icons are loaded away from the main thread.
+  - *Opening one:* it gets the right to read every file, as with the popup today. An app that is gone or doesn't open gives a message, never a crash.
+  - *No app at all:* today's messages, and no window.
+  - *"Used last"* is kept for "Share", and for "Open with" for each kind of file; it stays on this device (`Settings.DEVICE`), not in the backup.
+  - *Coming back:* the focus is where it was, and marked files stay marked.
 
 ## Open
 
