@@ -1,6 +1,6 @@
-# The guide's 17 questions, answered for Woodpile 0.3.0-rc32
+# The guide's 17 questions, answered for Woodpile 0.3.0-rc33
 
-Kit beta (`d27003c`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
+Kit gamma (`3246816`), and the newest guide. What is still open stands in `STATUS.md`. Paths are under `app/src/main/kotlin/app/hearth/woodpile/`.
 
 1. **Updates.** One row under System, Updates (`FireUpdateRow`, `ui/SettingsScreens.kt`, `SettingsPage.Draw`; `ui/Updates.kt`). It checks and says that there is a new version; a press opens the dialog with Later and Update, never by itself. While it loads a press only says how far it is. Nothing new: "Up to date" at the right. No internet: the kit's words for "GitHub can't be reached".
 2. **Shared settings.** "Match Hearth", "Use Hearth's button layout", "Confirm button" (setup), "Button layout", "Learn the confirm button", "Letter on the button", "Theme", "Accent colour", "Interface sounds", "Sound volume", "Vibration", "Animations", "Controller". There is no quick menu.
@@ -98,13 +98,12 @@ Kit beta (`d27003c`), and the newest guide. What is still open stands in `STATUS
 - **The menus** of X and Start are `FireMenuRows` (`ItemMenu`, `StartMenu`, `ui/Windows.kt`; `KitTest.theMenuOfX…`).
 - **Nothing gets lost,** with real files: `KitTest.restoringAsksFirst`, `deletingTwoForGood…`, `deletingAllMarked`; `LogicTest` for the backup before an update.
 - **An update loads once and goes on after "Install apps":** `KitTest.anUpdateLoadsOnce`, `theUpdateGoesOn…`.
-- **The time and the sign of a job on every page:** `KitTest.theSignStandsOnEveryPage…`. Only the kit of the tests sets the time, for pages and pictures alike (`noPageTakesTheTestsClockAlone`).
+- **The time on every page:** only the kit of the tests sets it, for pages and pictures alike (`noPageTakesTheTestsClockAlone`). The sign of a job: see "Kit gamma".
 - **The search on square screens:** `fireSearchLow`, `fireSearchRows`, `fireSearchKeyHeight` (`KitTest.threeResultsOnASquareScreen`).
 - **Pictures in every shape** of what kit 43 changed: `ShotsShapesTest`.
 - **The open tab stays whole** beside a running job: the kit does it (`KitTest.theOpenTabStaysWhole…`).
 - **While the confirm button is learned nothing has the focus** (`Layer.noFocus`, `LearnWindow`; `KitTest.waitingForTheButton…`).
 - **The words over a video** are the long ones where they all fit, else the short ones (`KitTest.theVideosWords…`).
-- **Every title is whole beside a running job** (`Clock`, `JobSign`, `titleSize`, `ui/Common.kt`): `TitleTest` opens every page with a title on eight shapes, with and without a job, with 9% and 100%.
 - **No word is cut anywhere:** `CutTest` goes through every page, state, menu and window on eight shapes, by finger, with a controller and with large letters. It also looks for what lies over something else or leaves the screen, and walks the page for a name or a password with the D-pad.
 
 ## Kit alpha
@@ -121,6 +120,13 @@ Kit beta (`d27003c`), and the newest guide. What is still open stands in `STATUS
 - **One still for windows that follow each other:** `FireStillKeep` in `ui/Root.kt` (`SeeThroughTest.oneStillForAll`).
 - **The bar behind a window:** the dimmed layer always covered the whole screen here. The app's button at the left of the bar goes while a window or the menu of X is open (`Frame`, `SeeThroughTest.theBarsButtonGoes`).
 - **Closing with B** when it is let go, and only when it went down in Woodpile: `App.bDown`, `bUp`, `forgetB` and `MainActivity.dispatchKeyEvent` (`SeeThroughTest.bClosesWhenItIsLetGo`, `aFileFromAnotherAppToo`, `StartTest.bLeavesWhenItIsLetGo`).
-- **The sign for running work** is our own, so `LocalFireWork` isn't set. Counted work shows it after 0.3 seconds (`Running.seen`); the line under the header is only for a page that is being read or searched. Where the number in its larger letters would take something from a title, only the ember stands there (`JobSign`, `TitleTest`).
 - **"B Cancel"** also in the window for a name with Android's keyboard (`SeeThroughTest.bCancelsATypedName`).
 - **Large letters** need no test here: Woodpile has sizes of its own.
+
+## Kit gamma
+
+- **The sign for running work** has one place (`ui/Common.kt`): held upright `Strip`, else `HintBar` with room for it on every page, `OverSign` over a picture or a video, and `CornerSign` where a page has neither strip nor bar; there `App.cornerRoom` gives whatever scrolls more room at its end, always. `LocalFireWork` is set in `Working` (`ui/Root.kt`), not in the setup and not in the bar of the tour. The kit's own pages stand in `KitPage`, with our bar below. Nothing of it is left in a header. `SignTest`: once on every page, at its place, and nothing else moves, in ten shapes; the bars that are too full for it stand there by name.
+- **Both menus** (`Layer.isMenu`, `menuLow`): the page's bar stays, the hint that opened the menu stays lit with the ring round its key (`litHint`), X and Start close what they opened, and both end on one line. `MenuTest`.
+- **On a square screen** "Trash" shows only its icon (`App.square`, `SignTest.theTrashOnASquareScreen`).
+- **"Share" and "Open with"** (`ui/ShareWindow.kt`, `AndroidDevice.takers` and `hand`): `ShareTest`, and `DeviceTest.theAppsForAFile` on both Androids. Used last: `Settings.lastShare` and `lastOpen`, never in the backup.
+- **"See-through menus" follows Hearth** (`App.seeThrough`, `HearthLink`): `ShotsGlassTest.theSwitchFollowsHearth`. Its text fits at 800 x 400 (`AboutTest`).
