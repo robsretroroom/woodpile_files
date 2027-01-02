@@ -14,11 +14,13 @@ What that means in our code:
 - **The window of running work:** "Stop", then "Close" with the focus, hint "B Back".
 - **"See-through menus" follows Hearth** (`seeThrough` in `HearthLink`, kept in `Settings.DEVICE`): locked and "On" or "Off · Set in Hearth" with Match Hearth; our own choice stays saved and is the one in the backup. An older Hearth: our own value, not locked.
 
-**Asked on 2 January, wait for Paul's answers:**
-- Our Start menu ends 68 above the screen's lower edge, the kit's line is 60. Proposal: both menus to 60, as in the other apps; the Start menu moves down by 8. Above the touch buttons both stand 12 over them; today the Start menu lies over them there.
-- By touch on 4:3 there is neither strip nor bar either; the page names only square. Proposal: the same pill there.
-- The page shows nothing for work under 0.3 seconds; with us copying shows its sign at once (decided for rc32). Proposal: 0.3 seconds for copying too. Only the sign changes, not the copying.
-- That pill lies over the left end of a list's last row. Proposal: the list gets as much more room at its end, always, so the last row can be scrolled clear of it.
+**Started on 2 January. All of this is built on `firelight-kit`, every test passed once; nothing is released.** Paul's answers of 14:05 are in `rounds/rc33.md`.
+
+**Shown to Paul on 2 January, wait for his answers, both on a square screen with a controller:**
+- On the first screen "X Options" has no room beside the sign while a job runs. Proposal: "Trash" shows only its icon there, always. Elsewhere a less important hint gives way, as the kit decides: "Y Mark" in folders and archives, "B Stop marking", "B Back" in an empty folder. `SignTest` lists the pages.
+- The ring round "X Options" touches the key "Y", because the hints stand 12 apart now. Proposal: the ring ends just before the next key (`Over` in `ui/Root.kt`).
+
+Then: the new pictures, this page and `docs/checklist.md`, the full run once, and the release.
 
 - **"Share" and "Open with" in a window of our own, with kit gamma** (Paul and the guide chat, 2 January), because Android's popup puts the focus on the whole sheet and not on an app when it opens from Woodpile. **The kit draws the window** (Wildfire and Skewer get it too); Woodpile finds the apps and hands over names and icons.
   - *The window:* at most 520 wide, no buttons. At the top the file: its picture or icon, "Share" or "Open with" in small capitals, its name (up to two lines, shortened in the middle), its type and size; several files: "3 files", what they are and their size together. Then a line that stays with the top; only the tiles scroll.
