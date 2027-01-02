@@ -34,22 +34,7 @@ Paul adds to it until he says "start".
 
 ## Only Paul can try
 
-He hasn't said yet which of these he has tried.
-
-- Copy and move to a real SD card, also many files, and pull the card out during a copy. The search on that card.
-- Videos in several formats, one the device can't play by itself, subtitles, and music with the screen off.
-- Android's own parts: "Open with", installing an APK, a long copy in the background.
-- A real update: the backup in the Hearth folder, and the question while its SD card is out. It can be tried now, from rc6 or newer to the newest, because the installed version makes the backup.
-- Closing with the real back gesture, and a file opened from another app: does one step back lead there? From rc12 on also with the round arrow.
-- An update from rc12 on: does it go on by itself after "Install apps" is allowed?
-- The page for a name or a password on a real square screen.
-- From rc31 on: start a long copy, open a game, and come back after it is done: no sound over the game, then one chime and the message. The same with a file that is already there: the question waits.
-- From rc32 on: close Woodpile with B when it was opened from Hearth's page "Apps": Hearth stays on "Apps". The same with a picture opened from another app.
-- From rc32 on: "See-through menus" on a real screen, on Light and Dark: how fast the glass comes, and "Sort by" from the Start menu.
-- The sound and the feel of the window for the volume, and winding inside a song with a controller.
-- Match Hearth with the real Hearth. L1 as Shift, and R1 and L1 between keys and results in the search.
-- The green icon, the splash after "Run the setup again", and an update from one test version to the next.
-- The setup on a real phone held upright, by touch and with a controller. The top beside a real camera, also with a window open. The large buttons at the bottom of the pages, and the hints with a finger.
+Nothing at the moment: he closed the whole list on 2 January, 0.3.0-rc32 included. What he notices he reports as a fault. From now on only what is new in a version stands here, in five short lines at most, and goes out again with the next version, unless he reports something.
 
 ## Paul's decisions that stand nowhere else
 
